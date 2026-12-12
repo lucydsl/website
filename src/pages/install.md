@@ -1,7 +1,7 @@
 ---
 layout: ../layouts/Page.astro
 title: Install
-lede: A native compiler, a JavaScript package, and a plugin for Vite.
+lede: A native compiler, a JavaScript package, a plugin for Vite, and an integration for Astro.
 ---
 
 ## Installer
@@ -44,7 +44,7 @@ await ready;
 const { js, dts } = compile(source, 'toggle.lucy');
 ```
 
-`compile(source, filename, options)` returns an object whose `js` is the compiled module and whose `dts` is its TypeScript declarations. Pass `{ format: 'ts' }` as the options to get one TypeScript module instead, as `ts`. If the source doesn't compile, `compile` prints the errors to the console and throws an error whose `diagnostics` lists them, each with a `severity`, `message`, `line` and `column`.
+`compile(source, filename, options)` returns an object whose `js` is the compiled module and whose `dts` is its TypeScript declarations. Pass `{ format: 'ts' }` as the options to get one TypeScript module instead, as `ts`. For machines with [views](docs/views/), `{ target: 'ssr' }` compiles them for a server, and `{ hydrate: true }` for hydration. If the source doesn't compile, `compile` prints the errors to the console and throws an error whose `diagnostics` lists them, each with a `severity`, `message`, `line` and `column`.
 
 ## Vite
 
@@ -78,3 +78,40 @@ const toggle = createToggle().start();
 This works in the dev server and in builds. A file that doesn't compile fails the build, with the error's file and line.
 
 The imports are typed, too. The plugin writes TypeScript declarations beside each `.lucy` file as it compiles it (`toggle.lucy` gets `toggle.lucy.d.ts`), and TypeScript reads them with no extra configuration. Commit them, or add `*.lucy.d.ts` to your `.gitignore` and build before you type check. Pass `{ dts: false }` to turn them off.
+
+Machines with [views](docs/views/) are compiled for where each module runs: for the server in server-side rendering, where a view is the HTML `machine.render()` returns, and for the DOM in the browser. Pass `{ hydrate: true }` to compile both sides for [hydration](docs/views/#hydration).
+
+## Astro
+
+[Astro](https://astro.build/) sites can use the [@lucy/astro](https://www.npmjs.com/package/@lucy/astro) integration. It adds the Vite plugin, and makes each machine with a [view](docs/views/) a component, rendered on the server. Install it:
+
+```shell
+npm install @lucy/astro
+```
+
+And add it to your config:
+
+__astro.config.mjs__
+
+```js
+import { defineConfig } from 'astro/config';
+import lucy from '@lucy/astro';
+
+export default defineConfig({
+  integrations: [lucy()]
+});
+```
+
+Each machine with a view is exported as a component named after it: `Greeter` for `machine greeter`. Its props are the context it starts with, typed from the Lucy file, with its inputs required:
+
+```astro
+---
+import { Greeter } from '../machines/greeter.lucy';
+---
+<Greeter name="Ada" />
+<Greeter name="Ada" client:load />
+```
+
+Without a `client:` directive, the page gets the machine's HTML and no JavaScript for it. With one, the machine starts again in the browser, with the same props, and its view replaces the server's HTML. Pass `{ hydrate: true }` to have it take over the server's HTML instead (`client:only` can't be used then, as there's nothing to take over). The integration takes the Vite plugin's options too, such as `dts`.
+
+The props are plain data, as for any island, so a machine's `:symbols` can't be given to one that runs in the browser.

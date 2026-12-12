@@ -33,6 +33,7 @@ sections:
     - Event types
     - Checks
     - In TypeScript
+  - Views
 ---
 
 ## References
@@ -1061,3 +1062,26 @@ export type SessionEvent = SessionEvents[SessionEventName];
 * A function passed in the options is typed with the events it is used on. The `allowed` guard above gets `SessionEvents['login']`, so its `event.data` is a `User`. One used in `@entry` or `@exit`, on a delay or in an invoke gets every event, including the ones the machine makes itself (`start`, `delay`, `done`, `error`).
 * The `context` you pass has to be able to hold what `assign(key)` stores. Here `context.user` must accept a `User` and `context.name` a string, so `{ user: null as User | null, name: '' }` is fine and `{ user: null, name: '' }` is not.
 * Functions imported with `use` aren't checked against the events they run on. Type their event parameter by name: `(context, event: SessionEvents['login']) => ...`.
+
+## Views
+
+A named, top-level machine can have a view: HTML in a `view { }` block that shows keys of its context, and that the compiler keeps up to date with the exact DOM changes each transition makes. A state's `view(name) { }` is a part of it, shown while the machine is in the state.
+
+```lucy
+machine greeter {
+  initial state idle {
+    rename => assign(name)
+  }
+
+  view {
+    <p>Hello, {name}!</p>
+  }
+}
+```
+
+* `{key}` shows a key as text, and `attr={key}` binds an attribute to one.
+* `on:event={name}` sends the machine the event `name` on the DOM event `event`.
+* `{key}` on a [list of machines](docs/language/#lists-of-machines) shows their views.
+* `{part(name)}` is where a state's `view(name) { }` goes.
+
+[Views](docs/views/) has the whole story: how each piece compiles, putting a view on the page, rendering on the server, and hydration.

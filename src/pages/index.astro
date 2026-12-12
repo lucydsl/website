@@ -9,31 +9,22 @@ import toggleLucy from '../examples/toggle.lucy?raw';
 import toggleJs from '../examples/toggle.js?raw';
 import submitLucy from '../examples/submit.lucy?raw';
 import submitJs from '../examples/submit.js?raw';
+import counterLucy from '../examples/counter.lucy?raw';
+import counterJs from '../examples/counter.js?raw';
 
 const lines = (text: string) => text.trimEnd().split('\n');
 
-// toggle.js in the pieces the margin notes describe, by line number.
-const toggleLines = lines(toggleJs);
-const pieces = [
-  {
-    to: 2,
-    note: 'One exported function per machine; the file’s unnamed machine is the default export. Nothing is imported.',
-  },
-  { to: 14, note: 'Each state is an object, and each event it handles is a function on it.' },
-  { to: 19, note: 'Subscribers are called with the machine after every change.' },
-  {
-    to: 32,
-    note: 'The state is a plain string. Sending an event is a lookup and a function call.',
-  },
-  { to: toggleLines.length, note: '<code class="inline-code">subscribe</code> returns a function that unsubscribes. <code class="inline-code">start</code> and <code class="inline-code">stop</code> begin and end the machine.' },
-];
-let from = 0;
-const annotated = pieces.map((piece) => {
-  const code = toggleLines.slice(from, piece.to).join('\n');
-  const range = from + 1 === piece.to ? `line ${piece.to}` : `lines ${from + 1}–${piece.to}`;
-  from = piece.to;
-  return { ...piece, code, range };
-});
+// Small pieces of the output, each moved left to its own indentation.
+const piece = (text: string, from: number, to: number, indent: number) =>
+  lines(text).slice(from - 1, to).map((line) => line.slice(indent)).join('\n');
+
+// toggle.js: the table of states (lines 3–14), and how send finds the
+// handler for an event (lines 27–31).
+const toggleStates = piece(toggleJs, 3, 14, 2);
+const toggleSend = piece(toggleJs, 27, 31, 6);
+
+// counter.js: what the add event does (lines 27–30).
+const counterAdd = piece(counterJs, 27, 30, 6);
 
 // The submit transition, part by part, highlighted the way Prism highlights Lucy.
 const lucy = (code: string) => Prism.highlight(code, Prism.languages.lucy, 'lucy');
@@ -50,7 +41,6 @@ const submitHandler = lines(submitJs)
   .map((line) => line.slice(4))
   .join('\n');
 
-const sourceLines = lines(toggleLucy).length;
 ---
 <Site
   title="Lucy | A language for finite state machines"
@@ -142,27 +132,49 @@ const sourceLines = lines(toggleLucy).length;
       </ol>
     </section>
 
+    <section class="chapter" aria-labelledby="views">
+      <p class="node-label"><span class="node-label__arrow" aria-hidden="true">=&gt;</span> views</p>
+      <h2 class="chapter__title" id="views">The DOM, changed by the transition itself.</h2>
+      <p class="chapter__text">
+        A machine can have a view. A state machine only changes the way its transitions say it can, so the compiler knows what every event changes before your code ever runs, and writes those DOM operations into the transition.
+        There is no virtual DOM to compare, no signals to track, and no runtime to ship.
+      </p>
+      <div class="chapter__pair">
+        <div class="chapter__panel">
+          <p class="chapter__label">counter.lucy</p>
+          <Code lang="lucy" code={counterLucy.trimEnd()} />
+        </div>
+        <div class="chapter__panel">
+          <p class="chapter__label">counter.js, the <code class="inline-code">add</code> event</p>
+          <Code lang="js" code={counterAdd} />
+        </div>
+      </div>
+      <ol class="chapter__notes">
+        <li>The <strong>assign</strong> sets <code class="inline-code">count</code>.</li>
+        <li>Then the one text node that shows <code class="inline-code">count</code> changes. Nothing else on the page is looked at.</li>
+      </ol>
+      <p class="chapter__text">
+        Views render on the server too, and hydrate in the browser. Read about <a href="docs/views/">views</a>, or see them run in the <a href="demos/">demos</a>.
+      </p>
+    </section>
+
     <section class="chapter" aria-labelledby="plain-javascript">
       <p class="node-label"><span class="node-label__arrow" aria-hidden="true">=&gt;</span> plain javascript</p>
-      <h2 class="chapter__title" id="plain-javascript">{sourceLines} lines in, {toggleLines.length} out, nothing&nbsp;imported.</h2>
+      <h2 class="chapter__title" id="plain-javascript">Plain JavaScript, nothing&nbsp;imported.</h2>
       <p class="chapter__text">
-        Lucy compiles each machine to a small, readable JavaScript module with no dependencies and no runtime library.
-        What runs is a handful of ordinary functions, so the code you ship is tiny and stack traces stay shallow.
-        Here is everything <code class="inline-code">lucyc</code> writes for <span class="file-name">toggle.lucy</span>:
+        Lucy compiles each machine to a small, readable JavaScript module with no dependencies and no runtime library: a handful of ordinary functions, so the code you ship is tiny and stack traces stay shallow.
+        From <span class="file-name">toggle.js</span>, what <code class="inline-code">lucyc</code> writes for <span class="file-name">toggle.lucy</span>:
       </p>
-
-      <ol class="manuscript">
-        {annotated.map((piece, i) => (
-          <li class="manuscript__piece">
-            <p class="manuscript__note"><span class="manuscript__range">{piece.range}</span> <span set:html={piece.note} /></p>
-            <Code
-              lang="js"
-              code={piece.code}
-              class:list={['manuscript__code', { 'manuscript__code--first': i === 0, 'manuscript__code--last': i === annotated.length - 1 }]}
-            />
-          </li>
-        ))}
-      </ol>
+      <div class="chapter__pair">
+        <div class="chapter__panel">
+          <p class="chapter__label">Each state is an object, each event a method on it.</p>
+          <Code lang="js" code={toggleStates} />
+        </div>
+        <div class="chapter__panel">
+          <p class="chapter__label">Sending an event is a lookup and a call.</p>
+          <Code lang="js" code={toggleSend} />
+        </div>
+      </div>
     </section>
 
     <section class="chapter" aria-labelledby="fast">
@@ -184,7 +196,6 @@ const sourceLines = lines(toggleLucy).length;
           </li>
         </ul>
       </div>
-      <p class="chapter__text">At run time, sending an event is a lookup and a function call.</p>
     </section>
 
     <section class="chapter chapter--last" aria-labelledby="install">
