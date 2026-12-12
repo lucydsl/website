@@ -1,7 +1,8 @@
 /*
  * Home page: the hero (Lucy beside the toggle machine, drawn), then one
- * chapter per idea, each a node on the rail: a transition's anatomy, the
- * annotated output, the two builds of the compiler, and install.
+ * chapter per idea, each a node on the rail: a transition's anatomy,
+ * views, pieces of the output, the two builds of the compiler, and
+ * install.
  */
 
 /* Hero */
@@ -245,6 +246,11 @@
   font-size: var(--text-base);
 }
 
+/* Text that follows a chapter's notes */
+.chapter__notes + .chapter__text {
+  margin-top: var(--space-6);
+}
+
 /* sm: titles grow */
 @media (min-width: 640px) {
   .chapter__title {
@@ -333,76 +339,6 @@
   .anatomy__code,
   .anatomy__part--then::before {
     font-size: var(--text-2xl);
-  }
-}
-
-/*
- * The manuscript: toggle.js, complete, cut into pieces with a note in the
- * margin beside each. The pieces join into one well of code.
- */
-.manuscript {
-  list-style: none;
-  margin: var(--space-10) var(--space-0) var(--space-0);
-  padding: var(--space-0);
-}
-
-.manuscript__piece {
-  display: grid;
-  gap: var(--space-2) var(--space-8);
-}
-
-.manuscript__note {
-  margin: var(--space-4) var(--space-0) var(--space-0);
-  font-size: var(--text-base);
-  font-style: italic;
-  line-height: var(--leading-normal);
-  color: var(--text-muted);
-}
-
-.manuscript__range {
-  display: block;
-  font-family: var(--font-lucy-code);
-  font-size: var(--text-xs);
-  font-style: normal;
-  color: var(--accent-text);
-}
-
-.manuscript__code {
-  margin: var(--space-0);
-  border-radius: var(--radius-none);
-  border-top-style: dashed;
-  border-bottom: 0;
-}
-
-.manuscript__code::before {
-  content: none;
-}
-
-.manuscript__code--first {
-  border-top-style: solid;
-  border-radius: var(--radius-lg) var(--radius-lg) var(--radius-none) var(--radius-none);
-}
-
-.manuscript__code--first::before {
-  content: 'toggle.js';
-}
-
-.manuscript__code--last {
-  border-bottom: var(--border-1) solid var(--code-border);
-  border-radius: var(--radius-none) var(--radius-none) var(--radius-lg) var(--radius-lg);
-}
-
-/* lg: notes in the margin, beside the code they describe */
-@media (min-width: 1024px) {
-  .manuscript__piece {
-    grid-template-columns: var(--space-64) minmax(0, 1fr);
-  }
-
-  .manuscript__note {
-    margin-top: var(--space-0);
-    padding-top: var(--space-3);
-    border-top: var(--border-1) dashed var(--border);
-    text-align: end;
   }
 }
 

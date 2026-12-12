@@ -1,0 +1,229 @@
+---
+layout: ../../layouts/Page.astro
+title: Views
+lede: A machine can show itself. Lucy compiles its view to the exact DOM operations each transition needs, decided before your code ever runs.
+---
+
+## A machine with a view
+
+A view is HTML in a `view { }` block, showing keys of the machine's context:
+
+```lucy
+use './count.js' { increment }
+
+machine counter {
+  initial state counting {
+    add => assign(count, increment)
+    finish => done
+  }
+
+  final state done {
+    view(status) {
+      <p>All done.</p>
+    }
+  }
+
+  view {
+    <button on:click={add}>Clicked {count} times</button>
+    {part(status)}
+  }
+}
+```
+
+Clicking the button sends the machine `add`. This is what the compiler writes for it:
+
+```js
+add(event) {
+  machine.context = { ...machine.context, count: increment(machine.context, event) };
+  countText.data = machine.context.count ?? '';
+}
+```
+
+The assign, then one write to the one text node that shows `count`. Nothing is compared, nothing re-renders, and there is no library deciding what to update. Entering `done` is just as direct:
+
+```js
+function enterDone() {
+  machine.state = 'done';
+  machine.done = true;
+  doneStatus ??= makeDoneStatus();
+  statusSlot.before(...doneStatus);
+}
+```
+
+## Why a state machine can do this
+
+A reactive UI library has to find out, while your app runs, what a change affects. Either it renders again and compares the result with what's on the page (a virtual DOM), or it tracks which values each piece of the page read, so that a write can find them (signals). That work happens on every change, in the browser, and the code that does it ships with your app.
+
+A Lucy machine can only change the way its transitions say it can. Every `assign` names the key it sets. Every state is declared, with the part of the view it shows. So for each event, in each state, the compiler already knows which keys change and which parts come and go, and it writes the DOM operations right there, in the transition. The question a reactive library answers at run time, a state machine has answered at compile time.
+
+What that gets you:
+
+- **No diffing and no dependency tracking.** An update is the assignment and the DOM writes for it, in the same function.
+- **No runtime.** The module is still plain JavaScript that imports nothing. A machine without a view has no view code at all.
+- **Updates you can read.** Each transition's DOM changes are a few lines of ordinary code, in the place you'd look for them.
+- **Fast.** The [demos](demos/) include DBMon and the animating circles, the classic rendering benchmarks.
+
+## Showing the context
+
+`{key}` shows a key as text:
+
+```lucy
+view {
+  <p class="greeting">Hello, {name}!</p>
+}
+```
+
+`attr={key}` binds an attribute to a key. `value`, `checked`, `selected` and `indeterminate` are set as properties, so they stay right after someone types or clicks. Any other attribute is there for `true` and other values, as written, and gone for `false`, `null` and `undefined`:
+
+```lucy
+view {
+  <li data-done={done}>
+    <input type="checkbox" checked={done}>
+    <input type="text" value={title}>
+  </li>
+}
+```
+
+A value is always a key of the context, never an expression. To show something worked out from the context, assign it.
+
+## Events
+
+`on:event={name}` sends the machine the event `name` when the element fires the DOM event, any DOM event, with the DOM event as its data:
+
+```lucy
+use './dom.js' { inputValue }
+
+machine greeter {
+  initial state idle {
+    input => assign(name, inputValue)
+  }
+
+  view {
+    <input type="text" value={name} on:input={input}>
+  }
+}
+```
+
+__dom.js__
+
+```js
+export const inputValue = (context, event) => event.data.target.value;
+```
+
+Calling `preventDefault` is up to an action, like anything else the machine does.
+
+## Parts for states
+
+`view(name) { }` in a state is a part of the view, put where the machine's view has `{part(name)}` while the machine is in that state, or in one of its children, and taken out when it leaves. Several states can fill the same place:
+
+```lucy
+use './api.js' { save }
+
+machine note {
+  initial state editing {
+    save => saving
+  }
+
+  state saving {
+    invoke(save) {
+      done => editing
+      error => failed
+    }
+
+    view(status) {
+      <p class="status">Saving…</p>
+    }
+  }
+
+  state failed {
+    retry => saving
+
+    view(status) {
+      <p class="status">That didn't work. <button type="button" on:click={retry}>Try again</button></p>
+    }
+  }
+
+  view {
+    <textarea></textarea>
+    <button type="button" on:click={save}>Save</button>
+    {part(status)}
+  }
+}
+```
+
+A part is made the first time its state is entered, and kept for the next time.
+
+## Lists of machines
+
+When a key holds a [list of machines](docs/language/#lists-of-machines) that have views, `{key}` shows their views, in order. `append` adds the new machine's view at the end and `remove` takes its view out; nothing else on the page is touched:
+
+```lucy
+machine todoItem {
+  input title
+
+  initial state active {}
+
+  view {
+    <li>{title}</li>
+  }
+}
+
+machine todoList {
+  initial state ready {
+    add => append(todos, spawn(todoItem) {
+      title = event.data
+    }) => ready
+  }
+
+  view {
+    <ul>{todos}</ul>
+  }
+}
+```
+
+## Putting it on the page
+
+A machine with a view has `dom`, a fragment to attach, and `nodes`, its top-level nodes:
+
+```js
+import { createGreeter } from './greeter.lucy';
+
+const greeter = createGreeter({ context: { name: 'Ada' } }).start();
+document.body.append(greeter.dom);
+```
+
+A view needn't have one root element. Its markup is parsed once, the first time a machine of its kind is made, and each machine clones it. Whitespace follows JSX's rule: text that's only whitespace with a line break goes, and lines are trimmed and joined with a space.
+
+Views go in a file's named, top-level machines.
+
+## Rendering on the server
+
+Where a view runs is a compile option, and neither output has the other's code:
+
+- **dom**, the default: the view is DOM, as above.
+- **ssr**: the view is a string of HTML that `machine.render()` returns, from the machine's state and context when it's called. Text and attributes are escaped, each machine of a list renders its own view, and a part is there while its state is.
+
+```shell
+lucyc --target ssr --out-file greeter.js greeter.lucy
+```
+
+The [Vite plugin](install/#vite) picks the target itself: modules for the server get `ssr`, and modules for the browser get `dom`. With [Astro](install/#astro), a machine with a view is a component, rendered on the server.
+
+### Hydration
+
+By default, the browser's machine makes its own view, which you put in place of the server's HTML. With hydration it takes over the server's HTML instead, keeping its nodes, so nothing is made twice and nothing flickers. Turn it on for both sides at once: `lucyc --hydrate`, or `{ hydrate: true }` in the Vite plugin or the Astro integration.
+
+- The server's HTML marks where each key's text, list and part is.
+- In the browser, the machine takes the nodes under its `hydrate` option, an element whose children are what `render()` returned. It sets nothing the server already rendered, and has no markup to parse.
+- The machine has to start with the context the server rendered it with. Lists and parts are made again as it starts, in the places the server's were.
+- A machine the module spawns, like an item of a list, still makes its own view, since it can be made after the page has loaded.
+
+Without hydration there's no code for it on either side.
+
+## Limits, for now
+
+- An attribute is one key: no mixing text and keys, as in `class="todo {kind}"`.
+- A part can't show a list, and a single spawned machine can't be shown, only a list.
+- Assigning a whole new list to a key doesn't update its views; use `append` and `remove`.
+- Markup the browser's HTML parser rearranges, such as a `<p>` inside a `<p>`, or a table without its `<tbody>`, isn't supported.
+- The server renders a machine as it starts. Nothing waits for an `invoke` to finish.

@@ -1,0 +1,11 @@
+use './count.js' { increment }
+
+machine counter {
+  initial state counting {
+    add => assign(count, increment)
+  }
+
+  view {
+    <button on:click={add}>Clicked {count} times</button>
+  }
+}
