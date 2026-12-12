@@ -28,8 +28,9 @@ const frontmatter = {
   </figure>
 
   <p>
-    Each box is a machine. A <code>tick</code> assigns its count, then its style and its text, and
-    the compiler puts the <code>setAttribute</code> and the text change right after each assign.
+    Each box is a machine. A <code>tick</code> assigns its count, then its style and its text, in one
+    copy of its context, and then sets its <code>style</code> attribute and its text, which the compiler
+    knows are the only things on the page those keys change.
     The page is a machine too: stopped or running, with its own button for each, shown as a part
     of its view.
   </p>

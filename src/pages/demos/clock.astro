@@ -25,9 +25,9 @@ const frontmatter = {
   </figure>
 
   <p>
-    Each hand’s <code>transform</code> is bound to a key, so the compiler puts a <code>setAttribute</code>
-    right after that key’s assign. A frame makes four assigns and changes four attributes, with nothing
-    to compare. The rest of the clock is markup that never changes; in the browser it’s the HTML the server
+    Each hand’s <code>transform</code> is bound to a key, so the compiler knows that assigning the key
+    means a <code>setAttribute</code>. A frame is four assigns in a row, which copy the context once, then
+    four <code>setAttribute</code> calls, with nothing to compare. The rest of the clock is markup that never changes; in the browser it’s the HTML the server
     sent, which the machine finds rather than makes.
   </p>
 

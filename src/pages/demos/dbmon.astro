@@ -28,7 +28,8 @@ const frontmatter = {
   <p>
     There are 601 machines: the page, a hundred databases and five hundred queries. Each one is
     sent a <code>frame</code> event, and a guard decides whether it takes a new sample. A sample
-    is a few assigns, and each assign changes the one text node or attribute that shows its key.
+    is a few assigns in a row, which copy the context once, then a change to each text node or
+    attribute that shows a key they set.
     Nothing is compared, and nothing outside the changed cells is touched.
   </p>
 
