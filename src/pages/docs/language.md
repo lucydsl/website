@@ -313,6 +313,26 @@ state fetching {
 }
 ```
 
+A transition in a nested machine can also target a state outside it. The target is looked for among the state's siblings first, then its parent's, and so on out to the top level, and the nearest one with the name wins. The transition leaves every state on the way out, running their `@exit` actions from the inside out, then enters the target:
+
+```lucy
+initial state closed {
+  open => editing
+}
+
+state editing {
+  @exit => action(:hideDialog)
+
+  machine step {
+    initial state confirming {
+      confirm => closed
+    }
+  }
+}
+```
+
+`confirm` leaves `confirming`, then `editing`, which hides the dialog, and enters `closed`. A target that can't be found anywhere is an error, at its line.
+
 ## Transitions
 
 Moving from one [state](docs/language/#state) to another is called a __transition__. A transition can occur for a number of reasons, illuminated below. Most commonly however, a transition occurs because of an __event__, such as a user clicking a button.

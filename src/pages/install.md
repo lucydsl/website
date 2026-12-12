@@ -44,7 +44,7 @@ await ready;
 const { js, dts } = compile(source, 'toggle.lucy');
 ```
 
-`compile(source, filename, options)` returns an object whose `js` is the compiled module and whose `dts` is its TypeScript declarations. Pass `{ format: 'ts' }` as the options to get one TypeScript module instead, as `ts`. For machines with [views](docs/views/), `{ target: 'ssr' }` compiles them for a server, and `{ hydrate: true }` for hydration. If the source doesn't compile, `compile` prints the errors to the console and throws an error whose `diagnostics` lists them, each with a `severity`, `message`, `line` and `column`.
+`compile(source, filename, options)` returns an object whose `js` is the compiled module and whose `dts` is its TypeScript declarations. Pass `{ format: 'ts' }` as the options to get one TypeScript module instead, as `ts`. For machines with [views](docs/views/), `{ target: 'ssr' }` compiles them for a server, and `{ hydrate: true }` for hydration. It also returns the compile's `warnings`, each with a `message`, and the `line` and `column` it's about. If the source doesn't compile, `compile` throws an error whose `diagnostics` lists the errors and warnings, each with a `severity` as well. `compile` prints them to the console too, as `lucyc` does; pass `{ print: false }` to report them yourself instead.
 
 ## Vite
 
@@ -75,7 +75,7 @@ import { createToggle } from './toggle.lucy';
 const toggle = createToggle().start();
 ```
 
-This works in the dev server and in builds. A file that doesn't compile fails the build, with the error's file and line.
+This works in the dev server and in builds. A file that doesn't compile fails the build, with every error and the first one's file and line. The compiler's warnings show in Vite's output, each at its file and line.
 
 The imports are typed, too. The plugin writes TypeScript declarations beside each `.lucy` file as it compiles it (`toggle.lucy` gets `toggle.lucy.d.ts`), and TypeScript reads them with no extra configuration. Commit them, or add `*.lucy.d.ts` to your `.gitignore` and build before you type check. Pass `{ dts: false }` to turn them off.
 

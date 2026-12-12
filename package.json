@@ -12,7 +12,7 @@
   "dependencies": {
     "@astrojs/markdown-satteri": "^0.4.8",
     "@astrojs/prism": "^4.1.2",
-    "@lucy/astro": "^0.1.0",
+    "@lucy/astro": "^0.1.1",
     "@lucy/prism": "^1.9.0",
     "astro": "^7.4.10",
     "prismjs": "1.25.0",
