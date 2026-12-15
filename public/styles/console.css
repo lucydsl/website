@@ -1,0 +1,326 @@
+/*
+ * The console on the home page (src/components/Console.astro, made live by
+ * src/notebook/console.ts): a cell's kin, on the same kernel. Its bar; the
+ * session, which scrolls inside a box of fixed height, so nothing it
+ * prints moves the page; the machine that's running, its diagram and view,
+ * above the prompt; the prompt; and the keys under it, one row that
+ * scrolls sideways on a phone.
+ *
+ * Elements the script shows and hides with the `hidden` attribute never
+ * set `display`, so `hidden` keeps working.
+ */
+
+.console {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: min(var(--size-lucy-console), 85svh);
+  margin: var(--space-0) var(--space-0) var(--space-12);
+  border: var(--border-1) solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-md);
+  overflow: hidden;
+}
+
+.console__bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-1-5) var(--space-3) var(--space-1-5) var(--space-4);
+  border-bottom: var(--border-1) solid var(--border);
+  font-family: var(--font-lucy-code);
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+.console__lang {
+  flex: none;
+  padding: var(--space-0) var(--space-1-5);
+  border: var(--border-1) solid var(--accent);
+  border-radius: var(--radius-sm);
+  color: var(--accent-text);
+}
+
+.console__status {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.console__tool {
+  flex: none;
+  padding: var(--space-0-5) var(--space-1-5);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.console__tool:hover {
+  color: var(--text);
+  background: var(--surface-sunken);
+}
+
+/* The session */
+.console__screen {
+  flex: 1;
+  min-height: 0;
+  padding: var(--space-3) var(--space-4);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  font-family: var(--font-lucy-code);
+  font-size: var(--text-lucy-code);
+  line-height: var(--leading-relaxed);
+}
+
+.console__entry {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  margin: var(--space-2) var(--space-0) var(--space-0);
+}
+
+.console__count {
+  flex: none;
+  min-width: var(--space-8);
+  color: var(--accent-text);
+  font-family: var(--font-lucy-code);
+  font-size: var(--text-lucy-code);
+  font-weight: var(--font-semibold);
+}
+
+.console__prompt {
+  flex: none;
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-1-5);
+  color: var(--text-muted);
+  font-family: var(--font-lucy-code);
+  font-size: var(--text-lucy-code);
+}
+
+.console__machine-name {
+  color: var(--text);
+}
+
+.console__state {
+  padding: var(--space-0) var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--surface-active);
+  color: var(--text-on-active);
+  font-size: var(--text-xs);
+  font-weight: var(--font-semibold);
+}
+
+.console__command {
+  min-width: 0;
+  color: var(--text);
+  font-weight: var(--font-semibold);
+  overflow-wrap: anywhere;
+}
+
+.console__out {
+  margin: var(--space-0);
+  padding-inline-start: var(--space-10);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--text);
+}
+
+.console__out--muted {
+  color: var(--text-muted);
+}
+
+.console__out--live {
+  color: var(--accent-text);
+}
+
+.console__out--error {
+  color: var(--error);
+}
+
+.console__out--warning {
+  color: var(--warning);
+}
+
+.console__kbd {
+  padding: var(--space-0) var(--space-1);
+  border: var(--border-1) solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-sunken);
+  color: var(--text);
+  font-family: var(--font-lucy-code);
+  font-size: var(--text-lucy-code-inline);
+}
+
+.console__code {
+  margin: var(--space-1) var(--space-0) var(--space-1) var(--space-10);
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--surface-sunken);
+}
+
+.console__code::after {
+  content: none;
+}
+
+/* Writing a machine */
+.console__editor {
+  margin: var(--space-1) var(--space-0) var(--space-0) var(--space-10);
+}
+
+.console__textarea {
+  display: block;
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border: var(--border-1) solid var(--accent);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  color: var(--text);
+  font-family: var(--font-lucy-code);
+  font-size: var(--text-lucy-code);
+  line-height: var(--leading-relaxed);
+  tab-size: 2;
+  resize: vertical;
+}
+
+.console__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-2) var(--space-0) var(--space-0);
+}
+
+.console__hint {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+/* The machine that's running */
+.console__machine {
+  flex: none;
+  max-height: 50%;
+  padding: var(--space-2) var(--space-3);
+  border-top: var(--border-1) solid var(--border);
+  background: var(--surface-sunken);
+  overflow-y: auto;
+}
+
+.console__graph {
+  width: fit-content;
+  max-width: 100%;
+  padding: var(--space-1) var(--space-2);
+  border: var(--border-1) solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  overflow-x: auto;
+}
+
+.console__view {
+  margin-top: var(--space-2);
+  border: var(--border-1) dashed var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  overflow: hidden;
+}
+
+.console__frame {
+  display: block;
+  width: 100%;
+  height: var(--space-12);
+  border: 0;
+}
+
+/* The prompt */
+.console__form {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  border-top: var(--border-1) solid var(--border);
+  box-shadow: inset var(--border-4) 0 0 transparent;
+  transition: box-shadow var(--duration-150) var(--ease-in-out);
+}
+
+.console__form:focus-within {
+  box-shadow: inset var(--border-4) 0 0 var(--accent);
+}
+
+.console__input {
+  flex: 1;
+  min-width: 0;
+  padding: var(--space-1) var(--space-0);
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  caret-color: var(--accent-text);
+  font-family: var(--font-lucy-code);
+  font-size: var(--text-base); /* 16px, so phones don't zoom in on focus */
+  outline: none;
+}
+
+@media (min-width: 768px) {
+  .console__input {
+    font-size: var(--text-lucy-code);
+  }
+}
+
+.console__input::placeholder {
+  color: var(--text-muted);
+}
+
+/* The keys: the likely next commands */
+.console__keys {
+  flex: none;
+  display: flex;
+  gap: var(--space-1-5);
+  padding: var(--space-2) var(--space-4);
+  border-top: var(--border-1) solid var(--border);
+  background: var(--surface-sunken);
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.console__key {
+  flex: none;
+  min-height: var(--space-8);
+  padding: var(--space-1) var(--space-3);
+  border: var(--border-1) solid var(--border-control);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  color: var(--text);
+  font-family: var(--font-lucy-code);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--duration-150) var(--ease-in-out);
+}
+
+.console__key:hover {
+  background: var(--surface-accent-soft);
+}
+
+.console__key:disabled {
+  color: var(--text-muted);
+  cursor: default;
+}
+
+.console__key--event {
+  border-color: var(--accent);
+  color: var(--accent-text);
+  font-weight: var(--font-semibold);
+}
+
+.console__key--event:active {
+  background: var(--surface-active);
+  color: var(--text-on-active);
+}

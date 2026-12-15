@@ -1,0 +1,135 @@
+/*
+ * Prism theme: the notebook's code colours, light and dark, from the
+ * syntax roles in tokens.css. Keywords and `=>` in indigo, names in plum,
+ * strings in teal, numbers in rust, punctuation and comments muted.
+ *
+ * Allowed exception to flat BEM. Prism generates this markup (`pre.language-*`,
+ * `code.language-*`, `span.token.keyword`, ...), so these selectors follow
+ * Prism's class names, not BEM: attribute selectors, compound `.token.*`
+ * classes and pseudo-elements on `pre`. Keep the rules here to Prism's own
+ * markup. Static code blocks are labelled with their language by a ::before
+ * on the pre; a cell (cell.css) labels its own.
+ */
+
+code[class*="language-"],
+pre[class*="language-"] {
+  color: var(--code-text);
+  font-family: var(--font-lucy-code);
+  text-align: left;
+  white-space: pre;
+  word-spacing: normal;
+  word-break: normal;
+  overflow-wrap: normal;
+  line-height: var(--leading-relaxed);
+  tab-size: 2;
+  hyphens: none;
+}
+
+pre[class*="language-"]::selection,
+pre[class*="language-"] ::selection,
+code[class*="language-"]::selection,
+code[class*="language-"] ::selection {
+  background-color: var(--code-selection);
+}
+
+/*
+ * Code blocks that aren't cells: a sheet with its language in the corner.
+ * Wrapped in :where() so a BEM class passed to <Prism class="..."> (or a
+ * cell's) can change them.
+ */
+:where(pre[class*="language-"]) {
+  position: relative;
+  margin: var(--space-4) var(--space-0) var(--space-6);
+  padding: var(--space-4) var(--space-5);
+  border: var(--border-1) solid var(--code-border);
+  border-radius: var(--radius-lg);
+  background: var(--code-surface);
+  font-size: var(--text-lucy-code);
+  overflow: auto;
+}
+
+:where(pre[class*="language-"])::after {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-3);
+  font-family: var(--font-lucy-code);
+  font-size: var(--text-xs);
+  color: var(--code-label);
+}
+
+:where(pre.language-lucy)::after {
+  content: 'lucy · fragment';
+}
+
+:where(pre.language-js, pre.language-javascript)::after {
+  content: 'js';
+}
+
+:where(pre.language-ts, pre.language-typescript)::after {
+  content: 'ts';
+}
+
+:where(pre.language-bash, pre.language-shell)::after {
+  content: 'shell';
+}
+
+:where(pre.language-html, pre.language-markup)::after {
+  content: 'html';
+}
+
+.token {
+  color: var(--syntax-plain);
+}
+
+.token.keyword,
+.token.operator,
+.token.tag,
+.token.builtin,
+.token.important,
+.token.atrule {
+  color: var(--syntax-keyword);
+}
+
+.token.function,
+.token.class-name,
+.token.symbol,
+.token.constant,
+.token.attr-name,
+.token.property {
+  color: var(--syntax-name);
+}
+
+.token.string,
+.token.attr-value,
+.token.url,
+.token.char,
+.token.regex {
+  color: var(--syntax-string);
+}
+
+.token.number,
+.token.boolean {
+  color: var(--syntax-number);
+}
+
+.token.comment,
+.token.prolog {
+  color: var(--syntax-comment);
+  font-style: italic;
+}
+
+.token.punctuation {
+  color: var(--syntax-punctuation);
+}
+
+.token.deleted {
+  color: var(--error);
+}
+
+.token.bold {
+  font-weight: var(--font-bold);
+}
+
+.token.italic {
+  font-style: italic;
+}

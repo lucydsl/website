@@ -8,3 +8,7 @@ if (!Prism.languages.lucy) {
   lucy(Prism);
   lucyTemplate(Prism);
 }
+
+// A ```host block in the docs is a cell's host.js (src/markdown/cells.ts),
+// which the cell takes; it's JavaScript.
+Prism.languages.host ??= Prism.languages.javascript;

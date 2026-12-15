@@ -2,7 +2,7 @@ import { defineConfig } from 'astro/config';
 import { satteri } from '@astrojs/markdown-satteri';
 import lucy from '@lucy/astro';
 import { dropDataLanguage, tocAndAnchors } from './src/markdown/toc-and-anchors.ts';
-import { playgroundLinks } from './src/markdown/playground-links.ts';
+import { cells } from './src/markdown/cells.ts';
 import './src/prism.ts';
 
 export default defineConfig({
@@ -15,7 +15,7 @@ export default defineConfig({
   markdown: {
     syntaxHighlight: 'prism',
     processor: satteri({
-      hastPlugins: [dropDataLanguage, tocAndAnchors, playgroundLinks],
+      hastPlugins: [dropDataLanguage, tocAndAnchors, cells],
       features: { gfm: false, smartPunctuation: false },
     }),
   },

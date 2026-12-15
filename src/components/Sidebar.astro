@@ -1,0 +1,28 @@
+---
+// The notebooks list: every page, grouped, the current one marked. A page
+// can put an outline under its own entry (the language guide's sections)
+// through the `outline` slot.
+import { notebooks } from '../site.ts';
+
+const { pathname } = Astro.url;
+const current = (href: string) => '/' + href === pathname;
+---
+<nav class="sidebar" aria-label="Notebooks">
+  {notebooks.map((group) => (
+    <div class="sidebar__group">
+      <p class="sidebar__title">{group.group}</p>
+      <ul class="sidebar__list">
+        {group.items.map((item) => (
+          <li class="sidebar__item">
+            <a
+              href={item.href || './'}
+              class:list={['sidebar__link', { 'sidebar__link--current': current(item.href) }]}
+              aria-current={current(item.href) ? 'page' : undefined}
+            >{item.name}</a>
+            {current(item.href) && Astro.slots.has('outline') && <slot name="outline" />}
+          </li>
+        ))}
+      </ul>
+    </div>
+  ))}
+</nav>

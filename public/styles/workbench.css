@@ -10,9 +10,10 @@
 
 .workbench {
   display: block;
-  border: var(--border-1) solid var(--border-strong);
-  border-radius: var(--radius-xl);
-  background: var(--surface);
+  border: var(--border-1) solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-sm);
   overflow: hidden;
 }
 
@@ -52,8 +53,7 @@
 .workbench__hint {
   flex: 1 1 var(--container-xs);
   margin: var(--space-0);
-  font-size: var(--text-base);
-  font-style: italic;
+  font-size: var(--text-sm);
   line-height: var(--leading-snug);
   color: var(--text-muted);
 }
@@ -111,7 +111,7 @@
   gap: var(--space-1);
   padding: var(--space-0) var(--space-2);
   border-bottom: var(--border-1) solid var(--border);
-  background: var(--surface-raised);
+  background: var(--surface-sunken);
   overflow-x: auto;
 }
 
@@ -194,7 +194,7 @@
   }
 
   .workbench__panes--full {
-    height: calc(100dvh - var(--size-lucy-head) - var(--space-20));
+    height: calc(100dvh - var(--size-lucy-head) - var(--space-48));
     min-height: var(--size-lucy-bench);
   }
 
@@ -345,7 +345,7 @@
   max-height: var(--size-lucy-output);
   overflow: auto;
   padding: var(--space-4);
-  background: var(--surface);
+  background: var(--surface-raised);
 }
 
 .run__head {
@@ -369,7 +369,7 @@
 
 .run__value {
   padding: var(--space-1) var(--space-3);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-full);
   background: var(--surface-active);
   color: var(--text-on-active);
   font-weight: var(--font-semibold);
@@ -436,12 +436,26 @@
 .run__input {
   width: var(--space-48);
   padding: var(--space-1) var(--space-2);
-  border: var(--border-1) solid var(--border);
+  border: var(--border-1) solid var(--border-control);
   border-radius: var(--radius-md);
   background: var(--surface-raised);
   color: var(--text);
   font-family: var(--font-lucy-code);
   font-size: var(--text-sm);
+}
+
+.run__graph {
+  margin-top: var(--space-4);
+}
+
+.run__diagram {
+  width: fit-content;
+  max-width: 100%;
+  padding: var(--space-1) var(--space-2);
+  border: var(--border-1) solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  overflow-x: auto;
 }
 
 .run__stage {

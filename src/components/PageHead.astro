@@ -1,18 +1,24 @@
 ---
-// A page's header: its state path (with the rail's filled node: you are
-// here), its title and a lede.
+// A notebook's head: where it is (its path), its title, its lede, and a
+// line about its cells, if it has any (the layout counts them).
 import { statePath } from '../site.ts';
 
 interface Props {
   title: string;
   lede?: string;
   state?: string;
+  cells?: number;
 }
 
-const { title, lede, state = statePath(Astro.url.pathname) } = Astro.props;
+const { title, lede, state = statePath(Astro.url.pathname), cells = 0 } = Astro.props;
 ---
 <header class="page-head">
-  <p class="node-label node-label--active"><span class="page-head__key">state:</span> '{state}'</p>
+  <p class="page-head__path">{state.replace(/\./g, ' / ')}</p>
   <h1 class="page-head__title">{title}</h1>
   {lede && <p class="page-head__lede">{lede}</p>}
+  {cells > 0 && (
+    <p class="page-head__cells">
+      {cells} {cells === 1 ? 'cell runs' : 'cells run'} as you read. Edit any of them; it compiles as you type, and your edits are kept here.
+    </p>
+  )}
 </header>

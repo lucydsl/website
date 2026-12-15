@@ -71,6 +71,11 @@ state idle {
 state purchase {}
 ```
 
+```host
+// Send pay with an amount: the guard lets 10 or more through.
+export const hasFunds = (context, event) => Number(event.data) >= 10;
+```
+
 Here `:hasFunds` refers to a function that is passed in on the JavaScript side, when the machine is created. A `symbol` can be used anywhere a normal reference can be used.
 
 ```js
@@ -601,6 +606,11 @@ state idle {
 state purchasing {}
 ```
 
+```host
+// Send enter with a card number: 16 digits gets through.
+export const validCreditCard = (context, event) => /^\d{16}$/.test(String(event.data ?? '').replace(/\s/g, ''));
+```
+
 ### Inline guards
 
 A guard can also be called like a function, inline inside of the transition. The argument is the reference used to dynamically determine if the transition should proceed.
@@ -611,6 +621,11 @@ state idle {
 }
 
 state purchasing {}
+```
+
+```host
+// Send enter with a card number: 16 digits gets through.
+export const validCreditCard = (context, event) => /^\d{16}$/.test(String(event.data ?? '').replace(/\s/g, ''));
 ```
 
 ## Invoke
@@ -642,6 +657,12 @@ initial state loading {
 state loaded {}
 
 state failed {}
+```
+
+```host
+// In place of fetch('/users'): two users, after a second.
+export const getUsers = () =>
+  new Promise((resolve) => setTimeout(() => resolve([{ name: 'Ada' }, { name: 'Grace' }]), 1000));
 ```
 
 The function can also be a symbol, `invoke(:getUsers)`, passed in the `services` option.
@@ -854,6 +875,11 @@ machine app {
 }
 ```
 
+```host
+// In place of the server: the delete takes half a second.
+export const deleteTodo = () => new Promise((resolve) => setTimeout(resolve, 500));
+```
+
 Here during the `delete` event of our app we use the send action to tell our referenced `todo` actor to receive the `delete` event.
 
 ### Sending messages to the parent
@@ -886,6 +912,13 @@ machine app {
 }
 ```
 
+```host
+// In place of the server: the delete takes half a second.
+export const deleteTodo = () => new Promise((resolve) => setTimeout(resolve, 500));
+
+export const updateUI = () => console.log('The todo is gone: update the page.');
+```
+
 The parent is whatever created the machine: the machine that spawned or [invoked](docs/language/#invoke) it. The parent handles the event like any other, after the transition it is in. Here `app` sends `delete` to the todo, and gets `deletedTodo` once the todo has been deleted.
 
 `parent` is always the machine's creator, so it can't also be the name of one of your own references.
@@ -908,6 +941,24 @@ machine app {
     new => assign(todo, spawn(:todoItem))
   }
 }
+```
+
+```host
+// The app's services.todoItem: a function that returns the machine to
+// start. Here a stand-in todo that says what it's sent.
+export const todoItem = ({ parent }) => ({
+  state: 'idle',
+  context: {},
+  start() {
+    console.log('A todo started.');
+    return this;
+  },
+  send(event) {
+    console.log(`The todo got ${event.type ?? event}.`);
+  },
+  stop() {},
+  subscribe: () => () => {},
+});
 ```
 
 ```js
@@ -1013,6 +1064,12 @@ machine session {
     logout => anonymous
   }
 }
+```
+
+```host
+// Send login with a user, such as {"id": 1, "name": "Ada"}: the guard
+// wants an id.
+export const allowed = (context, event) => Boolean(event.data?.id);
 ```
 
 Here `login` carries a `User`, `rename` a string, and `logout` nothing. The type is that of the event's `data`:

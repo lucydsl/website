@@ -40,7 +40,7 @@
 }
 
 .clock .subsecond {
-  color: var(--color-lucy-dusk);
+  color: var(--border-strong);
 }
 
 .clock .clock__ticks.subsecond {
@@ -49,11 +49,11 @@
 
 .clock .hour,
 .clock .minute {
-  color: var(--color-lucy-fog);
+  color: var(--text);
 }
 
 .clock .second {
-  color: var(--color-dracula-pink);
+  color: var(--error);
 }
 
 /* The index: one entry per demo */
@@ -82,7 +82,7 @@
 }
 
 .demo-list__title {
-  font-family: var(--font-lucy-display);
+  font-family: var(--font-lucy-sans);
   font-weight: var(--font-bold);
   font-size: var(--text-3xl);
   line-height: var(--leading-tight);
@@ -142,21 +142,21 @@
   padding: 0 var(--space-1);
   border-radius: var(--radius-md);
   text-align: center;
-  color: var(--color-lucy-ink);
+  color: var(--text-on-active);
 }
 
-.dbmon .count--ok { background: var(--color-dracula-green); }
-.dbmon .count--warn { background: var(--color-dracula-orange); }
-.dbmon .count--high { background: var(--color-dracula-red); }
+.dbmon .count--ok { background: var(--ok); }
+.dbmon .count--warn { background: var(--warning); }
+.dbmon .count--high { background: var(--error); }
 
 .dbmon .query {
   position: relative;
   text-align: end;
 }
 
-.dbmon .query--short { color: var(--color-dracula-green); }
-.dbmon .query--warn { color: var(--color-dracula-orange); }
-.dbmon .query--long { color: var(--color-dracula-red); }
+.dbmon .query--short { color: var(--ok); }
+.dbmon .query--warn { color: var(--warning); }
+.dbmon .query--long { color: var(--error); }
 
 .dbmon .popover {
   display: none;

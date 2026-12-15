@@ -1,286 +1,141 @@
 /*
- * Home page: a short hero (Lucy, and what it is), then the workbench, then
- * the ideas behind what the workbench shows, each with an example to load
- * into it, the demos with the clock running, and install. Each section is
- * a node on the rail.
+ * The home notebook: seven steps, each a heading, a line of text and a
+ * cell; then installing, and the demos.
  */
 
-/* Hero: the wordmark beside a lede, kept short so the workbench is near */
-.hero {
-  display: grid;
-  gap: var(--space-6);
-  padding-top: var(--space-4);
+.step {
+  margin-bottom: var(--space-12);
 }
 
-.hero__state {
-  margin-bottom: var(--space-0);
-}
-
-.hero__title {
-  margin: var(--space-0);
-  font-family: var(--font-lucy-display);
-  font-weight: var(--font-bold);
-  font-size: var(--text-lucy-wordmark);
-  line-height: var(--leading-lucy-wordmark);
-  letter-spacing: var(--tracking-tight);
-}
-
-.hero__vampire {
-  font-size: var(--text-3xl);
-  vertical-align: top;
-  margin-inline-start: var(--space-2);
-}
-
-.hero__lede {
-  margin: var(--space-0);
-  max-width: var(--container-2xl);
-  font-size: var(--text-xl);
-  line-height: var(--leading-relaxed);
-}
-
-.hero__moves {
+.step__title {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2) var(--space-8);
-  list-style: none;
-  margin: var(--space-5) var(--space-0) var(--space-0);
-  padding: var(--space-0);
-}
-
-/* sm */
-@media (min-width: 640px) {
-  .hero__lede {
-    font-size: var(--text-2xl);
-  }
-
-  .hero__vampire {
-    font-size: var(--text-5xl);
-  }
-}
-
-/* lg: the wordmark and the words side by side */
-@media (min-width: 1024px) {
-  .hero {
-    grid-template-columns: auto minmax(0, 1fr);
-    column-gap: var(--space-16);
-    align-items: end;
-  }
-
-  .hero__state {
-    grid-column: 1 / -1;
-  }
-}
-
-/* The workbench's section */
-.bench {
-  margin-top: var(--space-16);
-}
-
-.bench__title,
-.ideas__title,
-.exhibits__title,
-.take__title {
-  margin: var(--space-0) var(--space-0) var(--space-4);
-  font-family: var(--font-lucy-display);
-  font-weight: var(--font-bold);
-  font-size: var(--text-4xl);
-  line-height: var(--leading-none);
-  letter-spacing: var(--tracking-tight);
+  align-items: baseline;
+  gap: var(--space-3);
+  margin: var(--space-0) var(--space-0) var(--space-2);
+  font-size: var(--text-xl);
+  font-weight: var(--font-semibold);
+  line-height: var(--leading-snug);
   text-wrap: balance;
 }
 
-.bench__text {
-  margin: var(--space-0) var(--space-0) var(--space-6);
-  max-width: var(--container-prose);
-  color: var(--text-muted);
-}
-
-/* The ideas: six states, two or three to a row */
-.ideas,
-.exhibits,
-.take {
-  margin-top: var(--space-24);
-}
-
-.ideas__list {
-  display: grid;
-  gap: var(--space-4);
-  list-style: none;
-  margin: var(--space-8) var(--space-0) var(--space-0);
-  padding: var(--space-0);
-}
-
-.idea {
-  display: flex;
-  flex-direction: column;
-  padding: var(--space-5) var(--space-6) var(--space-6);
-  border: var(--border-1) solid var(--border-strong);
-  border-radius: var(--radius-xl);
-  background: var(--surface);
-}
-
-.idea__key {
-  margin: var(--space-0) var(--space-0) var(--space-2);
+.step__number {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: var(--space-6);
+  height: var(--space-6);
+  border-radius: var(--radius-full);
+  background: var(--surface-accent-soft);
+  color: var(--accent-text);
   font-family: var(--font-lucy-code);
   font-size: var(--text-xs);
-  letter-spacing: var(--tracking-widest);
-  text-transform: uppercase;
-  color: var(--accent-text);
+  font-weight: var(--font-semibold);
+  transform: translateY(calc(-1 * var(--space-0-5)));
 }
 
-.idea__title {
+.step__text {
   margin: var(--space-0) var(--space-0) var(--space-3);
-  font-family: var(--font-lucy-display);
-  font-weight: var(--font-bold);
-  font-size: var(--text-3xl);
-  line-height: var(--leading-tight);
-  letter-spacing: var(--tracking-tight);
-}
-
-.idea__code {
-  margin: var(--space-0) var(--space-0) var(--space-3);
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-md);
-  background: var(--code-surface);
-  font-family: var(--font-lucy-code);
-  font-size: var(--text-sm);
-  color: var(--code-text);
-  overflow-x: auto;
-  white-space: nowrap;
-}
-
-.idea__text {
-  flex: 1;
-  margin: var(--space-0);
-  font-size: var(--text-base);
-}
-
-.idea__moves {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1) var(--space-6);
-  list-style: none;
-  margin: var(--space-5) var(--space-0) var(--space-0);
-  padding: var(--space-0);
-}
-
-/* Demos: the clock running, beside the list of them all */
-.exhibits__grid {
-  display: grid;
-  gap: var(--space-8);
-  margin-top: var(--space-8);
-  align-items: center;
-}
-
-.exhibits__live {
-  margin: var(--space-0);
-}
-
-.exhibits__caption {
-  margin-top: var(--space-4);
-  font-size: var(--text-base);
-  font-style: italic;
+  line-height: var(--leading-relaxed);
   color: var(--text-muted);
-  text-align: center;
+  text-wrap: pretty;
 }
 
-.exhibits__list {
+.step--next {
+  padding: var(--space-6);
+  border: var(--border-1) solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+}
+
+/* Install commands */
+.installs {
   display: grid;
-  gap: var(--space-4);
+  gap: var(--space-2);
   list-style: none;
-  margin: var(--space-0);
+  margin: var(--space-4) var(--space-0);
   padding: var(--space-0);
 }
 
-.exhibits__link {
+.installs__item {
   display: grid;
   gap: var(--space-1);
-  padding: var(--space-4) var(--space-5);
+  min-width: 0;
+}
+
+.installs__name {
+  font-size: var(--text-sm);
+  font-weight: var(--font-semibold);
+}
+
+.installs__code {
+  margin: var(--space-0);
+  padding: var(--space-2) var(--space-3);
+  background: var(--surface-sunken);
+}
+
+@media (min-width: 768px) {
+  .installs__item {
+    grid-template-columns: var(--space-32) minmax(0, 1fr);
+    align-items: center;
+    gap: var(--space-4);
+  }
+}
+
+/* The demos: the clock running, and the list */
+.showcase {
+  display: grid;
+  gap: var(--space-6);
+}
+
+.showcase__live {
+  margin: var(--space-0);
+  padding: var(--space-5);
+  border: var(--border-1) solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+}
+
+.showcase__caption {
+  margin-top: var(--space-3);
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.showcase__list {
+  display: grid;
+  gap: var(--space-2);
+  list-style: none;
+  margin: var(--space-0);
+  padding: var(--space-0);
+  align-content: start;
+}
+
+.showcase__link {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-4);
   border: var(--border-1) solid var(--border);
   border-radius: var(--radius-lg);
   background: var(--surface-raised);
   color: var(--text);
   text-decoration: none;
-  transition: border-color var(--duration-150) var(--ease-in-out);
 }
 
-.exhibits__link:hover,
-.exhibits__link:focus-visible {
-  border-color: var(--surface-active);
+.showcase__link:hover {
+  border-color: var(--accent);
 }
 
-.exhibits__name {
-  font-family: var(--font-lucy-display);
-  font-weight: var(--font-bold);
-  font-size: var(--text-2xl);
-  line-height: var(--leading-tight);
+.showcase__name {
+  font-weight: var(--font-semibold);
 }
 
-.exhibits__text {
-  font-size: var(--text-base);
+.showcase__text {
+  font-size: var(--text-sm);
   color: var(--text-muted);
 }
 
-/* Install: the four ways in */
-.take__list {
-  display: grid;
-  gap: var(--space-4) var(--space-6);
-  list-style: none;
-  margin: var(--space-8) var(--space-0) var(--space-0);
-  padding: var(--space-0);
-}
-
-.take__item {
-  min-width: 0;
-}
-
-.take__name {
-  font-family: var(--font-lucy-code);
-  font-size: var(--text-sm);
-}
-
-.take__code {
-  margin-top: var(--space-2);
-}
-
-.take__text {
-  margin: var(--space-6) var(--space-0) var(--space-0);
-  max-width: var(--container-prose);
-}
-
-/* sm: titles grow */
-@media (min-width: 640px) {
-  .bench__title,
-  .ideas__title,
-  .exhibits__title,
-  .take__title {
-    font-size: var(--text-5xl);
-  }
-}
-
-/* md: ideas and installs two to a row */
 @media (min-width: 768px) {
-  .ideas__list,
-  .take__list {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-/* lg: three ideas to a row; the clock beside the list */
-@media (min-width: 1024px) {
-  .ideas__list {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  .exhibits__grid {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: var(--space-16);
-  }
-
-  .bench__title,
-  .ideas__title,
-  .exhibits__title,
-  .take__title {
-    font-size: var(--text-6xl);
+  .showcase {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
   }
 }
