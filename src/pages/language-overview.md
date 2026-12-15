@@ -182,6 +182,16 @@ final state complete {
 }
 ```
 
+```host
+// Send submit: with no data it's an error; with some (any text) it
+// goes through. keyup clears the error.
+export const hasError = (context) => Boolean(context.error);
+export const canSubmit = (context, event) => Boolean(event.data);
+export const clearError = () => console.log('The error is cleared.');
+export const updateSubmissionError = () => console.log('There’s an error: send submit with some data.');
+export const thankUser = () => console.log('Thanks!');
+```
+
 This machine allows you to fill out a login form. When the user `submit`s the form it goes into a `validate` state, which checks if it can be submitted (if there are no errors). If that condition does not pass it moves to the next __immediate transition__ which updates the error message.
 
 Whenever the user starts typing again the error message is cleared out and isn't shown until the form is submitted again.
@@ -229,6 +239,10 @@ initial state counter {
 }
 ```
 
+```host
+export const logIncrement = () => console.log('Incremented');
+```
+
 The `:logIncrement` symbol is passed in the `actions` option when the machine is created. Actions are called with the context and the event:
 
 ```js
@@ -255,6 +269,12 @@ __counter.lucy__
 initial state counter {
   inc => action(:logIncrement) => assign(count, :increment)
 }
+```
+
+```host
+export const logIncrement = () => console.log('Incremented');
+export const increment = ({ count }) => (count ?? 0) + 1;
+export const context = { count: 0 };
 ```
 
 ```js
@@ -295,6 +315,11 @@ state validate {
 final state submit {}
 ```
 
+```host
+// Send done with a password: under 8 characters is invalid.
+export const invalidPassword = (context, event) => String(event.data ?? '').length < 8;
+```
+
 We could also model this as part of the form transition. When the `done` event fires, check for the passwords validity before proceeding:
 
 ```lucy
@@ -307,6 +332,11 @@ initial state form {
 final state submit {
   // We are all done
 }
+```
+
+```host
+// Send done with a password: 8 characters or more is valid.
+export const validPassword = (context, event) => String(event.data ?? '').length >= 8;
 ```
 
 ## Comments

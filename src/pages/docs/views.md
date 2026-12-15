@@ -30,6 +30,11 @@ machine counter {
 }
 ```
 
+```host
+export const increment = ({ count }) => (count ?? 0) + 1;
+export const context = { count: 0 };
+```
+
 Clicking the button sends the machine `add`. This is what the compiler writes for it:
 
 ```js
@@ -104,6 +109,13 @@ machine greeter {
 }
 ```
 
+```host
+// From the view, the data is the DOM event; from the cell's send button,
+// it's what you typed.
+export const inputValue = (context, event) => event.data?.target?.value ?? String(event.data ?? '');
+export const context = { name: '' };
+```
+
 __dom.js__
 
 ```js
@@ -149,6 +161,14 @@ machine note {
     {part(status)}
   }
 }
+```
+
+```host
+// In place of a server: saving takes a second and fails every other
+// time, so you see both parts.
+let tries = 0;
+export const save = () =>
+  new Promise((resolve, reject) => setTimeout(() => (++tries % 2 ? reject(new Error('offline')) : resolve()), 1000));
 ```
 
 A part is made the first time its state is entered, and kept for the next time.
