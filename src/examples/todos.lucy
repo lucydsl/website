@@ -1,0 +1,21 @@
+machine todoItem {
+  input title
+  input list
+
+  state idle {
+    delete => deleted
+  }
+  final state deleted {
+    @entry => send(list, deletedTodo, self)
+  }
+}
+
+machine app {
+  state idle {
+    new => append(todos, spawn(todoItem) {
+      title = event.data
+      list = self
+    })
+    deletedTodo => remove(todos, event.data)
+  }
+}

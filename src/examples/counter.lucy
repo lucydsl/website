@@ -6,6 +6,6 @@ machine counter {
   }
 
   view {
-    <button on:click={add}>Clicked {count} times</button>
+    <button class="counter" on:click={add}>Clicked {count} times</button>
   }
 }

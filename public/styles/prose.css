@@ -149,3 +149,17 @@
 .prose :where(.toc li) {
   break-inside: avoid;
 }
+
+/*
+ * A chapter of the book opens with a drop cap: the first letter of its
+ * first paragraph, in the display face, three lines deep.
+ */
+.prose--book > :where(p:first-of-type)::first-letter {
+  float: left;
+  margin: var(--space-1) var(--space-2) var(--space-0) var(--space-0);
+  font-family: var(--font-lucy-display);
+  font-weight: var(--font-bold);
+  font-size: var(--text-lucy-dropcap);
+  line-height: var(--leading-lucy-wordmark);
+  color: var(--accent-text);
+}

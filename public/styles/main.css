@@ -105,9 +105,16 @@
   max-width: calc(var(--container-3xl) + var(--space-lucy-rail));
 }
 
-/* The home page's rail: room for the hero's diagram beside its words */
-.rail--wide {
-  max-width: var(--container-7xl);
+/* The home page's rail: the whole story hangs on it, at full width */
+.rail--story {
+  max-width: none;
+  padding-block: var(--space-16) var(--space-0);
+}
+
+/* A chapter's rail: a centred column that starts at the page's own initial dot */
+.rail--book {
+  margin-inline: auto;
+  padding-block: var(--space-0);
 }
 
 .rail__content {
@@ -145,17 +152,34 @@
   background: var(--surface-active);
 }
 
+.node-label--initial::before {
+  border-color: var(--line);
+  background: var(--line);
+  /* hides the rail above the node: a rail starts at its initial dot */
+  box-shadow: var(--space-0) calc(-1 * var(--space-3)) var(--space-0) var(--space-0-5) var(--surface);
+}
+
 .node-label__arrow {
   color: var(--text-muted);
 }
 
-/* Page header: the page's state path, title and lede */
+/* Page header: the page's state path, its numeral if it's a chapter, title, lede and sections */
 .page-head {
-  margin-bottom: var(--space-10);
+  margin-bottom: var(--space-16);
 }
 
 .page-head__key {
   color: var(--text-muted);
+}
+
+.page-head__numeral {
+  margin: var(--space-10) var(--space-0) var(--space-2);
+  font-family: var(--font-lucy-display);
+  font-style: italic;
+  font-weight: var(--font-semibold);
+  font-size: var(--text-3xl);
+  line-height: var(--leading-none);
+  color: var(--accent-text);
 }
 
 .page-head__title {
@@ -169,29 +193,88 @@
 }
 
 .page-head__lede {
-  margin: var(--space-4) var(--space-0) var(--space-0);
+  margin: var(--space-6) var(--space-0) var(--space-0);
   max-width: var(--container-prose);
   font-size: var(--text-xl);
   font-style: italic;
+  line-height: var(--leading-normal);
   color: var(--text-muted);
 }
 
-/* Site footer: the site map, then the final state the rail ends at */
-.site-footer {
-  margin-inline: calc(var(--space-lucy-gutter) + var(--space-1)) var(--space-lucy-gutter);
-  padding-bottom: var(--space-12);
-}
-
-.site-footer__map {
-  padding: var(--space-8) var(--space-0) var(--space-8) var(--space-lucy-rail);
-  border-inline-start: var(--border-1) solid var(--border);
+/* The chapter's sections, listed small under a rule, like a chapter opener's argument */
+.page-head__sections {
+  margin-top: var(--space-10);
+  padding-top: var(--space-5);
   border-top: var(--border-1) solid var(--border);
 }
 
-.site-footer__list {
+.page-head__sections-title {
+  margin: var(--space-0) var(--space-0) var(--space-2);
+  font-family: var(--font-lucy-code);
+  font-size: var(--text-xs);
+  letter-spacing: var(--tracking-widest);
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.page-head__list {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-2) var(--space-6);
+  gap: var(--space-1) var(--space-5);
+  list-style: none;
+  margin: var(--space-0);
+  padding: var(--space-0);
+  font-size: var(--text-base);
+}
+
+.page-head__link {
+  color: var(--text);
+  text-decoration: none;
+}
+
+.page-head__link:hover {
+  color: var(--link);
+  text-decoration: underline;
+}
+
+/* sm: the lede grows */
+@media (min-width: 640px) {
+  .page-head__lede {
+    font-size: var(--text-2xl);
+  }
+}
+
+/*
+ * Site footer: the site map in three groups, then the final state, a
+ * bullseye, centred under it all.
+ */
+.site-footer {
+  margin-top: var(--space-24);
+  padding: var(--space-12) var(--space-lucy-gutter) var(--space-12);
+  border-top: var(--border-1) solid var(--border);
+}
+
+.site-footer__map {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(var(--space-40), 1fr));
+  gap: var(--space-8);
+  max-width: var(--container-5xl);
+  margin-inline: auto;
+}
+
+.site-footer__title {
+  margin: var(--space-0) var(--space-0) var(--space-3);
+  font-family: var(--font-lucy-display);
+  font-style: italic;
+  font-weight: var(--font-semibold);
+  font-size: var(--text-2xl);
+  line-height: var(--leading-tight);
+  color: var(--accent-text);
+}
+
+.site-footer__list {
+  display: grid;
+  gap: var(--space-1);
   list-style: none;
   margin: var(--space-0);
   padding: var(--space-0);
@@ -209,12 +292,12 @@
   text-decoration: underline;
 }
 
-/* The bullseye's centre sits on the rail's line */
 .site-footer__final {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: calc(var(--space-lucy-rail) - var(--space-3));
-  margin: var(--space-0) var(--space-0) var(--space-0) calc(-1 * var(--space-3));
+  gap: var(--space-3);
+  margin: var(--space-16) var(--space-0) var(--space-0);
   font-size: var(--text-base);
   color: var(--text-muted);
 }

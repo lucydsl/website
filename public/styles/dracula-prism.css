@@ -123,6 +123,10 @@ code[class*="language-"] ::selection {
   content: 'js';
 }
 
+:where(pre.language-ts, pre.language-typescript)::before {
+  content: 'ts';
+}
+
 :where(pre.language-bash, pre.language-shell)::before {
   content: 'shell';
 }

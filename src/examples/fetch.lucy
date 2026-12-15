@@ -1,0 +1,18 @@
+use './api.js' { load }
+
+initial state idle {
+  fetch => loading
+}
+
+state loading {
+  invoke(load) {
+    done => assign(data) => loaded
+    error => failed
+  }
+}
+
+state failed {
+  retry => loading
+}
+
+final state loaded {}

@@ -1,18 +1,32 @@
 ---
-// A page's header: its state path (with the rail's filled node: you are
-// here), its title and a lede.
+// A page's opening: the rail starts here, at the page's own initial dot,
+// labelled with its state path. A chapter of the book also gets its numeral,
+// and the sections it holds.
 import { statePath } from '../site.ts';
 
 interface Props {
   title: string;
   lede?: string;
   state?: string;
+  numeral?: string;
+  sections?: { text: string; slug: string }[];
 }
 
-const { title, lede, state = statePath(Astro.url.pathname) } = Astro.props;
+const { title, lede, state = statePath(Astro.url.pathname), numeral, sections = [] } = Astro.props;
 ---
 <header class="page-head">
-  <p class="node-label node-label--active"><span class="page-head__key">state:</span> '{state}'</p>
+  <p class="node-label node-label--initial"><span class="page-head__key">state:</span> '{state}'</p>
+  {numeral && <p class="page-head__numeral">Chapter {numeral}</p>}
   <h1 class="page-head__title">{title}</h1>
   {lede && <p class="page-head__lede">{lede}</p>}
+  {sections.length > 1 && (
+    <nav class="page-head__sections" aria-label="In this chapter">
+      <p class="page-head__sections-title">In this chapter</p>
+      <ol class="page-head__list">
+        {sections.map((section) => (
+          <li class="page-head__item"><a class="page-head__link" href={'#' + section.slug}>{section.text}</a></li>
+        ))}
+      </ol>
+    </nav>
+  )}
 </header>

@@ -1,17 +1,35 @@
 ---
-// Content pages: the page header, then the content running down the rail.
-// Markdown pages get the prose styles; pass prose={false} for hand-written
-// markup with its own classes, and list its stylesheets in `styles`.
+// Content pages, set like a book's chapters: a centred column with the rail
+// down its left edge, from the page's initial dot to the final-state
+// bullseye. A page that is a chapter (src/site.ts) gets its numeral, its
+// sections, and transitions to the chapters either side. Markdown pages get
+// the prose styles; pass prose={false} for hand-written markup with its own
+// classes, and list its stylesheets in `styles`.
 import Site from './Site.astro';
 import PageHead from '../components/PageHead.astro';
+import ChapterEnd from '../components/ChapterEnd.astro';
+import ChapterMoves from '../components/ChapterMoves.astro';
+import { chapterAt } from '../site.ts';
 
-const { frontmatter, base, prose = true, styles } = Astro.props;
+interface Heading {
+  depth: number;
+  slug: string;
+  text: string;
+}
+
+const { frontmatter, base, prose = true, styles = [], headings = [] } = Astro.props;
+const at = chapterAt(Astro.url.pathname);
+const sections = (headings as Heading[]).filter((heading) => heading.depth === 2);
 ---
-<Site title={frontmatter.title + ' | Lucy'} description={frontmatter.lede} base={base} styles={styles}>
-  <div class="rail">
-    <PageHead title={frontmatter.title} lede={frontmatter.lede} state={frontmatter.state} />
-    <div class:list={['rail__content', { prose }]}>
-      <slot />
-    </div>
+<Site title={frontmatter.title + ' | Lucy'} description={frontmatter.lede} base={base} styles={['book', ...styles]}>
+  <div class="book">
+    <article class="rail rail--book">
+      <PageHead title={frontmatter.title} lede={frontmatter.lede} state={frontmatter.state} numeral={at?.chapter.numeral} sections={sections} />
+      <div class:list={['rail__content', { prose, 'prose--book': prose && at }]}>
+        <slot />
+      </div>
+      {at && <ChapterEnd numeral={at.chapter.numeral} />}
+    </article>
+    {at && <ChapterMoves previous={at.previous} next={at.next} />}
   </div>
 </Site>

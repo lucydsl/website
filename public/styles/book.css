@@ -1,0 +1,223 @@
+/*
+ * The book: every content page is set as a chapter. A centred column, with
+ * the rail down its left edge from the page's initial dot (in PageHead) to
+ * the final-state bullseye (chapter-end), then the transitions on to the
+ * chapters either side (moves). The docs index is the book's contents.
+ */
+
+.book {
+  padding: var(--space-16) var(--space-lucy-gutter) var(--space-0);
+}
+
+/* The rail stops at the bullseye: its centre sits on the line, and its disc covers the rest */
+.chapter-end {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--space-lucy-rail) - var(--space-3));
+  margin: var(--space-16) var(--space-0) var(--space-0) calc(-1 * var(--space-lucy-rail) - var(--space-3));
+  font-family: var(--font-lucy-code);
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.chapter-end__bullseye {
+  flex: none;
+}
+
+.chapter-end__ring {
+  fill: var(--surface);
+  stroke: var(--line);
+  stroke-width: var(--stroke-lucy-line);
+}
+
+.chapter-end__dot {
+  fill: var(--line);
+}
+
+.chapter-end__text {
+  letter-spacing: var(--tracking-wide);
+}
+
+/* The transitions out of a chapter: on to the next (the big one), back, and to the contents */
+.moves {
+  display: grid;
+  gap: var(--space-4);
+  max-width: calc(var(--container-3xl) + var(--space-lucy-rail));
+  margin: var(--space-16) auto var(--space-0);
+}
+
+.moves__move {
+  display: grid;
+  gap: var(--space-1);
+  align-content: start;
+  padding: var(--space-5) var(--space-6);
+  border: var(--border-1) solid var(--border-strong);
+  border-radius: var(--radius-xl);
+  color: var(--text);
+  text-decoration: none;
+  transition: border-color var(--duration-150) var(--ease-in-out), background-color var(--duration-150) var(--ease-in-out);
+}
+
+.moves__move:hover,
+.moves__move:focus-visible {
+  border-color: var(--surface-active);
+  background: var(--surface-raised);
+}
+
+.moves__move--next {
+  padding: var(--space-8);
+  border-color: var(--surface-active);
+}
+
+.moves__event {
+  font-family: var(--font-lucy-code);
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.moves__arrow {
+  color: var(--accent-text);
+}
+
+.moves__numeral {
+  margin-top: var(--space-2);
+  font-family: var(--font-lucy-display);
+  font-style: italic;
+  font-weight: var(--font-semibold);
+  font-size: var(--text-xl);
+  line-height: var(--leading-tight);
+  color: var(--accent-text);
+}
+
+.moves__title {
+  font-family: var(--font-lucy-display);
+  font-weight: var(--font-bold);
+  font-size: var(--text-3xl);
+  line-height: var(--leading-tight);
+}
+
+.moves__text {
+  margin-top: var(--space-2);
+  max-width: var(--container-prose);
+  font-size: var(--text-base);
+  color: var(--text-muted);
+}
+
+/* sm: next across the top, back and contents side by side under it */
+@media (min-width: 640px) {
+  .moves {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .moves__move--next {
+    grid-column: 1 / -1;
+  }
+
+  .moves__title {
+    font-size: var(--text-4xl);
+  }
+}
+
+/*
+ * The contents: the book's chapters, each a numeral, a title with a dotted
+ * leader to its state path, and what it holds. Then the appendices.
+ */
+.contents {
+  list-style: none;
+  margin: var(--space-0);
+  padding: var(--space-0);
+}
+
+.contents__item {
+  display: grid;
+  grid-template-columns: var(--space-12) minmax(0, 1fr);
+  column-gap: var(--space-3);
+  padding: var(--space-5) var(--space-0);
+  border-top: var(--border-1) solid var(--border);
+}
+
+.contents__numeral {
+  font-family: var(--font-lucy-display);
+  font-style: italic;
+  font-weight: var(--font-semibold);
+  font-size: var(--text-2xl);
+  line-height: var(--leading-tight);
+  color: var(--accent-text);
+}
+
+.contents__link {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  color: var(--text);
+  text-decoration: none;
+}
+
+.contents__link:hover {
+  color: var(--link);
+}
+
+.contents__title {
+  font-family: var(--font-lucy-display);
+  font-weight: var(--font-bold);
+  font-size: var(--text-3xl);
+  line-height: var(--leading-tight);
+}
+
+/* the dotted leader, from the title to the state path */
+.contents__leader {
+  flex: 1;
+  min-width: var(--space-4);
+  border-bottom: var(--border-2) dotted var(--border-strong);
+}
+
+.contents__path {
+  font-family: var(--font-lucy-code);
+  font-size: var(--text-xs);
+  color: var(--accent-text);
+  white-space: nowrap;
+}
+
+.contents__text {
+  grid-column: 2;
+  margin: var(--space-1) var(--space-0) var(--space-0);
+  max-width: var(--container-prose);
+  font-size: var(--text-base);
+  color: var(--text-muted);
+}
+
+.contents__part {
+  margin: var(--space-16) var(--space-0) var(--space-4);
+  font-family: var(--font-lucy-code);
+  font-size: var(--text-xs);
+  letter-spacing: var(--tracking-widest);
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.contents__part--first {
+  margin-top: var(--space-0);
+}
+
+/* below sm the path would crowd the title: it waits for room */
+.contents__path--wide {
+  display: none;
+}
+
+@media (min-width: 640px) {
+  .contents__item {
+    grid-template-columns: var(--space-16) minmax(0, 1fr);
+  }
+
+  .contents__numeral {
+    font-size: var(--text-3xl);
+  }
+
+  .contents__title {
+    font-size: var(--text-4xl);
+  }
+
+  .contents__path--wide {
+    display: inline;
+  }
+}

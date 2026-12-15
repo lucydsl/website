@@ -10,7 +10,7 @@ function template(html) {
 let counterView;
 
 export function createCounter({ context = {} } = {}) {
-  counterView ??= template('<button>Clicked <!> times</button>');
+  counterView ??= template('<button class="counter">Clicked <!> times</button>');
   const dom = counterView.cloneNode(true);
   const nodes = [...dom.childNodes];
   const button = dom.firstChild;

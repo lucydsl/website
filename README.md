@@ -4,15 +4,18 @@ The site at https://lucy.spooky.click/, built with [Astro](https://astro.build/)
 
 - `src/pages/`: one file per page. Most are Markdown; the home page (`index.astro`) and the docs index (`docs/index.astro`) are hand-written.
 - `src/layouts/`: `Site` (the document shell: head, header, footer), `Page` (content pages: a header with the page's state path, title and `lede` from the frontmatter, then the content) and `Language` (the language guide, with its contents from the `sections` frontmatter). Markdown pages start their sections at `##`; the layout writes the `h1` from `title`.
-- `src/components/`: the header (`Nav`), footer, page header, the statechart contents list, `<base>`, stylesheets and icons.
-- `src/examples/`: the machines on the home page and `lucyc`'s output for them, unedited (see its README).
+- `src/components/`: the header (`Nav`), footer, page header, `Act` (one act of the home page's story), `ChapterEnd` and `ChapterMoves` (the end of a chapter: the bullseye, then the transitions to the chapters either side), the statechart contents list, `<base>`, stylesheets and icons.
+- `src/site.ts`: also the book's `chapters`, in reading order: the docs index, each chapter's numeral and previous/next read them.
+- `src/examples/`: the machines on the home page (toggle, fetch, submit, counter, todos, session) and `lucyc`'s output for them, unedited (see its README).
 - `src/markdown/toc-and-anchors.ts`: heading ids, `#` anchor links and the `@[toc]` table of contents.
 - `src/prism.ts`: adds Lucy to Prism, which highlights code in Markdown and through `<Prism>` on the home page.
 - `public/`: copied as is: `styles/`, `fonts/`, `images/` and `install.sh` (served at `/install.sh`).
 
 ## Design
 
-"A statechart, printed at night." Every page is a state: the header starts at the initial dot (a statechart's initial pseudostate), a rail runs from it down the page with headings as nodes on it, and the footer ends at the final-state bullseye. Nav links are drawn as states, the current one filled; each page header reads its state path the way a Lucy machine reports a nested state (`'docs.language'`). Type is Cormorant Garamond (display), Spectral (text) and IBM Plex Mono (code and labels), self-hosted from Fontsource in `public/fonts/` (latin subsets, OFL). The palette is the site's old one, with ink as the page.
+"The Story": the home page tells Lucy in nine acts, each a state on the rail, entered by a transition written as a line of Lucy (`untangle => states`): I tangled (flags vs. states), II states (toggle, drawn), III transitions (one line, part by part), IV JavaScript (the output), V views (a live counter, server-rendered and hydrated), VI actors (spawn, inputs, lists), VII types (typed events, the `.d.ts`), VIII tools, IX install, ending at the bullseye. The docs are "The Lucy Book": each content page is a numbered chapter in a centred column, its rail ending at a bullseye, with transitions to the chapters either side; the docs index is the book's contents (chapters, then the demos and the story as appendices).
+
+The look is unchanged: "a statechart, printed at night." Every page is a state: the header starts at the initial dot (a statechart's initial pseudostate), a rail runs from it down the page with headings as nodes on it, and the footer ends at the final-state bullseye. Nav links are drawn as states, the current one filled; each page header reads its state path the way a Lucy machine reports a nested state (`'docs.language'`). Type is Cormorant Garamond (display), Spectral (text) and IBM Plex Mono (code and labels), self-hosted from Fontsource in `public/fonts/` (latin subsets, OFL). The palette is the site's old one, with ink as the page.
 
 ## Styles
 

@@ -1,0 +1,26 @@
+---
+// One act of the home page's story, a state on its rail. It opens with the
+// transition into it, written as a line of Lucy (`untangle => states`) with
+// an arrowhead on the rail, then its node, numeral, title and lede.
+interface Props {
+  id: string;
+  numeral: string;
+  event: string;
+  title: string;
+  final?: boolean;
+}
+
+const { id, numeral, event, title, final = false } = Astro.props;
+---
+<section class:list={['act', { 'act--final': final }]} id={id} aria-labelledby={id + '-title'}>
+  <p class="cue" aria-hidden="true"><span class="cue__event">{event}</span><span class="cue__arrow">=&gt;</span><span class="cue__target">{id}</span></p>
+  <header class="act__head">
+    <p class="node-label">{final ? 'final state' : 'state'} '{id}'</p>
+    <p class="act__numeral" aria-hidden="true">{numeral}</p>
+    <h2 class="act__title" id={id + '-title'}>{title}</h2>
+    <div class="act__lede"><slot name="lede" /></div>
+  </header>
+  <div class="act__body">
+    <slot />
+  </div>
+</section>

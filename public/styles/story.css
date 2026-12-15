@@ -1,0 +1,796 @@
+/*
+ * The home page: a story in nine acts. The rail runs from the header's
+ * initial dot down the whole page; each act is a state on it, entered by a
+ * transition written as a line of Lucy (the cue: `untangle => states`, with
+ * an arrowhead on the rail), and the story ends at the final-state bullseye.
+ *
+ * Blocks: overture (the opening: the wordmark, and the plot), plot (the
+ * acts drawn as a machine), cue, act, exhibit (a captioned piece of code or
+ * a drawing), flags, tally, stage (a machine running on the page), counter,
+ * demos, tools, machine (toggle.lucy drawn), anatomy, fork and story-end.
+ */
+
+/* The overture: Lucy, and beside it the story to come, drawn as a machine */
+.overture {
+  display: grid;
+  gap: var(--space-16);
+  padding-top: var(--space-4);
+}
+
+.overture__title {
+  margin: var(--space-0);
+  font-family: var(--font-lucy-display);
+  font-weight: var(--font-bold);
+  font-size: var(--text-lucy-wordmark);
+  line-height: var(--leading-lucy-wordmark);
+  letter-spacing: var(--tracking-tight);
+}
+
+.overture__vampire {
+  font-size: var(--text-4xl);
+  vertical-align: top;
+  margin-inline-start: var(--space-2);
+}
+
+.overture__lede {
+  margin: var(--space-12) var(--space-0) var(--space-0);
+  max-width: var(--container-2xl);
+  font-size: var(--text-xl);
+  line-height: var(--leading-relaxed);
+}
+
+.overture__moves {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  list-style: none;
+  margin: var(--space-8) var(--space-0) var(--space-0);
+  padding: var(--space-0);
+}
+
+/* sm: a little more presence for the lede */
+@media (min-width: 640px) {
+  .overture__lede {
+    font-size: var(--text-2xl);
+  }
+
+  .overture__vampire {
+    font-size: var(--text-6xl);
+  }
+}
+
+/* lg: the words and the plot side by side */
+@media (min-width: 1024px) {
+  .overture {
+    grid-template-columns: minmax(0, 1fr) var(--space-80);
+    gap: var(--space-16);
+    align-items: center;
+    max-width: var(--container-6xl);
+  }
+}
+
+/*
+ * The plot: the acts as a machine, from an initial dot down through each
+ * state, every transition labelled with its event. The last is final, so
+ * its box is drawn double.
+ */
+.plot__title {
+  margin: var(--space-0) var(--space-0) var(--space-3);
+  font-family: var(--font-lucy-code);
+  font-size: var(--text-xs);
+  letter-spacing: var(--tracking-widest);
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.plot__list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(var(--space-40), 1fr));
+  gap: var(--space-2);
+  list-style: none;
+  margin: var(--space-0);
+  padding: var(--space-0);
+}
+
+.plot__step {
+  display: grid;
+}
+
+/* below lg the plot is a grid of states, and the events stay out of the way */
+.plot__event {
+  display: none;
+}
+
+.plot__state {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  padding: var(--space-1-5) var(--space-3);
+  border: var(--border-1) solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  color: var(--text);
+  font-family: var(--font-lucy-code);
+  font-size: var(--text-sm);
+  text-decoration: none;
+  transition: border-color var(--duration-150) var(--ease-in-out), background-color var(--duration-150) var(--ease-in-out);
+}
+
+.plot__state:hover,
+.plot__state:focus-visible {
+  border-color: var(--surface-active);
+  background: var(--surface-raised);
+}
+
+.plot__state--final {
+  border-style: double;
+  border-width: calc(var(--border-2) + var(--border-1));
+}
+
+.plot__numeral {
+  min-width: var(--space-8);
+  font-family: var(--font-lucy-display);
+  font-style: italic;
+  font-weight: var(--font-semibold);
+  font-size: var(--text-lg);
+  line-height: var(--leading-none);
+  color: var(--accent-text);
+}
+
+/* lg: one column, a machine read top to bottom, each event on the line into its state */
+@media (min-width: 1024px) {
+  .plot__list {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-0);
+  }
+
+  .plot__list::before {
+    content: '';
+    width: var(--space-2-5);
+    height: var(--space-2-5);
+    margin-inline-start: calc(var(--space-5) - var(--space-1));
+    border-radius: var(--radius-full);
+    background: var(--line);
+  }
+
+  .plot__event {
+    display: block;
+    margin-inline-start: var(--space-5);
+    padding: var(--space-1) var(--space-0) var(--space-1) var(--space-4);
+    border-inline-start: var(--border-1) solid var(--line);
+    font-family: var(--font-lucy-code);
+    font-size: var(--text-xs);
+    line-height: var(--leading-normal);
+    color: var(--text-muted);
+  }
+}
+
+/*
+ * A cue: the transition into an act, on the rail. An arrowhead points down
+ * the rail at the act's state; beside it, the line of Lucy that moves there.
+ */
+.cue {
+  position: relative;
+  margin: var(--space-lucy-act) var(--space-0) var(--space-8);
+  font-family: var(--font-lucy-code);
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
+}
+
+.cue::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: calc(-1 * var(--space-lucy-rail) - var(--space-1-5) - var(--space-px) / 2);
+  margin-top: calc(-1 * var(--space-1));
+  border-inline: var(--space-1-5) solid transparent;
+  border-top: var(--space-2) solid var(--line);
+}
+
+.cue__event {
+  color: var(--text-muted);
+}
+
+.cue__arrow {
+  padding-inline: var(--space-2);
+  color: var(--accent-text);
+}
+
+.cue__target {
+  color: var(--text);
+}
+
+/* An act: a state of the story, with its numeral, title and lede, then its exhibits */
+.act {
+  max-width: var(--container-6xl);
+}
+
+.act__head {
+  max-width: var(--container-5xl);
+}
+
+.act__numeral {
+  margin: var(--space-6) var(--space-0) var(--space-0);
+  font-family: var(--font-lucy-display);
+  font-style: italic;
+  font-weight: var(--font-semibold);
+  font-size: var(--text-lucy-numeral);
+  line-height: var(--leading-none);
+  color: var(--accent-text);
+}
+
+.act__title {
+  margin: var(--space-2) var(--space-0) var(--space-0);
+  font-family: var(--font-lucy-display);
+  font-weight: var(--font-bold);
+  font-size: var(--text-lucy-act);
+  line-height: var(--leading-lucy-act);
+  letter-spacing: var(--tracking-tight);
+  text-wrap: balance;
+}
+
+.act__lede {
+  margin-top: var(--space-8);
+  max-width: var(--container-2xl);
+  font-size: var(--text-xl);
+  line-height: var(--leading-relaxed);
+}
+
+.act__body {
+  margin-top: var(--space-12);
+}
+
+.act__pair {
+  display: grid;
+  gap: var(--space-8);
+}
+
+.act__text {
+  margin: var(--space-10) var(--space-0) var(--space-0);
+  max-width: var(--container-prose);
+}
+
+.act__notes {
+  margin: var(--space-8) var(--space-0) var(--space-0);
+  padding-inline-start: var(--space-6);
+  max-width: var(--container-prose);
+  font-size: var(--text-base);
+}
+
+.act__notes--tight {
+  margin-top: var(--space-4);
+}
+
+.act__moves {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  list-style: none;
+  margin: var(--space-6) var(--space-0) var(--space-0);
+  padding: var(--space-0);
+}
+
+.act__command {
+  max-width: var(--container-2xl);
+}
+
+/* sm: the lede grows */
+@media (min-width: 640px) {
+  .act__lede {
+    font-size: var(--text-2xl);
+  }
+}
+
+/* lg: exhibits in pairs; a pair with a drawing gives the drawing more room */
+@media (min-width: 1024px) {
+  .act__pair {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--space-12);
+    align-items: start;
+  }
+
+  .act__pair--figure {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    align-items: center;
+  }
+}
+
+/* An exhibit: a piece of code or a drawing, with a label above or a note below */
+.exhibit {
+  margin: var(--space-0);
+  min-width: 0;
+}
+
+.exhibit__label {
+  font-family: var(--font-lucy-code);
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+.exhibit__note {
+  margin: var(--space-4) var(--space-0) var(--space-0);
+  font-size: var(--text-base);
+  font-style: italic;
+  color: var(--text-muted);
+}
+
+/* The flags' eight combinations: the four that mean something, and the four bugs */
+.flags {
+  width: 100%;
+  margin-top: var(--space-4);
+  border-collapse: collapse;
+  font-family: var(--font-lucy-code);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.flags__head {
+  padding: var(--space-1) var(--space-2);
+  border-bottom: var(--border-1) solid var(--border-strong);
+  font-weight: var(--font-normal);
+  font-size: var(--text-xs);
+  text-align: start;
+  color: var(--text-muted);
+}
+
+.flags__head--meaning {
+  text-align: end;
+}
+
+.flags__row {
+  border-bottom: var(--border-1) solid var(--border);
+}
+
+.flags__row--bug {
+  background: var(--surface-raised);
+}
+
+.flags__cell {
+  padding: var(--space-1) var(--space-2);
+  color: var(--text-muted);
+}
+
+.flags__cell--on {
+  color: var(--syntax-boolean);
+}
+
+.flags__meaning {
+  padding: var(--space-1) var(--space-2);
+  text-align: end;
+  color: var(--text);
+}
+
+.flags__meaning--bug {
+  color: var(--syntax-deleted);
+}
+
+/* A tally: a few numbers about the output, large */
+.tally {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(var(--space-40), 1fr));
+  gap: var(--space-4);
+  max-width: var(--container-3xl);
+  margin: var(--space-0) var(--space-0) var(--space-12);
+}
+
+.tally__item {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: var(--space-1);
+  padding-top: var(--space-3);
+  border-top: var(--border-1) solid var(--line);
+}
+
+.tally__value {
+  margin: var(--space-0);
+  font-family: var(--font-lucy-display);
+  font-weight: var(--font-bold);
+  font-size: var(--text-7xl);
+  line-height: var(--leading-none);
+}
+
+.tally__label {
+  font-family: var(--font-lucy-code);
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+/* The stage: a machine running on the page */
+.stage {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-3);
+  margin-top: var(--space-6);
+  padding: var(--space-5) var(--space-6) var(--space-6);
+  border: var(--border-1) dashed var(--line);
+  border-radius: var(--radius-xl);
+}
+
+.stage__label {
+  margin: var(--space-0);
+  font-family: var(--font-lucy-code);
+  font-size: var(--text-xs);
+  color: var(--accent-text);
+}
+
+/* counter.lucy's button: its class is in the machine's view */
+.counter {
+  padding: var(--space-2) var(--space-5);
+  border: var(--border-1) solid var(--surface-active);
+  border-radius: var(--radius-lg);
+  background: var(--surface-active);
+  color: var(--text-on-active);
+  font-family: var(--font-lucy-code);
+  font-size: var(--text-base);
+  font-weight: var(--font-semibold);
+  cursor: pointer;
+}
+
+.counter:active {
+  background: var(--line);
+}
+
+/* The demos, each a state you can move to */
+.demos {
+  display: grid;
+  gap: var(--space-4);
+  list-style: none;
+  margin: var(--space-6) var(--space-0) var(--space-0);
+  padding: var(--space-0);
+}
+
+.demos__link {
+  display: grid;
+  gap: var(--space-2);
+  height: 100%;
+  padding: var(--space-5) var(--space-6);
+  border: var(--border-1) solid var(--border-strong);
+  border-radius: var(--radius-xl);
+  color: var(--text);
+  text-decoration: none;
+  transition: border-color var(--duration-150) var(--ease-in-out), background-color var(--duration-150) var(--ease-in-out);
+}
+
+.demos__link:hover,
+.demos__link:focus-visible {
+  border-color: var(--surface-active);
+  background: var(--surface-raised);
+}
+
+.demos__title {
+  font-family: var(--font-lucy-display);
+  font-weight: var(--font-bold);
+  font-size: var(--text-3xl);
+  line-height: var(--leading-tight);
+}
+
+.demos__text {
+  font-size: var(--text-base);
+  color: var(--text-muted);
+}
+
+/* The tools around the compiler, each a state */
+.tools {
+  display: grid;
+  gap: var(--space-3);
+  list-style: none;
+  margin: var(--space-12) var(--space-0) var(--space-0);
+  padding: var(--space-0);
+}
+
+.tools__link {
+  display: grid;
+  gap: var(--space-1);
+  height: 100%;
+  padding: var(--space-4) var(--space-5);
+  border: var(--border-1) solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  color: var(--text);
+  text-decoration: none;
+  transition: border-color var(--duration-150) var(--ease-in-out), background-color var(--duration-150) var(--ease-in-out);
+}
+
+.tools__link:hover,
+.tools__link:focus-visible {
+  border-color: var(--surface-active);
+  background: var(--surface-raised);
+}
+
+.tools__name {
+  font-family: var(--font-lucy-code);
+  font-weight: var(--font-semibold);
+  font-size: var(--text-base);
+  color: var(--accent-text);
+}
+
+.tools__text {
+  font-size: var(--text-base);
+  color: var(--text-muted);
+}
+
+/* md: demos and tools in columns */
+@media (min-width: 768px) {
+  .demos {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .tools {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* lg */
+@media (min-width: 1024px) {
+  .tools {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* The end of the story: the rail stops at the bullseye, whose disc covers the line below its centre */
+.story-end {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--space-lucy-rail) - var(--space-3));
+  margin: var(--space-16) var(--space-0) var(--space-0) calc(-1 * var(--space-lucy-rail) - var(--space-3));
+  font-family: var(--font-lucy-code);
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.story-end__bullseye {
+  flex: none;
+}
+
+.story-end__ring {
+  fill: var(--surface);
+  stroke: var(--line);
+  stroke-width: var(--stroke-lucy-line);
+}
+
+.story-end__dot {
+  fill: var(--line);
+}
+
+.story-end__text {
+  letter-spacing: var(--tracking-wide);
+}
+
+/*
+ * The toggle machine, drawn. Its states and edges are lilac line work; the
+ * current state is filled. With motion allowed, a pulse runs along each
+ * toggle edge and the fill moves across, forever. Without, disabled (the
+ * initial state) stays filled.
+ */
+.machine {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.machine__initial,
+.machine__head {
+  fill: var(--line);
+}
+
+.machine__edge {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: var(--stroke-lucy-line);
+}
+
+.machine__pulse {
+  fill: none;
+  stroke: var(--link);
+  stroke-width: var(--stroke-lucy-pulse);
+  stroke-linecap: round;
+  stroke-dasharray: var(--dash-lucy-pulse);
+  stroke-dashoffset: var(--dash-lucy-pulse-before);
+}
+
+.machine__event {
+  font-family: var(--font-lucy-code);
+  font-size: var(--text-lucy-diagram-event);
+  fill: var(--text-muted);
+  text-anchor: middle;
+}
+
+.machine__box {
+  fill: var(--surface);
+  stroke: var(--line);
+  stroke-width: var(--stroke-lucy-line);
+}
+
+.machine__box--active {
+  fill: var(--surface-active);
+  stroke: var(--surface-active);
+}
+
+.machine__name {
+  font-family: var(--font-lucy-code);
+  font-size: var(--text-lucy-diagram-state);
+  font-weight: var(--font-semibold);
+  fill: var(--text);
+  text-anchor: middle;
+}
+
+.machine__name--active {
+  fill: var(--text-on-active);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .machine__box--disabled {
+    animation: machine-box-first var(--duration-lucy-toggle) infinite;
+  }
+
+  .machine__box--enabled {
+    animation: machine-box-second var(--duration-lucy-toggle) infinite;
+  }
+
+  .machine__name--disabled {
+    animation: machine-name-first var(--duration-lucy-toggle) infinite;
+  }
+
+  .machine__name--enabled {
+    animation: machine-name-second var(--duration-lucy-toggle) infinite;
+  }
+
+  .machine__pulse--enable {
+    animation: machine-pulse-first var(--duration-lucy-toggle) var(--ease-in-out) infinite;
+  }
+
+  .machine__pulse--disable {
+    animation: machine-pulse-second var(--duration-lucy-toggle) var(--ease-in-out) infinite;
+  }
+}
+
+/* disabled holds the first half of the cycle, enabled the second */
+@keyframes machine-box-first {
+  0%, 47%, 100% { fill: var(--surface-active); stroke: var(--surface-active); }
+  50%, 97% { fill: var(--surface); stroke: var(--line); }
+}
+
+@keyframes machine-box-second {
+  0%, 47%, 100% { fill: var(--surface); stroke: var(--line); }
+  50%, 97% { fill: var(--surface-active); stroke: var(--surface-active); }
+}
+
+@keyframes machine-name-first {
+  0%, 47%, 100% { fill: var(--text-on-active); }
+  50%, 97% { fill: var(--text); }
+}
+
+@keyframes machine-name-second {
+  0%, 47%, 100% { fill: var(--text); }
+  50%, 97% { fill: var(--text-on-active); }
+}
+
+/* each toggle: a pulse along the edge, just before the fill arrives */
+@keyframes machine-pulse-first {
+  0%, 38% { stroke-dashoffset: var(--dash-lucy-pulse-before); }
+  49%, 100% { stroke-dashoffset: var(--dash-lucy-pulse-after); }
+}
+
+@keyframes machine-pulse-second {
+  0%, 88% { stroke-dashoffset: var(--dash-lucy-pulse-before); }
+  99%, 100% { stroke-dashoffset: var(--dash-lucy-pulse-after); }
+}
+
+
+/*
+ * The anatomy of one transition: each part of the line over a bracket
+ * naming its role, the parts joined by Lucy's =>.
+ */
+.anatomy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-4) var(--space-3);
+  margin: var(--space-10) var(--space-0) var(--space-0);
+}
+
+.anatomy__part {
+  display: grid;
+  grid-template-columns: auto auto;
+  column-gap: var(--space-3);
+}
+
+.anatomy__part--then::before {
+  content: '=>';
+  grid-column: 1;
+  grid-row: 1;
+  font-family: var(--font-lucy-code);
+  font-size: var(--text-lg);
+  color: var(--syntax-operator);
+}
+
+.anatomy__code {
+  grid-column: 2;
+  font-family: var(--font-lucy-code);
+  font-size: var(--text-lg);
+  color: var(--code-text);
+}
+
+.anatomy__role {
+  grid-column: 2;
+  margin: var(--space-2) var(--space-0) var(--space-0);
+  padding: var(--space-1) var(--space-2) var(--space-0);
+  border: var(--border-1) solid var(--line);
+  border-bottom: 0;
+  font-family: var(--font-lucy-code);
+  font-size: var(--text-xs);
+  letter-spacing: var(--tracking-widest);
+  text-transform: uppercase;
+  text-align: center;
+  color: var(--accent-text);
+}
+
+/* sm: the parts in a line, wrapping where they must */
+@media (min-width: 640px) {
+  .anatomy {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+}
+
+/* md: the whole line at a size you can read across the room */
+@media (min-width: 768px) {
+  .anatomy__code,
+  .anatomy__part--then::before {
+    font-size: var(--text-2xl);
+  }
+}
+
+/* The fork: one set of C sources, two builds of the compiler */
+.fork {
+  margin: var(--space-8) var(--space-0);
+  font-family: var(--font-lucy-code);
+}
+
+.fork__source {
+  display: inline-block;
+  margin: var(--space-0);
+  padding: var(--space-2) var(--space-4);
+  border: var(--border-1) solid var(--line);
+  border-radius: var(--radius-lg);
+  font-size: var(--text-sm);
+}
+
+.fork__targets {
+  list-style: none;
+  margin: var(--space-0) var(--space-0) var(--space-0) var(--space-6);
+  padding: var(--space-0);
+  border-inline-start: var(--border-1) solid var(--line);
+}
+
+.fork__target {
+  display: grid;
+  gap: var(--space-1);
+  position: relative;
+  padding: var(--space-6) var(--space-0) var(--space-0) var(--space-12);
+}
+
+/* each branch: a transition from the sources' line into the build */
+.fork__target::before {
+  content: '';
+  position: absolute;
+  left: var(--space-0);
+  top: calc(var(--space-6) + var(--space-3));
+  width: var(--space-10);
+  border-top: var(--border-1) solid var(--line);
+}
+
+.fork__name {
+  justify-self: start;
+  padding: var(--space-1) var(--space-3);
+  border: var(--border-1) solid var(--surface-active);
+  border-radius: var(--radius-lg);
+  background: var(--surface-active);
+  color: var(--text-on-active);
+  font-weight: var(--font-semibold);
+  font-size: var(--text-sm);
+}
+
+.fork__text {
+  font-family: var(--font-lucy-body);
+  color: var(--text-muted);
+}

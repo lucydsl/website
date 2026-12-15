@@ -1,0 +1,33 @@
+---
+// After a chapter: transitions back, on, and to the contents.
+import type { Chapter } from '../site.ts';
+
+interface Props {
+  previous?: Chapter;
+  next?: Chapter;
+}
+
+const { previous, next } = Astro.props;
+---
+<nav class="moves" aria-label="Chapters">
+  {next && (
+    <a href={next.href} class="moves__move moves__move--next">
+      <span class="moves__event">next <span class="moves__arrow" aria-hidden="true">=&gt;</span></span>
+      <span class="moves__numeral">Chapter {next.numeral}</span>
+      <span class="moves__title">{next.title}</span>
+      <span class="moves__text">{next.text}</span>
+    </a>
+  )}
+  {previous && (
+    <a href={previous.href} class="moves__move">
+      <span class="moves__event">back <span class="moves__arrow" aria-hidden="true">=&gt;</span></span>
+      <span class="moves__numeral">Chapter {previous.numeral}</span>
+      <span class="moves__title">{previous.title}</span>
+    </a>
+  )}
+  <a href="docs/" class="moves__move">
+    <span class="moves__event">contents <span class="moves__arrow" aria-hidden="true">=&gt;</span></span>
+    <span class="moves__numeral">The book</span>
+    <span class="moves__title">All chapters</span>
+  </a>
+</nav>

@@ -1,11 +1,13 @@
 ---
-// The language guide: the rail and the guide, with its contents beside it
-// (from lg up) or folded above it (below lg). The contents are drawn as a
-// statechart: each section a state, with its subsections nested inside.
+// The language guide: a chapter of the book, with its contents drawn as a
+// statechart beside it (from lg up) or folded above it (below lg). Each
+// section is a state, with its subsections nested inside.
 import Site from './Site.astro';
 import Statechart from '../components/Statechart.astro';
 import PageHead from '../components/PageHead.astro';
-import { fromBase } from '../site.ts';
+import ChapterEnd from '../components/ChapterEnd.astro';
+import ChapterMoves from '../components/ChapterMoves.astro';
+import { chapterAt, fromBase } from '../site.ts';
 
 // `sections` in the frontmatter lists the contents: a string is a link to a
 // section, and a one-key object is a section with its subsections.
@@ -24,25 +26,30 @@ const contents = sections.map(({ title, items }) => ({
   href: hashLink(title),
   items: items.map((item) => ({ title: item, href: hashLink(item) })),
 }));
+const at = chapterAt(Astro.url.pathname);
 ---
-<Site title={frontmatter.title + ' | Lucy'} description={frontmatter.lede} styles={['language']}>
-  <div class="guide">
-    <div class="guide__body rail">
-      <PageHead title={frontmatter.title} lede={frontmatter.lede} />
+<Site title={frontmatter.title + ' | Lucy'} description={frontmatter.lede} styles={['book', 'language']}>
+  <div class="book book--guide">
+    <div class="guide">
+      <article class="guide__body rail rail--book">
+        <PageHead title={frontmatter.title} lede={frontmatter.lede} numeral={at?.chapter.numeral} />
 
-      <details class="guide__fold">
-        <summary class="guide__summary">Contents</summary>
+        <details class="guide__fold">
+          <summary class="guide__summary">Contents</summary>
+          <Statechart sections={contents} />
+        </details>
+
+        <div class="rail__content prose prose--book">
+          <slot />
+        </div>
+        {at && <ChapterEnd numeral={at.chapter.numeral} />}
+      </article>
+
+      <nav class="guide__aside" aria-label="Guide contents">
+        <p class="guide__aside-title">Contents</p>
         <Statechart sections={contents} />
-      </details>
-
-      <div class="rail__content prose">
-        <slot />
-      </div>
+      </nav>
     </div>
-
-    <nav class="guide__aside" aria-label="Guide contents">
-      <p class="guide__aside-title">Contents</p>
-      <Statechart sections={contents} />
-    </nav>
+    {at && <ChapterMoves previous={at.previous} next={at.next} />}
   </div>
 </Site>

@@ -2,15 +2,25 @@
 import { Prism as Code } from '@astrojs/prism';
 import Prism from 'prismjs';
 import Site from '../layouts/Site.astro';
+import Act from '../components/Act.astro';
+import { demos } from '../demos/index.ts';
 import '../prism.ts';
 // The machines shown here and the compiler's output for them, unedited
 // (see src/examples/README.md).
+import fetchLucy from '../examples/fetch.lucy?raw';
 import toggleLucy from '../examples/toggle.lucy?raw';
 import toggleJs from '../examples/toggle.js?raw';
 import submitLucy from '../examples/submit.lucy?raw';
 import submitJs from '../examples/submit.js?raw';
 import counterLucy from '../examples/counter.lucy?raw';
 import counterJs from '../examples/counter.js?raw';
+import todosLucy from '../examples/todos.lucy?raw';
+import todosJs from '../examples/todos.js?raw';
+import sessionLucy from '../examples/session.lucy?raw';
+import sessionDts from '../examples/session.d.ts?raw';
+// counter.lucy again, as a component: rendered when the site is built and
+// taken over in the browser (@lucy/astro).
+import { Counter } from '../examples/counter.lucy';
 
 const lines = (text: string) => text.trimEnd().split('\n');
 
@@ -22,9 +32,16 @@ const piece = (text: string, from: number, to: number, indent: number) =>
 // handler for an event (lines 27–31).
 const toggleStates = piece(toggleJs, 3, 14, 2);
 const toggleSend = piece(toggleJs, 27, 31, 6);
+const toggleLines = lines(toggleJs).length;
 
 // counter.js: what the add event does (lines 27–30).
 const counterAdd = piece(counterJs, 27, 30, 6);
+
+// todos.js: what the app's new event does (lines 71–84).
+const todosNew = piece(todosJs, 71, 84, 6);
+
+// session.d.ts: the import and the machine's events (lines 1–10).
+const sessionEvents = piece(sessionDts, 1, 10, 0);
 
 // The submit transition, part by part, highlighted the way Prism highlights Lucy.
 const lucy = (code: string) => Prism.highlight(code, Prism.languages.lucy, 'lucy');
@@ -36,75 +53,174 @@ const parts = [
 ];
 
 // The form state's handler from submit.js (lines 6–14), moved four spaces left.
-const submitHandler = lines(submitJs)
-  .slice(5, 14)
-  .map((line) => line.slice(4))
-  .join('\n');
+const submitHandler = piece(submitJs, 6, 14, 4);
 
+// The usual way: three flags, and every combination of them.
+const flagsJs = 'let loading = false;\nlet failed = false;\nlet loaded = false;';
+// The four that mean something come first, then the four that don't.
+const combinations = [0, 4, 2, 1, 6, 5, 3, 7].map((n) => {
+  const flags = [Boolean(n & 4), Boolean(n & 2), Boolean(n & 1)];
+  const on = flags.filter(Boolean).length;
+  const meaning = on === 0 ? 'idle' : on > 1 ? null : ['loading', 'failed', 'loaded'][flags.indexOf(true)];
+  return { flags, meaning };
+});
+
+// The story's acts, in order: each is a state, entered by an event.
+const acts = [
+  { id: 'tangled', numeral: 'I', event: 'begin' },
+  { id: 'states', numeral: 'II', event: 'untangle' },
+  { id: 'transitions', numeral: 'III', event: 'connect' },
+  { id: 'javascript', numeral: 'IV', event: 'compile' },
+  { id: 'views', numeral: 'V', event: 'render' },
+  { id: 'actors', numeral: 'VI', event: 'spawn' },
+  { id: 'types', numeral: 'VII', event: 'declare' },
+  { id: 'tools', numeral: 'VIII', event: 'build' },
+  { id: 'install', numeral: 'IX', event: 'ready' },
+];
+const act = Object.fromEntries(acts.map((a) => [a.id, a]));
+
+// The tools around the compiler, each a state you can move to.
+const tools = [
+  { name: '@lucy/vite', text: 'Import .lucy files in Vite, typed, in the dev server and in builds.', href: 'install/#vite' },
+  { name: '@lucy/astro', text: 'Machines with views as Astro components, rendered on the server.', href: 'install/#astro' },
+  { name: 'Prism', text: 'Highlighting for Lucy, and for Lucy in JavaScript template literals.', href: 'prism/' },
+  { name: 'VS Code', text: 'Highlighting for .lucy files, and for Lucy embedded in JavaScript.', href: 'vscode-extension/' },
+  { name: 'tree-sitter', text: 'A grammar and queries for Helix, Neovim, Zed and other editors.', href: 'https://github.com/lucydsl/tree-sitter-lucy' },
+  { name: 'CodeMirror', text: 'Lucy for CodeMirror 6, in @lucy/codemirror-lang.', href: 'https://www.npmjs.com/package/@lucy/codemirror-lang' },
+];
 ---
 <Site
   title="Lucy | A language for finite state machines"
   description="Lucy is a small language for finite state machines. It compiles to small, readable JavaScript with no runtime library."
-  styles={['home']}
+  styles={['story']}
 >
-  <div class="rail rail--wide">
-    <section class="hero" aria-labelledby="lucy">
-      <div class="hero__words">
+  <div class="rail rail--story">
+    <section class="overture" aria-labelledby="lucy">
+      <div class="overture__words">
         <p class="node-label node-label--active">initial state</p>
-        <h1 class="hero__title" id="lucy">Lucy<span class="hero__vampire" role="img" aria-label="a vampire">🧛🏻‍♀️</span></h1>
-        <p class="hero__lede">
+        <h1 class="overture__title" id="lucy">Lucy<span class="overture__vampire" role="img" aria-label="a vampire">🧛🏻‍♀️</span></h1>
+        <p class="overture__lede">
           A concise language for describing <a href="https://brilliant.org/wiki/finite-state-machines/">finite state machines</a>.
           Write the states and the transitions between them; Lucy compiles them to a small module of plain JavaScript.
         </p>
-        <ul class="hero__moves">
+        <ul class="overture__moves">
           <li class="transition"><span class="transition__event">ready</span><span class="transition__arrow" aria-hidden="true">=&gt;</span><a href="install/" class="transition__target">install</a></li>
-          <li class="transition"><span class="transition__event">curious</span><span class="transition__arrow" aria-hidden="true">=&gt;</span><a href="docs/language/" class="transition__target">the language guide</a></li>
+          <li class="transition"><span class="transition__event">curious</span><span class="transition__arrow" aria-hidden="true">=&gt;</span><a href="docs/" class="transition__target">the book</a></li>
         </ul>
       </div>
 
-      <figure class="hero__figure">
-        <svg class="machine" viewBox="0 0 480 280" role="img" aria-labelledby="machine-title">
-          <title id="machine-title">The toggle machine: two states, disabled (the initial state) and enabled. A toggle event moves each to the other.</title>
-          <defs>
-            <marker id="arrowhead" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-              <path class="machine__head" d="M0 0 10 5 0 10z" />
-            </marker>
-          </defs>
-          <circle class="machine__initial" cx="110" cy="30" r="7" />
-          <path class="machine__edge" d="M110 37v73" marker-end="url(#arrowhead)" />
-
-          <path class="machine__edge" d="M160 111C185 52 295 52 320 111" marker-end="url(#arrowhead)" />
-          <path class="machine__pulse machine__pulse--enable" d="M160 111C185 52 295 52 320 111" pathLength="100" />
-          <text class="machine__event" x="240" y="58">toggle</text>
-
-          <path class="machine__edge" d="M320 189C295 248 185 248 160 189" marker-end="url(#arrowhead)" />
-          <path class="machine__pulse machine__pulse--disable" d="M320 189C295 248 185 248 160 189" pathLength="100" />
-          <text class="machine__event" x="240" y="256">toggle</text>
-
-          <g>
-            <rect class="machine__box machine__box--disabled machine__box--active" x="30" y="112" width="160" height="76" rx="16" />
-            <text class="machine__name machine__name--disabled machine__name--active" x="110" y="157">disabled</text>
-          </g>
-          <g>
-            <rect class="machine__box machine__box--enabled" x="290" y="112" width="160" height="76" rx="16" />
-            <text class="machine__name machine__name--enabled" x="370" y="157">enabled</text>
-          </g>
-        </svg>
-        <figcaption class="hero__caption">
-          <span class="file-name">toggle.lucy</span>, drawn. The filled state is the current one; each <code class="inline-code">toggle</code> moves it across.
-        </figcaption>
-        <Code lang="lucy" code={toggleLucy.trimEnd()} />
-      </figure>
+      <nav class="plot" aria-labelledby="plot-title">
+        <p class="plot__title" id="plot-title">The story, in nine states</p>
+        <ol class="plot__list">
+          {acts.map((a, i) => (
+            <li class="plot__step">
+              <span class="plot__event">{a.event}</span>
+              <a href={'#' + a.id} class:list={['plot__state', { 'plot__state--final': i === acts.length - 1 }]}>
+                <span class="plot__numeral">{a.numeral}</span>
+                <span class="plot__name">{a.id}</span>
+              </a>
+            </li>
+          ))}
+        </ol>
+      </nav>
     </section>
 
-    <section class="chapter" aria-labelledby="expressive">
-      <p class="node-label"><span class="node-label__arrow" aria-hidden="true">=&gt;</span> expressive</p>
-      <h2 class="chapter__title" id="expressive">A whole transition on one line.</h2>
-      <p class="chapter__text">
+    <Act {...act.tangled} title="Three flags, eight states, four of them bugs.">
+      <p slot="lede">
+        Interface code tends to keep its state in flags. Each flag doubles the number of combinations,
+        and nothing stops the ones that mean nothing: a request that has failed <em>and</em> loaded,
+        a spinner over an error.
+      </p>
+      <div class="act__pair">
+        <figure class="exhibit">
+          <figcaption class="exhibit__label">The usual way</figcaption>
+          <Code lang="js" code={flagsJs} />
+          <table class="flags">
+            <thead>
+              <tr>
+                <th class="flags__head" scope="col">loading</th>
+                <th class="flags__head" scope="col">failed</th>
+                <th class="flags__head" scope="col">loaded</th>
+                <th class="flags__head flags__head--meaning" scope="col">means</th>
+              </tr>
+            </thead>
+            <tbody>
+              {combinations.map(({ flags, meaning }) => (
+                <tr class:list={['flags__row', { 'flags__row--bug': !meaning }]}>
+                  {flags.map((flag) => (
+                    <td class:list={['flags__cell', { 'flags__cell--on': flag }]}>{String(flag)}</td>
+                  ))}
+                  <td class:list={['flags__meaning', { 'flags__meaning--bug': !meaning }]}>{meaning ?? 'a bug'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </figure>
+        <figure class="exhibit">
+          <figcaption class="exhibit__label">The same thing, as a machine: <span class="file-name">fetch.lucy</span></figcaption>
+          <Code lang="lucy" code={fetchLucy.trimEnd()} />
+          <p class="exhibit__note">
+            Four states, and the machine is in exactly one of them. The other four can’t be written down.
+          </p>
+        </figure>
+      </div>
+    </Act>
+
+    <Act {...act.states} title="Name the states, and the events between them.">
+      <p slot="lede">
+        A state is a name and a block. Each line in it is a transition: an event, an arrow, and the state it moves to.
+        The machine starts in the one marked <code class="inline-code">initial</code>.
+      </p>
+      <div class="act__pair act__pair--figure">
+        <figure class="exhibit">
+          <svg class="machine" viewBox="0 0 480 280" role="img" aria-labelledby="machine-title">
+            <title id="machine-title">The toggle machine: two states, disabled (the initial state) and enabled. A toggle event moves each to the other.</title>
+            <defs>
+              <marker id="arrowhead" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path class="machine__head" d="M0 0 10 5 0 10z" />
+              </marker>
+            </defs>
+            <circle class="machine__initial" cx="110" cy="30" r="7" />
+            <path class="machine__edge" d="M110 37v73" marker-end="url(#arrowhead)" />
+
+            <path class="machine__edge" d="M160 111C185 52 295 52 320 111" marker-end="url(#arrowhead)" />
+            <path class="machine__pulse machine__pulse--enable" d="M160 111C185 52 295 52 320 111" pathLength="100" />
+            <text class="machine__event" x="240" y="58">toggle</text>
+
+            <path class="machine__edge" d="M320 189C295 248 185 248 160 189" marker-end="url(#arrowhead)" />
+            <path class="machine__pulse machine__pulse--disable" d="M320 189C295 248 185 248 160 189" pathLength="100" />
+            <text class="machine__event" x="240" y="256">toggle</text>
+
+            <g>
+              <rect class="machine__box machine__box--disabled machine__box--active" x="30" y="112" width="160" height="76" rx="16" />
+              <text class="machine__name machine__name--disabled machine__name--active" x="110" y="157">disabled</text>
+            </g>
+            <g>
+              <rect class="machine__box machine__box--enabled" x="290" y="112" width="160" height="76" rx="16" />
+              <text class="machine__name machine__name--enabled" x="370" y="157">enabled</text>
+            </g>
+          </svg>
+          <figcaption class="exhibit__note">
+            <span class="file-name">toggle.lucy</span>, drawn. The filled state is the current one; each <code class="inline-code">toggle</code> moves it across.
+          </figcaption>
+        </figure>
+        <figure class="exhibit">
+          <figcaption class="exhibit__label">toggle.lucy</figcaption>
+          <Code lang="lucy" code={toggleLucy.trimEnd()} />
+          <p class="exhibit__note">
+            States nest inside states, end in a <code class="inline-code">final state</code>, and move on by themselves:
+            after a delay, as in <code class="inline-code">delay(2s) =&gt; next</code>, or at once.
+            The <a href="language-overview/">language overview</a> has all of it on one page.
+          </p>
+        </figure>
+      </div>
+    </Act>
+
+    <Act {...act.transitions} title="A whole transition on one line.">
+      <p slot="lede">
         Complex sets of events, guards, actions, and destination states can be expressed in a single line.
         Nesting machines gives you a hierarchical machine.
       </p>
-
       <dl class="anatomy">
         {parts.map((part, i) => (
           <div class:list={['anatomy__part', { 'anatomy__part--then': i > 0 }]}>
@@ -113,75 +229,146 @@ const submitHandler = lines(submitJs)
           </div>
         ))}
       </dl>
-
-      <div class="chapter__pair">
-        <div class="chapter__panel">
-          <p class="chapter__label">submit.lucy</p>
+      <div class="act__pair">
+        <figure class="exhibit">
+          <figcaption class="exhibit__label">submit.lucy</figcaption>
           <Code lang="lucy" code={submitLucy.trimEnd()} />
-        </div>
-        <div class="chapter__panel">
-          <p class="chapter__label">submit.js, the <code class="inline-code">form</code> state</p>
+        </figure>
+        <figure class="exhibit">
+          <figcaption class="exhibit__label">submit.js, the <code class="inline-code">form</code> state</figcaption>
           <Code lang="js" code={submitHandler} />
-        </div>
+        </figure>
       </div>
-      <ol class="chapter__notes">
+      <ol class="act__notes">
         <li>The <strong>event</strong> names a function on the state that handles it.</li>
         <li>The <strong>guard</strong> becomes an <code class="inline-code">if</code>: no pass, no transition.</li>
         <li>The <strong>action</strong> is a call, with the context and the event.</li>
         <li>The <strong>target</strong> is an assignment to <code class="inline-code">machine.state</code>. <code class="inline-code">sent</code> is final, so <code class="inline-code">done</code> becomes <code class="inline-code">true</code> as well.</li>
       </ol>
-    </section>
+    </Act>
 
-    <section class="chapter" aria-labelledby="views">
-      <p class="node-label"><span class="node-label__arrow" aria-hidden="true">=&gt;</span> views</p>
-      <h2 class="chapter__title" id="views">The DOM, changed by the transition itself.</h2>
-      <p class="chapter__text">
-        A machine can have a view. A state machine only changes the way its transitions say it can, so the compiler knows what every event changes before your code ever runs, and writes those DOM operations into the transition.
-        There is no virtual DOM to compare, no signals to track, and no runtime to ship.
+    <Act {...act.javascript} title="Plain JavaScript, nothing imported.">
+      <p slot="lede">
+        Lucy compiles each machine to a small, readable JavaScript module with no dependencies and no runtime library:
+        a handful of ordinary functions, so the code you ship is tiny and stack traces stay shallow.
       </p>
-      <div class="chapter__pair">
-        <div class="chapter__panel">
-          <p class="chapter__label">counter.lucy</p>
-          <Code lang="lucy" code={counterLucy.trimEnd()} />
+      <dl class="tally">
+        <div class="tally__item">
+          <dt class="tally__label">lines in <span class="file-name">toggle.js</span>, all of it</dt>
+          <dd class="tally__value">{toggleLines}</dd>
         </div>
-        <div class="chapter__panel">
-          <p class="chapter__label">counter.js, the <code class="inline-code">add</code> event</p>
-          <Code lang="js" code={counterAdd} />
+        <div class="tally__item">
+          <dt class="tally__label">imports</dt>
+          <dd class="tally__value">0</dd>
         </div>
-      </div>
-      <ol class="chapter__notes">
-        <li>The <strong>assign</strong> sets <code class="inline-code">count</code>.</li>
-        <li>Then the one text node that shows <code class="inline-code">count</code> changes. Nothing else on the page is looked at.</li>
-      </ol>
-      <p class="chapter__text">
-        Views render on the server too, and hydrate in the browser. Read about <a href="docs/views/">views</a>, or see them run in the <a href="demos/">demos</a>.
-      </p>
-    </section>
-
-    <section class="chapter" aria-labelledby="plain-javascript">
-      <p class="node-label"><span class="node-label__arrow" aria-hidden="true">=&gt;</span> plain javascript</p>
-      <h2 class="chapter__title" id="plain-javascript">Plain JavaScript, nothing&nbsp;imported.</h2>
-      <p class="chapter__text">
-        Lucy compiles each machine to a small, readable JavaScript module with no dependencies and no runtime library: a handful of ordinary functions, so the code you ship is tiny and stack traces stay shallow.
-        From <span class="file-name">toggle.js</span>, what <code class="inline-code">lucyc</code> writes for <span class="file-name">toggle.lucy</span>:
-      </p>
-      <div class="chapter__pair">
-        <div class="chapter__panel">
-          <p class="chapter__label">Each state is an object, each event a method on it.</p>
+        <div class="tally__item">
+          <dt class="tally__label">runtime libraries</dt>
+          <dd class="tally__value">0</dd>
+        </div>
+      </dl>
+      <div class="act__pair">
+        <figure class="exhibit">
+          <figcaption class="exhibit__label">Each state is an object, each event a method on it.</figcaption>
           <Code lang="js" code={toggleStates} />
-        </div>
-        <div class="chapter__panel">
-          <p class="chapter__label">Sending an event is a lookup and a call.</p>
+        </figure>
+        <figure class="exhibit">
+          <figcaption class="exhibit__label">Sending an event is a lookup and a call.</figcaption>
           <Code lang="js" code={toggleSend} />
-        </div>
+        </figure>
       </div>
-    </section>
+    </Act>
 
-    <section class="chapter" aria-labelledby="fast">
-      <p class="node-label"><span class="node-label__arrow" aria-hidden="true">=&gt;</span> fast</p>
-      <h2 class="chapter__title" id="fast">Written in C, built twice.</h2>
-      <p class="chapter__text">
-        Lucy is written in C, so compiling is quick. The same compiler is built two ways:
+    <Act {...act.views} title="The DOM, changed by the transition itself.">
+      <p slot="lede">
+        A machine can have a view. A state machine only changes the way its transitions say it can, so the compiler knows what every event changes before your code ever runs,
+        and writes those DOM operations into the transition. There is no virtual DOM to compare, no signals to track, and no runtime to ship.
+      </p>
+      <div class="act__pair">
+        <figure class="exhibit">
+          <figcaption class="exhibit__label">counter.lucy</figcaption>
+          <Code lang="lucy" code={counterLucy.trimEnd()} />
+          <div class="stage">
+            <p class="stage__label">counter.lucy, running on this page</p>
+            <Counter count={0} client:load />
+          </div>
+        </figure>
+        <figure class="exhibit">
+          <figcaption class="exhibit__label">counter.js, the <code class="inline-code">add</code> event</figcaption>
+          <Code lang="js" code={counterAdd} />
+          <ol class="act__notes act__notes--tight">
+            <li>The <strong>assign</strong> sets <code class="inline-code">count</code>.</li>
+            <li>Then the one text node that shows <code class="inline-code">count</code> changes. Nothing else on the page is looked at.</li>
+          </ol>
+        </figure>
+      </div>
+      <p class="act__text">
+        Views render on the server too, and hydrate in the browser: the button above was HTML when this page was built,
+        and the machine took it over when the page loaded. Read about <a href="docs/views/">views</a>, or see bigger ones run:
+      </p>
+      <ul class="demos">
+        {demos.map((demo) => (
+          <li class="demos__item">
+            <a class="demos__link" href={`demos/${demo.slug}/`}>
+              <span class="demos__title">{demo.title}</span>
+              <span class="demos__text">{demo.description}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </Act>
+
+    <Act {...act.actors} title="Machines that make machines.">
+      <p slot="lede">
+        A running machine is an actor. It can spawn other machines, give them their inputs,
+        send them events and hear back from them, and keep whole lists of them.
+      </p>
+      <div class="act__pair">
+        <figure class="exhibit">
+          <figcaption class="exhibit__label">todos.lucy</figcaption>
+          <Code lang="lucy" code={todosLucy.trimEnd()} />
+        </figure>
+        <figure class="exhibit">
+          <figcaption class="exhibit__label">todos.js, the app’s <code class="inline-code">new</code> event</figcaption>
+          <Code lang="js" code={todosNew} />
+          <ol class="act__notes act__notes--tight">
+            <li><strong>append</strong> spawns a <code class="inline-code">todoItem</code>, with its two inputs, and adds it to <code class="inline-code">todos</code>, a list in the app’s context.</li>
+            <li>The todo was given the app as <code class="inline-code">list</code>. Deleted, it sends itself back: <code class="inline-code">send(list, deletedTodo, self)</code>.</li>
+            <li><strong>remove</strong> stops it and takes it out of the list.</li>
+          </ol>
+        </figure>
+      </div>
+      <p class="act__text">
+        Nothing passes from a parent to a child unless a line says so. <a href="docs/language/#actors">Actors</a>, in the language guide, has the rest:
+        symbols for a spawned machine, sending to a parent, and invoking a machine for as long as a state lasts.
+      </p>
+    </Act>
+
+    <Act {...act.types} title="Typed events, and TypeScript when you want it.">
+      <p slot="lede">
+        A machine can declare its events, and the type of the data each one carries. The compiler checks the transitions against them,
+        and the declarations it writes beside every module carry real event types.
+      </p>
+      <div class="act__pair">
+        <figure class="exhibit">
+          <figcaption class="exhibit__label">session.lucy</figcaption>
+          <Code lang="lucy" code={sessionLucy.trimEnd()} />
+        </figure>
+        <figure class="exhibit">
+          <figcaption class="exhibit__label">session.d.ts, in part</figcaption>
+          <Code lang="ts" code={sessionEvents} />
+          <ol class="act__notes act__notes--tight">
+            <li><code class="inline-code">machine.send('login')</code>, with no <code class="inline-code">User</code>, is a type error.</li>
+            <li>A transition on an undeclared event is a warning, not an error, so a machine can be annotated a little at a time.</li>
+            <li>Or compile with <code class="inline-code">lucyc --ts</code> for one TypeScript module, types and all.</li>
+          </ol>
+        </figure>
+      </div>
+    </Act>
+
+    <Act {...act.tools} title="Written in C, built twice, at home in your tools.">
+      <p slot="lede">
+        Lucy is written in C, so compiling is quick. The same compiler is built two ways, and the plugins and grammars around it
+        put it where you already work.
       </p>
       <div class="fork">
         <p class="fork__source">the C sources</p>
@@ -196,19 +383,41 @@ const submitHandler = lines(submitJs)
           </li>
         </ul>
       </div>
-    </section>
+      <ul class="tools">
+        {tools.map((tool) => (
+          <li class="tools__item">
+            <a class="tools__link" href={tool.href}>
+              <span class="tools__name">{tool.name}</span>
+              <span class="tools__text">{tool.text}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </Act>
 
-    <section class="chapter chapter--last" aria-labelledby="install">
-      <p class="node-label"><span class="node-label__arrow" aria-hidden="true">=&gt;</span> install</p>
-      <h2 class="chapter__title" id="install">Install</h2>
-      <p class="chapter__text">To use the command-line compiler, install it with:</p>
-      <Code lang="shell" code={`curl -sSf https://lucy.spooky.click/install.sh | bash`} />
-      <p class="chapter__text">
-        The <a href="install/">install page</a> covers the other ways to use Lucy, such as with <a href="install/#vite">Vite</a>.
+    <Act {...act.install} final title="Install">
+      <p slot="lede">To use the command-line compiler, install it with:</p>
+      <Code lang="shell" code={`curl -sSf https://lucy.spooky.click/install.sh | bash`} class="act__command" />
+      <p class="act__text">
+        The <a href="install/">install page</a> covers the other ways to use Lucy, such as with <a href="install/#vite">Vite</a> and <a href="install/#astro">Astro</a>.
+        Then, wherever you like:
       </p>
+      <ul class="act__moves">
+        <li class="transition"><span class="transition__event">learn</span><span class="transition__arrow" aria-hidden="true">=&gt;</span><a href="language-overview/" class="transition__target">the language overview</a></li>
+        <li class="transition"><span class="transition__event">read</span><span class="transition__arrow" aria-hidden="true">=&gt;</span><a href="docs/" class="transition__target">the book</a></li>
+        <li class="transition"><span class="transition__event">play</span><span class="transition__arrow" aria-hidden="true">=&gt;</span><a href="demos/" class="transition__target">the demos</a></li>
+      </ul>
       <svg class="fangs" viewBox="0 0 48 30" width="48" height="30" aria-hidden="true">
         <path d="M0 0h18c0 9-3 20-7.5 30C5 20 1 9 0 0zM30 0h18c-1 9-5 20-10.5 30C33 20 30 9 30 0z" />
       </svg>
-    </section>
+    </Act>
+
+    <p class="story-end">
+      <svg class="story-end__bullseye" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+        <circle class="story-end__ring" cx="12" cy="12" r="10.5" />
+        <circle class="story-end__dot" cx="12" cy="12" r="6" />
+      </svg>
+      <span class="story-end__text">done</span>
+    </p>
   </div>
 </Site>

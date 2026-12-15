@@ -1,0 +1,15 @@
+---
+// The end of a chapter: its rail stops at the final-state bullseye.
+interface Props {
+  numeral: string;
+}
+
+const { numeral } = Astro.props;
+---
+<p class="chapter-end">
+  <svg class="chapter-end__bullseye" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+    <circle class="chapter-end__ring" cx="12" cy="12" r="10.5" />
+    <circle class="chapter-end__dot" cx="12" cy="12" r="6" />
+  </svg>
+  <span class="chapter-end__text">End of chapter {numeral}</span>
+</p>
