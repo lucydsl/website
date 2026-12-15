@@ -1,11 +1,13 @@
 ---
-// The document shell every page shares: head, the site header and the
-// final-state footer. Pages put their content in the slot, inside <main>.
+// The document shell every page shares: the top bar, the notebooks list
+// beside the page (from lg), the page in <main>, and the status bar.
+// Pages put an outline under their sidebar entry with slot="outline".
 import Base from '../components/Base.astro';
 import BaseStyles from '../components/BaseStyles.astro';
 import Footer from '../components/Footer.astro';
 import Icons from '../components/Icons.astro';
 import Nav from '../components/Nav.astro';
+import Sidebar from '../components/Sidebar.astro';
 
 interface Props {
   title: string;
@@ -23,7 +25,8 @@ const { title, description, base, styles = [] } = Astro.props;
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>{title}</title>
 {description && <meta name="description" content={description}>}
-<meta name="theme-color" content="#181a22">
+<meta name="theme-color" content="#f6f7f9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1116" media="(prefers-color-scheme: dark)">
 <Base href={base} />
 <BaseStyles />
 {styles.map((sheet) => <link rel="stylesheet" href={`styles/${sheet}.css`}>)}
@@ -32,9 +35,29 @@ const { title, description, base, styles = [] } = Astro.props;
 <body>
 <a href="#main" class="skip-link">Skip to content</a>
 <Nav />
-<main id="main" class="site-main">
-<slot />
-</main>
+<div class="desk">
+  <aside class="desk__side">
+    <Sidebar><slot name="outline" slot="outline" /></Sidebar>
+  </aside>
+  <main id="main" class="desk__main">
+    <slot />
+  </main>
+</div>
 <Footer />
+<script>
+  import { defineCell, runAll } from '../notebook/cell.ts';
+  defineCell();
+  const cells = document.querySelectorAll('lucy-cell').length;
+  const runButton = document.querySelector<HTMLButtonElement>('[data-action="run-all"]');
+  if (cells > 0 && runButton) {
+    runButton.classList.add('bar__button--live');
+    runButton.addEventListener('click', runAll);
+  }
+  const line = document.querySelector<HTMLElement>('[data-cells]');
+  if (line && cells > 0) {
+    line.classList.add('page-head__cells--live');
+    line.textContent = `${cells} ${cells === 1 ? 'cell runs' : 'cells run'} as you read. Edit any of them; it compiles as you type.`;
+  }
+</script>
 </body>
 </html>

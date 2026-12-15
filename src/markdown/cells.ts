@@ -1,12 +1,14 @@
-// "Open in the playground" on the docs' Lucy examples: each `lucy` code
-// block that compiles as it is (some are fragments of a file) gets a link
-// before it to the playground, with its source in the link's hash. The
-// compiler checks each one here, when the site is built, so a link never
-// opens something that doesn't compile.
+// Cells: every `lucy` code block in the docs that compiles as it is (some
+// are fragments of a file) becomes a notebook cell, <lucy-cell>, which the
+// browser makes editable and runs (src/notebook/cell.ts). The compiler
+// checks each one here, when the site is built, so only blocks that
+// compile become cells; the rest stay plain code, labelled as fragments.
+// Without JavaScript a cell is its code and a link to the playground.
 import type { HastPluginDefinition } from 'satteri';
 import type { Element, ElementContent, Root, RootContent } from 'hast';
 import * as liblucy from '@lucy/liblucy';
 import { encodeSource } from '../workbench/codec.ts';
+import { cellElement } from '../notebook/chrome.ts';
 
 await liblucy.ready;
 
@@ -34,8 +36,8 @@ function compiles(source: string): boolean {
   }
 }
 
-export const playgroundLinks: HastPluginDefinition = {
-  name: 'playground-links',
+export const cells: HastPluginDefinition = {
+  name: 'cells',
   after(root, ctx) {
     for (const node of walk(root as Root)) {
       if (node.tagName !== 'pre') continue;
@@ -43,19 +45,7 @@ export const playgroundLinks: HastPluginDefinition = {
       if (!classes.includes('language-lucy')) continue;
       const source = textOf(node).replace(/\n$/, '') + '\n';
       if (!compiles(source)) continue;
-      ctx.insertBefore(node, {
-        type: 'element',
-        tagName: 'div',
-        properties: { className: ['try-link'] },
-        children: [
-          {
-            type: 'element',
-            tagName: 'a',
-            properties: { className: ['try-link__link'], href: `playground/#${encodeSource({ lucy: source, host: '' })}` },
-            children: [{ type: 'text', value: 'run it ▸' }],
-          },
-        ],
-      });
+      ctx.wrapNode(node, cellElement(`playground/#${encodeSource({ lucy: source, host: '' })}`));
     }
   },
 };

@@ -1,6 +1,6 @@
 ---
-// A page's header: its state path (with the rail's filled node: you are
-// here), its title and a lede.
+// A notebook's head: where it is (its path), its title, its lede, and a
+// line about its cells (filled in by the script, which knows how many run).
 import { statePath } from '../site.ts';
 
 interface Props {
@@ -12,7 +12,8 @@ interface Props {
 const { title, lede, state = statePath(Astro.url.pathname) } = Astro.props;
 ---
 <header class="page-head">
-  <p class="node-label node-label--active"><span class="page-head__key">state:</span> '{state}'</p>
+  <p class="page-head__path">{state.replace(/\./g, ' / ')}</p>
   <h1 class="page-head__title">{title}</h1>
   {lede && <p class="page-head__lede">{lede}</p>}
+  <p class="page-head__cells" data-cells></p>
 </header>

@@ -3,11 +3,11 @@
 The site at https://lucy.spooky.click/, built with [Astro](https://astro.build/).
 
 - `src/pages/`: one file per page. Most are Markdown; the home page (`index.astro`), the playground (`playground/index.astro`) and the docs index (`docs/index.astro`) are hand-written.
-- `src/layouts/`: `Site` (the document shell: head, header, footer), `Page` (content pages: a header with the page's state path, title and `lede` from the frontmatter, then the content) and `Language` (the language guide, with its contents from the `sections` frontmatter). Markdown pages start their sections at `##`; the layout writes the `h1` from `title`.
-- `src/components/`: the header (`Nav`), footer, page header, the statechart contents list, `<base>`, stylesheets and icons.
+- `src/layouts/`: `Site` (the document shell: head, header, footer), `Page` (content pages, as notebooks: a head with the page's path, title and `lede` from the frontmatter, then the content) and `Language` (the language guide, with its outline from the `sections` frontmatter). Markdown pages start their sections at `##`; the layout writes the `h1` from `title`.
+- `src/components/`: the top bar (`Nav`), the notebooks list (`Sidebar`), the status bar (`Footer`), a notebook's head (`PageHead`), the guide's `Outline`, `Cell`, `<base>`, stylesheets and icons.
 - `src/components/Workbench.astro` and `src/workbench/`: the workbench, on the home page and the playground. It's rendered at build time with its example compiled by `@lucy/liblucy` in Node, so without JavaScript it still shows real output. In the browser `workbench.ts` loads the same compiler as WebAssembly, recompiles as you type (debounced), shows the JavaScript, `.d.ts`, TypeScript and the problems at their line and column, and runs the machine in a sandboxed iframe (`runner.js`), with buttons for its events (read from the source by `events.ts`), its context, a log, and its view. `codec.ts` keeps the source in the address (`#example=toggle`, or `#lucy=…&host=…`).
 - `src/workbench/examples/<id>/`: the workbench's examples: `machine.lucy`, and `host.js` with what its `use` imports and `:symbols` name. Each must compile with no errors or warnings; list new ones in `examples.ts`.
-- `src/markdown/playground-links.ts`: a "run it" link on each docs Lucy block that compiles on its own (checked with the compiler at build time), opening it in the playground.
+- `src/markdown/cells.ts`: makes each docs Lucy block that compiles on its own (checked with the compiler at build time) a notebook cell, `<lucy-cell>`; `src/notebook/` has the cell's markup (`chrome.ts`) and its browser code (`cell.ts`). `src/components/Cell.astro` is the same cell for hand-written pages.
 - `public/_headers`: lets the sandboxed iframe (which has no origin of its own) load the site's fonts.
 - `src/markdown/toc-and-anchors.ts`: heading ids, `#` anchor links and the `@[toc]` table of contents.
 - `src/prism.ts`: adds Lucy to Prism, which highlights code in Markdown and through `<Prism>` on the home page.
@@ -15,19 +15,23 @@ The site at https://lucy.spooky.click/, built with [Astro](https://astro.build/)
 
 ## Design
 
-"The Workbench": the site leads with Lucy running in your browser. Under the hero, the home page is a workbench (an editor beside the machine running and its compiled output), then the ideas, each with a `try => example` link that loads it into the workbench, the demos with the clock running, and install. The playground (`playground/`) is the same workbench filling the window, and every docs example that compiles on its own has a "run it" link into it.
+"Notebook": the site is a computational notebook, and every Lucy example on it is a live cell. A cell compiles its machine with the real compiler (WebAssembly, in the page) when it scrolls into view, and runs it in a sandboxed iframe: under the code are the machine's state, its events as buttons (with data), its view, a log, and the compiled JavaScript and `.d.ts`. The code is editable; it recompiles as you type (Shift+Enter reruns it). Execution counts (`[3]`) hang in the gutter as a notebook's do; the focused cell gets an indigo bar.
 
-The look is unchanged: "a statechart, printed at night." Every page is a state: the header starts at the initial dot (a statechart's initial pseudostate), a rail runs from it down the page with headings as nodes on it, and the footer ends at the final-state bullseye. Nav links are drawn as states, the current one filled; each page header reads its state path the way a Lucy machine reports a nested state (`'docs.language'`). Type is Cormorant Garamond (display), Spectral (text) and IBM Plex Mono (code and labels), self-hosted from Fontsource in `public/fonts/` (latin subsets, OFL). The palette is the site's old one, with ink as the page.
+- The home page is "Lucy, in seven cells": the workbench's examples, one idea each, with text between them; then installing and the demos.
+- The docs are notebooks too: every `lucy` block that compiles on its own becomes a cell (`src/markdown/cells.ts`, checked by the compiler at build time); fragments stay plain code, labelled as such.
+- The chrome is a notebook app's: a top bar with "Run all", the notebooks list on the left (the language guide's outline under its entry), and a status bar.
+- The playground is the scratch notebook: the workbench, with room to work.
+- It follows the system's light or dark theme (`light-dark()` roles). Type is Inter and JetBrains Mono, self-hosted from Fontsource in `public/fonts/` (latin subsets, OFL).
 
 ## Styles
 
 The CSS in `public/styles/` follows [Tideway](https://tidewaystyle.com/) (its skills are in `.claude/skills/`): every value is a token from `tokens.css`, colour comes from the semantic roles there, and every class is flat BEM (`block__element--modifier`), one class per selector.
 
-- `tokens.css`: Tideway's scales, plus the site's own palette and the few off-scale sizes its look depends on (named `--*-lucy-*`), the semantic roles, and the Dracula syntax roles. Loaded first.
+- `tokens.css`: Tideway's scales, plus the site's own palette and the few off-scale sizes its look depends on (named `--*-lucy-*`), the semantic roles (each a light-dark pair), and the syntax roles. Loaded first.
 - `base.css`: the reset and element defaults, the only bare element selectors.
 - `fonts.css`: the `@font-face` rules.
-- `main.css` (header, rail, page header, footer, and small shared blocks), `home.css`, `language.css`, `docs.css`: one BEM block per component.
-- Two documented exceptions, for markup the site doesn't write: `prose.css` styles rendered Markdown (headings, anchors, inline code) under a `.prose` block, and `dracula-prism.css` styles Prism's generated `.token` classes (its block rules are wrapped in `:where()`, so a class passed to `<Prism class="...">` can restyle a block).
+- `main.css` (the bar, the desk and sidebar, a notebook's head, the status bar, and small shared blocks), `cell.css`, `home.css`, `language.css`, `docs.css`, `demos.css`, `workbench.css`, `playground.css`: one BEM block per component.
+- Documented exceptions, for markup the site doesn't write: `prose.css` styles rendered Markdown under a `.prose` block, `prism.css` styles Prism's generated `.token` classes, and `stage.css` styles a machine's view inside a cell or the workbench.
 
 Breakpoints are Tideway's, mobile-first: `sm` 640px, `md` 768px, `lg` 1024px.
 

@@ -10,7 +10,7 @@
 
 .stage-page {
   padding: var(--space-3) var(--space-4);
-  background: var(--surface);
+  background: var(--surface-raised);
   font-size: var(--text-base);
 }
 

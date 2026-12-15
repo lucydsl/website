@@ -1,0 +1,357 @@
+/*
+ * A notebook cell (src/notebook/cell.ts, from src/markdown/cells.ts or
+ * src/components/Cell.astro): its bar, with the execution count hanging in
+ * the gutter from lg; the code, editable; any problems; and the output: the
+ * machine's state, its events as buttons, its view, a log, and what it
+ * compiled to.
+ *
+ * Elements the script shows and hides with the `hidden` attribute never
+ * set `display`, so `hidden` keeps working.
+ */
+
+.cell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  margin: var(--space-6) var(--space-0) var(--space-8);
+  border: var(--border-1) solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-sm);
+}
+
+/* The bar a notebook marks its focused cell with, on the left edge */
+.cell::before {
+  content: '';
+  position: absolute;
+  top: calc(-1 * var(--border-1));
+  bottom: calc(-1 * var(--border-1));
+  left: calc(-1 * var(--border-1));
+  width: var(--border-4);
+  border-radius: var(--radius-lg) var(--radius-none) var(--radius-none) var(--radius-lg);
+  background: transparent;
+  transition: background-color var(--duration-150) var(--ease-in-out);
+}
+
+.cell--focused::before {
+  background: var(--accent);
+}
+
+.cell--error::before {
+  background: var(--error);
+}
+
+.cell__bar {
+  order: -1;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-1-5) var(--space-3) var(--space-1-5) var(--space-4);
+  border-bottom: var(--border-1) solid var(--border);
+  font-family: var(--font-lucy-code);
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+.cell__count {
+  flex: none;
+  color: var(--accent-text);
+  font-weight: var(--font-semibold);
+}
+
+.cell__lang {
+  flex: none;
+  padding: var(--space-0) var(--space-1-5);
+  border: var(--border-1) solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.cell__status {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.cell__open {
+  flex: none;
+  color: var(--text-muted);
+  text-decoration: none;
+}
+
+.cell__open:hover {
+  color: var(--link);
+}
+
+@media (min-width: 1024px) {
+  .cell__count {
+    position: absolute;
+    top: var(--space-1-5);
+    right: calc(100% + var(--space-3));
+    font-size: var(--text-sm);
+    white-space: nowrap;
+  }
+}
+
+/* The code, and the textarea over it */
+.cell__code {
+  overflow-x: auto;
+}
+
+.cell__layers {
+  position: relative;
+  width: max-content;
+  min-width: 100%;
+}
+
+.cell__pre {
+  margin: var(--space-0);
+  padding: var(--space-4) var(--space-5) var(--space-4) var(--space-4);
+  border: 0;
+  border-radius: var(--radius-none);
+  background: transparent;
+  overflow: visible;
+}
+
+.cell__pre::after {
+  content: none;
+}
+
+.cell__input {
+  position: absolute;
+  inset: var(--space-0);
+  width: 100%;
+  height: 100%;
+  margin: var(--space-0);
+  padding: var(--space-4) var(--space-5) var(--space-4) var(--space-4);
+  border: 0;
+  background: transparent;
+  color: transparent;
+  caret-color: var(--text);
+  font-family: var(--font-lucy-code);
+  font-size: var(--text-lucy-code);
+  line-height: var(--leading-relaxed);
+  letter-spacing: normal;
+  white-space: pre;
+  tab-size: 2;
+  overflow: hidden;
+  resize: none;
+  outline: none;
+}
+
+.cell__input::selection {
+  background: var(--code-selection);
+  color: transparent;
+}
+
+/* The compiler's errors and warnings */
+.cell__problems {
+  list-style: none;
+  margin: var(--space-0);
+  padding: var(--space-2) var(--space-4);
+  border-top: var(--border-1) solid var(--border);
+  background: var(--error-band);
+  font-family: var(--font-lucy-code);
+  font-size: var(--text-xs);
+}
+
+.cell__problem--warning {
+  color: var(--warning);
+}
+
+.cell__problem--error {
+  color: var(--error);
+}
+
+.cell__where {
+  font-weight: var(--font-semibold);
+}
+
+/* The output: the machine, running */
+.cell__out {
+  padding: var(--space-3) var(--space-4) var(--space-3);
+  border-top: var(--border-1) solid var(--border);
+  border-radius: var(--radius-none) var(--radius-none) var(--radius-lg) var(--radius-lg);
+  background: var(--surface-sunken);
+}
+
+.cell__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.cell__key {
+  flex: none;
+  width: var(--space-10);
+  font-family: var(--font-lucy-code);
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+.cell__state {
+  padding: var(--space-0-5) var(--space-3);
+  border-radius: var(--radius-full);
+  background: var(--surface-active);
+  color: var(--text-on-active);
+  font-family: var(--font-lucy-code);
+  font-size: var(--text-sm);
+  font-weight: var(--font-semibold);
+}
+
+.cell__state--changed {
+  animation: cell-changed var(--duration-300) var(--ease-in-out);
+}
+
+@keyframes cell-changed {
+  from { box-shadow: 0 0 0 var(--space-1) var(--surface-accent-soft); }
+  to { box-shadow: 0 0 0 var(--space-0) transparent; }
+}
+
+.cell__done {
+  padding: var(--space-0) var(--space-2);
+  border: var(--border-1) solid var(--accent);
+  border-radius: var(--radius-full);
+  color: var(--accent-text);
+  font-family: var(--font-lucy-code);
+  font-size: var(--text-xs);
+}
+
+.cell__select,
+.cell__data {
+  padding: var(--space-0-5) var(--space-2);
+  border: var(--border-1) solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  color: var(--text);
+  font-family: var(--font-lucy-code);
+  font-size: var(--text-xs);
+}
+
+.cell__data {
+  width: var(--space-48);
+  max-width: 100%;
+}
+
+.cell__button {
+  margin-inline-start: auto;
+  padding: var(--space-0-5) var(--space-2);
+  border: var(--border-1) solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  color: var(--text-muted);
+  font-family: var(--font-lucy-code);
+  font-size: var(--text-xs);
+  cursor: pointer;
+}
+
+.cell__button:hover {
+  color: var(--text);
+}
+
+.cell__events {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1-5);
+  font-family: var(--font-lucy-code);
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+.cell__event {
+  padding: var(--space-0-5) var(--space-3);
+  border: var(--border-1) solid var(--accent);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  color: var(--accent-text);
+  font-family: var(--font-lucy-code);
+  font-size: var(--text-sm);
+  font-weight: var(--font-medium);
+  cursor: pointer;
+  transition: background-color var(--duration-150) var(--ease-in-out);
+}
+
+.cell__event:hover {
+  background: var(--surface-accent-soft);
+}
+
+.cell__event:active {
+  background: var(--surface-active);
+  color: var(--text-on-active);
+}
+
+.cell__stage {
+  margin-bottom: var(--space-2);
+  border: var(--border-1) dashed var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  overflow: hidden;
+}
+
+.cell__frame {
+  display: block;
+  width: 100%;
+  height: var(--space-16);
+  border: 0;
+}
+
+.cell__log {
+  list-style: none;
+  margin: var(--space-0) var(--space-0) var(--space-2);
+  padding: var(--space-0);
+  max-height: var(--size-lucy-cell-log);
+  overflow-y: auto;
+  font-family: var(--font-lucy-code);
+  font-size: var(--text-xs);
+  line-height: var(--leading-relaxed);
+}
+
+.cell__entry--start,
+.cell__entry--ignored {
+  color: var(--text-muted);
+}
+
+.cell__entry--event {
+  color: var(--text);
+}
+
+.cell__entry--self,
+.cell__entry--parent {
+  color: var(--accent-text);
+}
+
+.cell__entry--note,
+.cell__entry--console {
+  color: var(--syntax-string);
+}
+
+.cell__entry--error {
+  color: var(--error);
+}
+
+.cell__compiled {
+  font-size: var(--text-sm);
+}
+
+.cell__summary {
+  font-family: var(--font-lucy-code);
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.cell__summary:hover {
+  color: var(--text);
+}
+
+.cell__output {
+  max-height: var(--size-lucy-cell-out);
+  margin: var(--space-2) var(--space-0) var(--space-0);
+}
+
+.cell__output::after {
+  content: attr(data-label);
+}

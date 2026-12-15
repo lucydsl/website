@@ -3,16 +3,11 @@
 // one lucyc is, built to WebAssembly in @lucy/liblucy), compiles what's in
 // the editor as you type, shows the output and the problems, and runs the
 // machine in a sandboxed iframe (runner.js), where its view is shown.
-import './prism-manual.ts';
-import Prism from 'prismjs';
-import 'prismjs/components/prism-typescript.js';
-import { lucy } from '@lucy/prism';
+import Prism from './prism-browser.ts';
 import runnerSource from './runner.js?raw';
 import { examples, exampleById, type Example } from './examples.ts';
 import { decodeHash, encodeSource, type Source } from './codec.ts';
 import { machineEvents } from './events.ts';
-
-if (!Prism.languages.lucy) lucy(Prism);
 
 type Liblucy = typeof import('@lucy/liblucy');
 interface Diagnostic {

@@ -1,36 +1,40 @@
 ---
-import { isDocs } from '../site.ts';
+// The top bar, as a notebook app has: the name, where you are, and the
+// notebook's commands (Run all, which the script shows when the page has
+// cells), the playground and GitHub. Below lg the notebooks list folds
+// into a menu here.
+import Sidebar from './Sidebar.astro';
+import { statePath } from '../site.ts';
 
-// The site's header: the initial pseudostate (a dot and an arrow) leading
-// into "Lucy", and the other pages drawn as states, the current one filled.
 const { pathname } = Astro.url;
-const states = [
-  { name: 'playground', href: 'playground/', active: pathname.startsWith('/playground/') },
-  { name: 'install', href: 'install/', active: pathname === '/install/' },
-  { name: 'docs', href: 'docs/', active: isDocs(pathname) },
-  { name: 'demos', href: 'demos/', active: pathname.startsWith('/demos/') },
-  { name: 'github', href: 'https://github.com/lucydsl/liblucy', active: false },
-];
+const path = statePath(pathname).split('.');
 ---
-<header class="site-head">
-  <a href="./" class="site-head__brand" aria-current={pathname === '/' ? 'page' : undefined}>
-    <svg class="site-head__initial" viewBox="0 0 34 12" width="34" height="12" aria-hidden="true">
-      <circle cx="5" cy="6" r="5" />
-      <path d="M10 6h20M25 1.5 30.5 6 25 10.5" />
+<header class="bar">
+  <details class="bar__menu">
+    <summary class="bar__menu-button" aria-label="Notebooks">
+      <svg class="bar__menu-icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M2 4h12M2 8h12M2 12h12" /></svg>
+    </summary>
+    <div class="bar__menu-panel">
+      <Sidebar />
+    </div>
+  </details>
+  <a href="./" class="bar__brand" aria-current={pathname === '/' ? 'page' : undefined}>
+    <svg class="bar__mark" viewBox="0 0 20 20" width="20" height="20" aria-hidden="true">
+      <circle cx="6" cy="10" r="4" /><path class="bar__mark-arrow" d="M10 10h6M13.5 7 16.5 10 13.5 13" />
     </svg>
-    <span class="site-head__name">Lucy</span>
+    <span class="bar__name">Lucy</span>
   </a>
-  <nav class="site-nav" aria-label="Main">
-    <ul class="site-nav__list">
-      {states.map((state) => (
-        <li class="site-nav__item">
-          <a
-            href={state.href}
-            class:list={['site-nav__state', { 'site-nav__state--active': state.active }]}
-            aria-current={state.active ? 'page' : undefined}
-          >{state.name}</a>
-        </li>
-      ))}
-    </ul>
-  </nav>
+  <p class="bar__path" aria-label="You are in">
+    {path.map((part, i) => (
+      <span class:list={['bar__crumb', { 'bar__crumb--last': i === path.length - 1 }]}>{part}</span>
+    ))}
+  </p>
+  <div class="bar__actions">
+    <button type="button" class="bar__button bar__button--primary bar__button--run" data-action="run-all">
+      <svg class="bar__play" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M3 2l7 4-7 4z" /></svg>
+      Run all
+    </button>
+    <a href="playground/" class="bar__button">Playground</a>
+    <a href="https://github.com/lucydsl/liblucy" class="bar__button bar__button--quiet">GitHub</a>
+  </div>
 </header>

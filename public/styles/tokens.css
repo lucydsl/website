@@ -6,12 +6,13 @@
  *   2. Lucy primitives: the site's own palette, fonts and the few off-scale
  *      values its look depends on (named --*-lucy-*).
  *   3. Semantic roles: what components read colour from. Never a palette token.
- *   4. Syntax roles: the Dracula colours of the Prism theme (dracula-prism.css).
+ *      Each is a light-dark() pair: the site follows the system's theme.
+ *   4. Syntax roles: the colours of code (prism.css, cells and the workbench).
  *
- * The site has one, dark, theme, so the roles have no light-dark() pairs.
- * The look is "a statechart, printed at night": ink is the page, night the
- * wells of code, dusk the rules, lilac the line work of the diagrams, violet
- * the active state and cyan the links.
+ * "Notebook": the site is a computational notebook. Quiet, cool greys, one
+ * indigo for what's live (the focused cell's bar, a machine's current
+ * state, the events you can send). Inter for words, JetBrains Mono for
+ * code and for the notebook's own marks ([3], state names).
  */
 
 :root {
@@ -34,6 +35,7 @@
   --space-20: 5rem;
   --space-24: 6rem;
   --space-32: 8rem;
+  --space-48: 12rem;
   --space-64: 16rem;
 
   --text-xs: 0.75rem;
@@ -48,8 +50,12 @@
   --text-6xl: 3.75rem;
   --text-7xl: 4.5rem;
 
+  --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+
   --font-normal: 400;
   --font-semibold: 600;
+  --font-medium: 500;
   --font-bold: 700;
 
   --leading-none: 1;
@@ -67,142 +73,117 @@
   --radius-lg: 0.5rem;
   --radius-xl: 0.75rem;
   --radius-full: 9999px;
+  --radius-sm: 0.25rem;
 
   --border-1: 1px;
   --border-2: 2px;
+  --border-4: 4px;
 
   --container-xs: 20rem;
   --container-xl: 36rem;
   --container-2xl: 42rem;
   --container-3xl: 48rem;
   --container-5xl: 64rem;
+  --container-4xl: 56rem;
   --container-7xl: 80rem;
   --container-prose: 65ch;
 
   --z-10: 10;
+  --z-20: 20;
 
   --duration-150: 150ms;
+  --duration-300: 300ms;
   --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
 
   /* 2. Lucy primitives */
-  --font-lucy-display: 'Cormorant Garamond', 'Iowan Old Style', Georgia, serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji';
-  --font-lucy-body: 'Spectral', 'Iowan Old Style', Georgia, serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji';
-  --font-lucy-code: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --font-lucy-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji';
+  --font-lucy-code: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
-  --text-lucy-wordmark: clamp(5rem, 22vw, 9rem);    /* "Lucy" on the home page, short enough to leave the workbench in view */
-  --text-lucy-title: clamp(3rem, 11vw, 5.5rem);     /* page titles */
-  --text-lucy-code-block: 0.875em;                  /* code blocks, relative to the text around them */
-  --text-lucy-code-inline: 0.85em;                  /* inline code, relative to the text around it */
-
-  --space-lucy-rail: clamp(1rem, 4vw, 3rem);        /* from the rail to the content beside it */
-  --space-lucy-node: 0.6875rem;                     /* a rail node's diameter (11px) */
-  --space-lucy-gutter: clamp(1rem, 4vw, 4rem);      /* page side margin */
-
-  --leading-lucy-wordmark: 0.82;                    /* "Lucy": the descender of y may hang into the lede's space */
+  --text-lucy-code: 0.8125rem;                      /* code in cells and blocks: 13px */
+  --text-lucy-code-inline: 0.875em;                 /* inline code, relative to the text around it */
+  --text-lucy-title: clamp(2.25rem, 6vw, 3.5rem);   /* a notebook's title */
 
   --space-lucy-underline: 0.2em;                    /* link underline offset */
-  --space-lucy-heading-node: 0.3em;                 /* a heading's rail node, down from the heading's top */
+  --space-lucy-gutter: 3.25rem;                     /* the cell gutter, where [n] hangs (lg) */
+  --space-lucy-bar: 3.25rem;                        /* the top bar's height */
 
-  /* The diagrams are SVG: these are in its user units, which scale with the drawing. */
-  --stroke-lucy-fine: 1.25;                         /* the header's initial dot and arrow */
-  --stroke-lucy-line: 1.5;                          /* states and transitions */
-  --stroke-lucy-pulse: 3;                           /* the pulse that runs along a transition */
-  --dash-lucy-pulse: 14 200;                        /* pulse length, then a gap longer than the path (pathLength 100) */
-  --dash-lucy-pulse-before: 14;                     /* offset: the pulse waits before the path's start */
-  --dash-lucy-pulse-after: -100;                    /* offset: the pulse has run past the path's end */
-  --text-lucy-diagram-event: 15px;                  /* event labels on the diagram */
-  --text-lucy-diagram-state: 19px;                  /* state names on the diagram */
+  --stroke-lucy-icon: 1.5;                          /* the bar's icons, in SVG user units */
 
-  --duration-lucy-toggle: 6s;                       /* one full toggle cycle of the home diagram */
-
-  --size-lucy-bench: 40rem;                         /* the home page's workbench, from lg up */
+  --size-lucy-sidebar: 16rem;                       /* the notebooks list, from lg */
+  --size-lucy-column: 46rem;                        /* the text column */
+  --size-lucy-bench: 40rem;                         /* the workbench, from lg up */
   --size-lucy-editor: 22rem;                        /* the editor when the workbench is stacked (phones) */
   --size-lucy-output: 26rem;                        /* the output when the workbench is stacked */
   --size-lucy-log: 12rem;                           /* the run pane's log */
-  --size-lucy-head: 4.5rem;                         /* the site header, which the full workbench fits under */
+  --size-lucy-head: 3.25rem;                        /* the top bar, which the full workbench fits under */
+  --size-lucy-cell-log: 8rem;                       /* a cell's log, before it scrolls */
+  --size-lucy-cell-out: 24rem;                      /* a cell's compiled output, before it scrolls */
 
-  --color-lucy-ink: #181a22;
-  --color-lucy-night: #282a36;
-  --color-lucy-dusk: #393a59;
-  --color-lucy-fog: #f2f2f2;
-  --color-lucy-violet: #9580ff;
-  --color-lucy-lilac: #bd93f9;
-  --color-lucy-cyan: #8be9fd;
-
-  --color-dracula-background: #282936;
-  --color-dracula-foreground: #ccc;
-  --color-dracula-selection: #5a5f80;
-  --color-dracula-comment: #6272a4;
-  --color-dracula-cyan: #8be9fd;
-  --color-dracula-sky: #66d9ef;
-  --color-dracula-green: #50fa7b;
-  --color-dracula-mint: #62ef75;
-  --color-dracula-sage: #7ec699;
-  --color-dracula-orange: #ffb86c;
-  --color-dracula-pink: #ff79c6;
-  --color-dracula-magenta: #dc68aa;
-  --color-dracula-purple: #bd93f9;
-  --color-dracula-red: #e2777a;
-  --color-dracula-salmon: #ff879d;
-  --color-dracula-yellow: #f1fa8c;
-  --color-dracula-gold: #e6db74;
-  --color-dracula-stone: #cfcfc2;
+  --color-lucy-snow: #ffffff;
+  --color-lucy-mist: #f6f7f9;
+  --color-lucy-cloud: #eef0f4;
+  --color-lucy-haze: #e1e4ea;
+  --color-lucy-steel: #c4c9d3;
+  --color-lucy-slate: #5b6372;
+  --color-lucy-graphite: #1b1f27;
+  --color-lucy-night: #0e1116;
+  --color-lucy-coal: #161a21;
+  --color-lucy-soot: #1d222b;
+  --color-lucy-iron: #2a313c;
+  --color-lucy-pewter: #434c5b;
+  --color-lucy-silver: #9aa3b4;
+  --color-lucy-frost: #e7eaf0;
+  --color-lucy-indigo: #3f51d4;
+  --color-lucy-periwinkle: #93a2ff;
+  --color-lucy-green: #18794a;
+  --color-lucy-mint: #63d495;
+  --color-lucy-red: #c62f35;
+  --color-lucy-coral: #ff8589;
+  --color-lucy-amber: #9a5a00;
+  --color-lucy-honey: #f0b55c;
+  --color-lucy-plum: #7a3fd8;
+  --color-lucy-lavender: #c6a8ff;
+  --color-lucy-teal: #0a7a6a;
+  --color-lucy-aqua: #6fd8c4;
+  --color-lucy-rust: #a64b00;
+  --color-lucy-apricot: #f6a868;
 
   /* 3. Semantic roles */
-  --surface: var(--color-lucy-ink);                 /* the page */
-  --surface-raised: var(--color-lucy-night);        /* code wells, the guide's contents */
-  --surface-active: var(--color-lucy-violet);       /* the current state: nav, diagrams */
-  --border: var(--color-lucy-dusk);                 /* rules, the rail, state outlines at rest */
-  --border-strong: color-mix(in srgb, var(--color-lucy-lilac) 55%, var(--color-lucy-dusk));
-  --line: var(--color-lucy-lilac);                  /* diagram line work */
-  --text: var(--color-lucy-fog);
-  --text-muted: color-mix(in srgb, var(--color-lucy-fog) 60%, var(--color-lucy-dusk)); /* 6:1 on night */
-  --text-on-active: var(--color-lucy-ink);          /* on --surface-active, 5.6:1 */
-  --accent-text: var(--color-lucy-lilac);           /* headings, kickers */
-  --link: var(--color-lucy-cyan);
-  --focus: var(--color-lucy-cyan);
-  --selection: var(--color-dracula-selection);
-  --error: var(--color-dracula-red);                /* the compiler's errors, in the workbench */
-  --warning: var(--color-dracula-orange);           /* and its warnings */
-  --ok: var(--color-dracula-green);                 /* a clean compile */
-  --error-band: color-mix(in srgb, var(--color-dracula-red) 18%, transparent);
-  --warning-band: color-mix(in srgb, var(--color-dracula-orange) 16%, transparent);
+  color-scheme: light dark;
+  --surface: light-dark(var(--color-lucy-mist), var(--color-lucy-night));        /* the page */
+  --surface-raised: light-dark(var(--color-lucy-snow), var(--color-lucy-coal));  /* cells, the bar, the sidebar */
+  --surface-sunken: light-dark(var(--color-lucy-cloud), var(--color-lucy-soot)); /* a cell's output, inline code */
+  --surface-active: light-dark(var(--color-lucy-indigo), var(--color-lucy-periwinkle)); /* a current state, a pressed event */
+  --surface-accent-soft: light-dark(color-mix(in srgb, var(--color-lucy-indigo) 9%, var(--color-lucy-snow)), color-mix(in srgb, var(--color-lucy-periwinkle) 14%, var(--color-lucy-coal)));
+  --border: light-dark(var(--color-lucy-haze), var(--color-lucy-iron));
+  --border-strong: light-dark(var(--color-lucy-steel), var(--color-lucy-pewter));
+  --line: var(--surface-active);
+  --text: light-dark(var(--color-lucy-graphite), var(--color-lucy-frost));
+  --text-muted: light-dark(var(--color-lucy-slate), var(--color-lucy-silver));
+  --text-on-active: light-dark(var(--color-lucy-snow), var(--color-lucy-night));
+  --accent: var(--surface-active);                  /* the focused cell's bar, live things */
+  --accent-text: light-dark(var(--color-lucy-indigo), var(--color-lucy-periwinkle));
+  --link: light-dark(var(--color-lucy-indigo), var(--color-lucy-periwinkle));
+  --focus: light-dark(var(--color-lucy-indigo), var(--color-lucy-periwinkle));
+  --selection: light-dark(color-mix(in srgb, var(--color-lucy-indigo) 18%, transparent), color-mix(in srgb, var(--color-lucy-periwinkle) 28%, transparent));
+  --error: light-dark(var(--color-lucy-red), var(--color-lucy-coral));
+  --warning: light-dark(var(--color-lucy-amber), var(--color-lucy-honey));
+  --ok: light-dark(var(--color-lucy-green), var(--color-lucy-mint));
+  --error-band: color-mix(in srgb, var(--error) 14%, transparent);
+  --warning-band: color-mix(in srgb, var(--warning) 14%, transparent);
 
-  /* 4. Syntax roles (Prism, Dracula) */
-  --code-surface: var(--color-lucy-night);
-  --code-text: var(--color-dracula-foreground);
-  --code-border: var(--color-lucy-dusk);
+  /* 4. Syntax roles */
+  --code-surface: var(--surface-raised);
+  --code-text: var(--text);
+  --code-border: var(--border);
   --code-label: var(--text-muted);
-  --code-selection: var(--color-dracula-selection);
-  --code-scrollbar-track: var(--color-lucy-night);
-  --code-scrollbar-thumb: var(--color-lucy-dusk);
+  --code-selection: var(--selection);
 
-  --syntax-default: var(--color-dracula-pink);
-  --syntax-comment: color-mix(in srgb, var(--color-dracula-comment) 70%, var(--color-lucy-fog)); /* 5:1 on night */
-  --syntax-prolog: var(--color-dracula-stone);
-  --syntax-tag: var(--color-dracula-magenta);
-  --syntax-entity: var(--color-dracula-cyan);
-  --syntax-atrule: var(--color-dracula-mint);
-  --syntax-url: var(--color-dracula-sky);
-  --syntax-selector: var(--color-dracula-stone);
-  --syntax-string: var(--color-dracula-yellow);
-  --syntax-property: var(--color-dracula-orange);
-  --syntax-important: var(--color-dracula-pink);
-  --syntax-punctuation: var(--color-dracula-gold);
-  --syntax-number: var(--color-dracula-purple);
-  --syntax-function: var(--color-dracula-green);
-  --syntax-class-name: var(--color-dracula-orange);
-  --syntax-keyword: var(--color-dracula-pink);
-  --syntax-boolean: var(--color-dracula-orange);
-  --syntax-operator: var(--color-dracula-cyan);
-  --syntax-char: var(--color-dracula-salmon);
-  --syntax-regex: var(--color-dracula-green);
-  --syntax-variable: var(--color-dracula-green);
-  --syntax-constant: var(--color-dracula-orange);
-  --syntax-symbol: var(--color-dracula-orange);
-  --syntax-builtin: var(--color-dracula-pink);
-  --syntax-attr-value: var(--color-dracula-sage);
-  --syntax-deleted: var(--color-dracula-red);
-  --syntax-namespace: var(--color-dracula-red);
-  --syntax-embedded: var(--color-dracula-foreground);
+  --syntax-keyword: light-dark(var(--color-lucy-indigo), var(--color-lucy-periwinkle));
+  --syntax-name: light-dark(var(--color-lucy-plum), var(--color-lucy-lavender));
+  --syntax-string: light-dark(var(--color-lucy-teal), var(--color-lucy-aqua));
+  --syntax-number: light-dark(var(--color-lucy-rust), var(--color-lucy-apricot));
+  --syntax-comment: var(--text-muted);
+  --syntax-punctuation: var(--text-muted);
+  --syntax-plain: var(--text);
 }

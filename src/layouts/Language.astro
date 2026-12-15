@@ -1,9 +1,9 @@
 ---
-// The language guide: the rail and the guide, with its contents beside it
-// (from lg up) or folded above it (below lg). The contents are drawn as a
-// statechart: each section a state, with its subsections nested inside.
+// The language guide: a long notebook. Its outline (from the `sections`
+// frontmatter) sits under its entry in the notebooks list, from lg, and
+// folds above the text below lg.
 import Site from './Site.astro';
-import Statechart from '../components/Statechart.astro';
+import Outline from '../components/Outline.astro';
 import PageHead from '../components/PageHead.astro';
 import { fromBase } from '../site.ts';
 
@@ -26,23 +26,15 @@ const contents = sections.map(({ title, items }) => ({
 }));
 ---
 <Site title={frontmatter.title + ' | Lucy'} description={frontmatter.lede} styles={['language']}>
-  <div class="guide">
-    <div class="guide__body rail">
-      <PageHead title={frontmatter.title} lede={frontmatter.lede} />
-
-      <details class="guide__fold">
-        <summary class="guide__summary">Contents</summary>
-        <Statechart sections={contents} />
-      </details>
-
-      <div class="rail__content prose">
-        <slot />
-      </div>
+  <Outline slot="outline" sections={contents} />
+  <article class="notebook">
+    <PageHead title={frontmatter.title} lede={frontmatter.lede} />
+    <details class="guide-fold">
+      <summary class="guide-fold__summary">Outline</summary>
+      <Outline sections={contents} />
+    </details>
+    <div class="notebook__body prose">
+      <slot />
     </div>
-
-    <nav class="guide__aside" aria-label="Guide contents">
-      <p class="guide__aside-title">Contents</p>
-      <Statechart sections={contents} />
-    </nav>
-  </div>
+  </article>
 </Site>

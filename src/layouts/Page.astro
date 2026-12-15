@@ -1,17 +1,19 @@
 ---
-// Content pages: the page header, then the content running down the rail.
-// Markdown pages get the prose styles; pass prose={false} for hand-written
-// markup with its own classes, and list its stylesheets in `styles`.
+// Content pages, as notebooks: the notebook's head, then its cells and the
+// text between them. Markdown pages get the prose styles (and their Lucy
+// blocks become cells, src/markdown/cells.ts); pass prose={false} for
+// hand-written markup with its own classes, and list its stylesheets in
+// `styles`.
 import Site from './Site.astro';
 import PageHead from '../components/PageHead.astro';
 
 const { frontmatter, base, prose = true, styles } = Astro.props;
 ---
 <Site title={frontmatter.title + ' | Lucy'} description={frontmatter.lede} base={base} styles={styles}>
-  <div class="rail">
+  <article class="notebook">
     <PageHead title={frontmatter.title} lede={frontmatter.lede} state={frontmatter.state} />
-    <div class:list={['rail__content', { prose }]}>
+    <div class:list={['notebook__body', { prose }]}>
       <slot />
     </div>
-  </div>
+  </article>
 </Site>

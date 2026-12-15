@@ -1,0 +1,22 @@
+---
+// A notebook's outline: its sections, and their subsections under them.
+interface Props {
+  sections: { title: string; href: string; items: { title: string; href: string }[] }[];
+}
+
+const { sections } = Astro.props;
+---
+<ol class="outline">
+  {sections.map((section) => (
+    <li class="outline__item">
+      <a href={section.href} class="outline__link">{section.title}</a>
+      {section.items.length > 0 && (
+        <ol class="outline__nested">
+          {section.items.map((item) => (
+            <li class="outline__item"><a href={item.href} class="outline__link outline__link--sub">{item.title}</a></li>
+          ))}
+        </ol>
+      )}
+    </li>
+  ))}
+</ol>
