@@ -1,0 +1,96 @@
+/*
+ * A machine's state diagram (src/notebook/graph.ts), an SVG: states in a
+ * row, transitions arcing over (forward) and under (back) it, nested
+ * machines boxed. Drawn in cells and in the console. The current state is
+ * filled with the live colour, as the cell's state chip is.
+ */
+
+.graph {
+  display: block;
+  max-width: none;
+  font-family: var(--font-lucy-code);
+  font-size: var(--text-xs);
+}
+
+.graph__box {
+  fill: var(--surface-raised);
+  stroke: var(--border-strong);
+  stroke-width: var(--border-1);
+  transition: fill var(--duration-150) var(--ease-in-out);
+}
+
+.graph__box--current {
+  fill: var(--surface-active);
+  stroke: var(--surface-active);
+}
+
+.graph__final {
+  fill: none;
+  stroke: var(--border-strong);
+  stroke-width: var(--border-1);
+}
+
+.graph__final--current {
+  fill: none;
+  stroke: var(--text-on-active);
+}
+
+.graph__name {
+  fill: var(--text);
+  font-weight: var(--font-semibold);
+}
+
+.graph__name--current {
+  fill: var(--text-on-active);
+}
+
+.graph__self {
+  fill: var(--text-muted);
+  font-size: var(--text-lucy-tiny);
+}
+
+.graph__self--current {
+  fill: var(--text-on-active);
+}
+
+.graph__start {
+  fill: var(--text);
+}
+
+.graph__edge {
+  fill: none;
+  stroke: var(--text-muted);
+  stroke-width: var(--border-1);
+}
+
+.graph__edge--guarded {
+  stroke-dasharray: 4 3;
+}
+
+.graph__arrow {
+  fill: var(--text-muted);
+}
+
+.graph__label {
+  fill: var(--accent-text);
+  stroke: var(--surface-raised);
+  stroke-width: var(--border-4);
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+
+.graph__group {
+  fill: none;
+  stroke: var(--border-strong);
+  stroke-width: var(--border-1);
+  stroke-dasharray: 2 3;
+}
+
+.graph__group-name {
+  fill: var(--text-muted);
+  font-style: italic;
+  stroke: var(--surface-raised);
+  stroke-width: var(--border-4);
+  stroke-linejoin: round;
+  paint-order: stroke;
+}

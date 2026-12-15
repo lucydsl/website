@@ -1,72 +1,68 @@
 // A notebook cell in the browser: <lucy-cell>, around a Lucy code block
 // (from src/markdown/cells.ts in the docs, or src/components/Cell.astro on
-// the home page). When it comes into view it loads the compiler (the same
-// one lucyc is, built to WebAssembly in @lucy/liblucy), compiles the code
-// and runs the machine in a sandboxed iframe (src/workbench/runner.js).
-// The code is editable: every change recompiles and runs again, and the
-// output under it shows the machine's state, the events it takes as
-// buttons, its view, a log, and what it compiled to.
-import Prism from '../workbench/prism-browser.ts';
-import runnerSource from '../workbench/runner.js?raw';
+// the home page). When it comes into view it compiles the code with the
+// kernel's compiler (src/notebook/kernel.ts) and runs the machine in a
+// sandboxed iframe (src/workbench/runner.js). The code is editable: every
+// change recompiles and runs again, and is kept in this browser
+// (localStorage) until the cell is reset. Under the code are the machine's
+// state, the events it takes as buttons, its state diagram (src/notebook/
+// graph.ts), its view, a log, what the page supplies it (host.js), and what
+// it compiled to.
+import { encodeSource } from '../workbench/codec.ts';
 import { machineEvents } from '../workbench/events.ts';
+import { Diagram, type Graph } from './graph.ts';
+import {
+  compileLucy,
+  compilerLoaded,
+  el,
+  factoriesOf,
+  highlight,
+  machineName,
+  nextCount,
+  parseData,
+  runnerFrame,
+  type Diagnostic,
+} from './kernel.ts';
 
-type Liblucy = typeof import('@lucy/liblucy');
-interface Diagnostic {
-  severity: 'error' | 'warning';
-  message: string;
-  line: number;
-  column: number;
+// Edits are kept per page and per cell, by what the cell first said, so a
+// changed example in the docs starts afresh.
+function hash(text: string): string {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193);
+  return (h >>> 0).toString(36);
 }
 
-let compiler: Promise<Liblucy> | undefined;
-function loadCompiler(): Promise<Liblucy> {
-  compiler ??= import('@lucy/liblucy').then(async (lib) => {
-    await lib.ready;
-    return lib;
-  });
-  return compiler;
-}
+const storage = {
+  get(key: string) {
+    try {
+      return localStorage.getItem(key);
+    } catch {
+      return null;
+    }
+  },
+  set(key: string, value: string | null) {
+    try {
+      if (value === null) localStorage.removeItem(key);
+      else localStorage.setItem(key, value);
+    } catch {
+      // Private browsing, or full: the edit just isn't kept.
+    }
+  },
+};
 
-const grammar = (lang: string) =>
-  lang === 'lucy' ? Prism.languages.lucy : lang === 'ts' ? Prism.languages.typescript : Prism.languages.javascript;
-const highlight = (code: string, lang: string) => Prism.highlight(code, grammar(lang), lang);
-
-// "createTodoList" -> "todoList"; the default export is the file's own machine.
-const machineName = (factory: string) =>
-  factory === 'default' ? undefined : factory.replace(/^create/, '').replace(/^./, (c) => c.toLowerCase());
-
-function factoriesOf(js: string): string[] {
-  const names = [...js.matchAll(/^export function (create\w+)/gm)].map((match) => match[1]);
-  return /^export default function/m.test(js) ? ['default', ...names] : names;
-}
-
-function parseData(text: string): unknown {
-  if (!text.trim()) return undefined;
-  try {
-    return JSON.parse(text);
-  } catch {
-    return text;
-  }
-}
-
-// The execution count, as a notebook keeps it: one more for every run on
-// the page.
-let runs = 0;
-
-function el<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, text?: string): HTMLElementTagNameMap[K] {
-  const node = document.createElement(tag);
-  node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
+// The names host.js exports, for its summary.
+const exportsOf = (host: string) => [...host.matchAll(/^export\s+(?:async\s+)?(?:const|let|function\*?)\s+([A-Za-z_$][\w$]*)/gm)].map((match) => match[1]);
 
 class Cell extends HTMLElement {
+  private original = '';
   private source = '';
   private host = '';
+  private key = '';
   private js = '';
   private dts = '';
   private factory = '';
   private frame?: HTMLIFrameElement;
+  private diagram?: Diagram;
   private timer = 0;
   private started = false;
 
@@ -74,12 +70,15 @@ class Cell extends HTMLElement {
   private code!: HTMLElement;
   private count!: HTMLElement;
   private status!: HTMLElement;
+  private open!: HTMLAnchorElement | null;
+  private reset!: HTMLButtonElement;
   private out!: HTMLElement;
   private state!: HTMLOutputElement;
   private done!: HTMLElement;
   private picker!: HTMLSelectElement;
   private buttons!: HTMLElement;
   private data!: HTMLInputElement;
+  private graph!: HTMLElement;
   private stage!: HTMLElement;
   private log!: HTMLOListElement;
   private problems!: HTMLOListElement;
@@ -88,11 +87,16 @@ class Cell extends HTMLElement {
   connectedCallback() {
     if (this.input) return;
     const pre = this.querySelector('pre')!;
-    this.source = (pre.textContent ?? '').replace(/\n$/, '') + '\n';
+    this.original = (pre.textContent ?? '').replace(/\n$/, '') + '\n';
     this.host = this.dataset.host ?? '';
+    this.key = `lucy-cell:${location.pathname}:${hash(this.original)}`;
+    this.source = storage.get(this.key) ?? this.original;
     this.count = this.querySelector('.cell__count')!;
     this.status = this.querySelector('.cell__status')!;
+    this.open = this.querySelector('.cell__open');
     this.build(pre);
+    if (this.source !== this.original) this.paint();
+    this.edited();
     this.status.textContent = 'not run yet';
 
     // Run once the cell is near the screen; a page of cells doesn't start
@@ -128,12 +132,27 @@ class Cell extends HTMLElement {
     input.spellcheck = false;
     input.setAttribute('autocomplete', 'off');
     input.setAttribute('autocapitalize', 'off');
-    input.setAttribute('aria-label', 'Lucy source, editable');
+    input.setAttribute('aria-label', 'Lucy source, editable. Shift+Enter runs it; Escape, then Tab, leaves it.');
     layers.append(input);
     code.append(layers);
     this.code = pre.querySelector('code') ?? pre;
     this.input = input;
     this.wireEditor();
+
+    // "reset", in the bar, once the cell has been changed.
+    this.reset = el('button', 'cell__reset', 'reset');
+    this.reset.type = 'button';
+    this.reset.hidden = true;
+    this.reset.title = 'Put the cell back as it was';
+    this.reset.addEventListener('click', () => {
+      this.input.value = this.original;
+      this.source = this.original;
+      this.paint();
+      this.edited();
+      this.runNow();
+      this.input.focus();
+    });
+    this.status.after(this.reset);
 
     // The output: the machine, running.
     const out = el('div', 'cell__out');
@@ -163,17 +182,20 @@ class Cell extends HTMLElement {
     this.data.setAttribute('aria-label', 'Data to send with the event');
     send.append(el('span', 'cell__key', 'send'), this.buttons, this.data);
 
+    this.graph = el('div', 'cell__graph');
+    this.graph.hidden = true;
     this.stage = el('div', 'cell__stage');
     this.stage.hidden = true;
     this.log = el('ol', 'cell__log');
     this.log.setAttribute('aria-label', 'What the machine did');
 
     this.compiled = el('details', 'cell__compiled');
-    const summary = el('summary', 'cell__summary', 'compiled output');
-    this.compiled.append(summary);
+    this.compiled.append(el('summary', 'cell__summary', 'compiled output'));
     this.compiled.addEventListener('toggle', () => this.showCompiled());
 
-    out.append(head, send, this.stage, this.log, this.compiled);
+    out.append(head, send, this.graph, this.stage, this.log);
+    if (exportsOf(this.host).length) out.append(this.hostDetails());
+    out.append(this.compiled);
     this.out = out;
 
     this.problems = el('ol', 'cell__problems');
@@ -181,11 +203,27 @@ class Cell extends HTMLElement {
     this.append(this.problems, out);
   }
 
+  // What the page hands the machine, in place of an app: its guards,
+  // actions and the functions its `use` imports.
+  private hostDetails() {
+    const details = el('details', 'cell__compiled');
+    const names = exportsOf(this.host);
+    details.append(el('summary', 'cell__summary', `host.js · ${names.join(', ')}`));
+    const pre = el('pre', 'language-javascript cell__output');
+    pre.dataset.label = 'host.js';
+    const inner = el('code', 'language-javascript');
+    inner.innerHTML = highlight(this.host.replace(/\n$/, ''), 'js');
+    pre.append(inner);
+    details.append(pre);
+    return details;
+  }
+
   private wireEditor() {
     const input = this.input;
     input.addEventListener('input', () => {
       this.source = input.value;
       this.paint();
+      this.edited();
       clearTimeout(this.timer);
       this.timer = window.setTimeout(() => this.compile(), 300);
     });
@@ -220,17 +258,24 @@ class Cell extends HTMLElement {
     this.input.scrollLeft = 0;
   }
 
+  // Keep the edit (or forget it, when it's back to the original), show
+  // "reset", and point the playground link at what's in the cell now.
+  private edited() {
+    const changed = this.source !== this.original;
+    storage.set(this.key, changed ? this.source : null);
+    this.reset.hidden = !changed;
+    this.classList.toggle('cell--edited', changed);
+    if (this.open) this.open.href = new URL(`playground/#${encodeSource({ lucy: this.source, host: this.host })}`, document.baseURI).href;
+  }
+
   // ----- Compiling ---------------------------------------------------------
 
   private async compile(force = false) {
     this.count.textContent = '[*]';
-    this.status.textContent = this.started ? 'compiling' : 'loading the compiler';
-    const { compile } = await loadCompiler();
-    const started = performance.now();
+    this.status.textContent = this.started || compilerLoaded() ? 'compiling' : 'loading the compiler';
     try {
-      const { js, dts, warnings } = compile(this.source, 'machine.lucy', { print: false });
-      const took = performance.now() - started;
-      this.status.textContent = `compiled in ${took < 1 ? '<1' : took.toFixed(0)} ms`;
+      const { js, dts, warnings, took } = await compileLucy(this.source);
+      this.status.textContent = `${this.source !== this.original ? 'edited · ' : ''}compiled in ${took} ms`;
       this.classList.remove('cell--error');
       this.showProblems(warnings);
       this.dts = dts;
@@ -239,15 +284,12 @@ class Cell extends HTMLElement {
         if (this.compiled.open) this.showCompiled();
         this.run();
       }
-      this.count.textContent = `[${++runs}]`;
-    } catch (error) {
-      const diagnostics: Diagnostic[] = (error as { diagnostics?: Diagnostic[] }).diagnostics ?? [
-        { severity: 'error', message: String((error as Error).message), line: 0, column: 0 },
-      ];
+      this.count.textContent = `[${nextCount()}]`;
+    } catch (diagnostics) {
       this.count.textContent = '[!]';
       this.status.textContent = 'didn’t compile';
       this.classList.add('cell--error');
-      this.showProblems(diagnostics);
+      this.showProblems(diagnostics as Diagnostic[]);
     }
     this.started = true;
   }
@@ -266,10 +308,10 @@ class Cell extends HTMLElement {
 
   private showCompiled() {
     if (!this.compiled.open) return;
-    const blocks = [
+    const blocks = ([
       ['JavaScript', this.js, 'js'],
       ['.d.ts', this.dts, 'ts'],
-    ].map(([label, code, lang]) => {
+    ] as const).map(([label, code, lang]) => {
       const pre = el('pre', `language-${lang === 'js' ? 'javascript' : 'typescript'} cell__output`);
       pre.dataset.label = label;
       const inner = el('code', `language-${lang === 'js' ? 'javascript' : 'typescript'}`);
@@ -278,8 +320,9 @@ class Cell extends HTMLElement {
       return pre;
     });
     const lines = this.js.split('\n').length;
-    this.compiled.querySelector('summary')!.textContent = `compiled output · ${lines} lines of JavaScript`;
-    this.compiled.replaceChildren(this.compiled.querySelector('summary')!, ...blocks);
+    const summary = this.compiled.querySelector('summary')!;
+    summary.textContent = `compiled output · ${lines} lines of JavaScript`;
+    this.compiled.replaceChildren(summary, ...blocks);
   }
 
   // ----- Running -----------------------------------------------------------
@@ -299,20 +342,8 @@ class Cell extends HTMLElement {
     if (!this.factory) return;
 
     this.frame?.remove();
-    const frame = el('iframe', 'cell__frame');
-    frame.title = 'The machine’s view';
-    frame.setAttribute('sandbox', 'allow-scripts');
-    frame.srcdoc = this.stageDocument();
-    this.stage.append(frame);
-    this.frame = frame;
-  }
-
-  private stageDocument() {
-    const base = document.baseURI;
-    return `<!doctype html><html><head><meta charset="utf-8"><base href="${base}">
-<link rel="stylesheet" href="styles/tokens.css"><link rel="stylesheet" href="styles/fonts.css">
-<link rel="stylesheet" href="styles/base.css"><link rel="stylesheet" href="styles/stage.css"></head>
-<body class="stage-page"><div class="stage"></div><script type="module">${runnerSource.replace(/<\/script/gi, '<\\/script')}</script></body></html>`;
+    this.frame = runnerFrame('The machine’s view', 'cell__frame');
+    this.stage.append(this.frame);
   }
 
   private events(names: string[]) {
@@ -350,6 +381,9 @@ class Cell extends HTMLElement {
         this.show(message);
         this.entry('start', `starts in '${message.state}'`);
         break;
+      case 'graph':
+        this.drawGraph(message.graph);
+        break;
       case 'event': {
         const what = !message.handled
           ? 'isn’t handled here'
@@ -376,9 +410,24 @@ class Cell extends HTMLElement {
     }
   }
 
+  // The diagram, for a machine with somewhere to go.
+  private drawGraph(graph: Graph) {
+    const moves = graph.edges.some((edge) => edge.from !== edge.to);
+    this.graph.hidden = graph.states.length < 2 || !moves;
+    if (this.graph.hidden) {
+      this.diagram = undefined;
+      this.graph.replaceChildren();
+      return;
+    }
+    this.diagram = new Diagram(graph);
+    this.diagram.current(this.state.textContent?.replace(/^'|'$/g, ''));
+    this.graph.replaceChildren(this.diagram.element);
+  }
+
   private show({ state, done }: { state: string; done: boolean }) {
     this.state.textContent = `'${state}'`;
     this.done.hidden = !done;
+    this.diagram?.current(state);
     this.state.classList.remove('cell__state--changed');
     // Restart the flash that marks a change.
     void this.state.offsetWidth;

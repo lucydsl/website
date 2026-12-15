@@ -30,11 +30,11 @@ export function cellBar(playground: string): Element {
   };
 }
 
-export function cellElement(playground: string): Element {
+export function cellElement(playground: string, host = ''): Element {
   return {
     type: 'element',
     tagName: 'lucy-cell',
-    properties: { className: ['cell'] },
+    properties: { className: ['cell'], ...(host ? { dataHost: host } : {}) },
     children: [cellBar(playground)],
   };
 }

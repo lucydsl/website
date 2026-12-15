@@ -101,6 +101,7 @@
 
   --text-lucy-code: 0.8125rem;                      /* code in cells and blocks: 13px */
   --text-lucy-code-inline: 0.875em;                 /* inline code, relative to the text around it */
+  --text-lucy-tiny: 0.625rem;                       /* 10px: a state diagram's smallest notes */
   --text-lucy-title: clamp(2.25rem, 6vw, 3.5rem);   /* a notebook's title */
 
   --space-lucy-underline: 0.2em;                    /* link underline offset */

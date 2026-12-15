@@ -74,6 +74,22 @@
   text-overflow: ellipsis;
 }
 
+.cell__reset {
+  flex: none;
+  padding: var(--space-0) var(--space-1-5);
+  border: var(--border-1) solid var(--border);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.cell__reset:hover {
+  color: var(--text);
+  border-color: var(--border-strong);
+}
+
 .cell__open {
   flex: none;
   color: var(--text-muted);
@@ -281,6 +297,15 @@
 .cell__event:active {
   background: var(--surface-active);
   color: var(--text-on-active);
+}
+
+.cell__graph {
+  margin-bottom: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  border: var(--border-1) solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  overflow-x: auto;
 }
 
 .cell__stage {
