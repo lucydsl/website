@@ -1,0 +1,152 @@
+/*
+ * The terminal on the home page (src/terminal/terminal.ts): its screen,
+ * the transcript and the prompt in it, the inline editor, a machine's view
+ * when it has one, and the keys under the screen.
+ *
+ * Elements the script shows and hides with `hidden` (the prompt's form,
+ * the keys, a view) never set `display`, so `hidden` keeps working.
+ */
+
+.term {
+  display: block;
+  max-width: var(--size-lucy-term);
+  margin-inline: auto;
+  border: var(--border-1) solid var(--border-strong);
+  background: var(--surface-raised);
+  box-shadow: 0 0 var(--space-16) var(--glow);
+}
+
+.term__screen {
+  height: var(--size-lucy-term-height);
+  overflow-y: auto;
+  padding: var(--space-4) 2ch;
+  text-shadow: 0 0 var(--blur-lucy-glow) var(--glow);
+  cursor: text;
+}
+
+.term__banner {
+  margin: var(--space-0) var(--space-0) var(--space-4);
+  font-family: var(--font-lucy-code);
+  font-weight: var(--font-semibold);
+  line-height: var(--leading-tight);
+  color: var(--text-bright);
+}
+
+.term__out {
+  margin: var(--space-0);
+  white-space: pre-wrap;
+}
+
+.term__out--bright {
+  color: var(--text-bright);
+}
+
+.term__out--dim {
+  color: var(--text-muted);
+}
+
+.term__out--error {
+  color: var(--error);
+}
+
+.term__out--inverse {
+  display: inline-block;
+  background: var(--surface-active);
+  color: var(--text-on-active);
+  text-shadow: none;
+}
+
+.term__entry {
+  margin: var(--space-3) var(--space-0) var(--space-0);
+  white-space: pre-wrap;
+  color: var(--text-bright);
+}
+
+.term__prompt {
+  font-weight: var(--font-semibold);
+  color: var(--text-bright);
+}
+
+.term__code {
+  margin: var(--space-1) var(--space-0) var(--space-1);
+  padding-block: var(--space-0);
+  text-shadow: none;
+}
+
+.term__line {
+  display: flex;
+  align-items: baseline;
+  gap: 1ch;
+  margin-top: var(--space-3);
+}
+
+.term__input {
+  flex: 1;
+  min-width: 0;
+  padding: var(--space-0);
+  border: 0;
+  background: transparent;
+  color: var(--text-bright);
+  font: inherit;
+  caret-color: var(--text-bright);
+  caret-shape: block;
+  outline: none;
+}
+
+.term__view {
+  margin: var(--space-2) var(--space-0);
+  border: var(--border-1) dashed var(--border-strong);
+  max-height: var(--size-lucy-view);
+  overflow: auto;
+}
+
+.term__frame {
+  display: block;
+  width: 100%;
+  height: var(--space-16);
+  border: 0;
+}
+
+.term__editor {
+  margin: var(--space-2) var(--space-0);
+}
+
+.term__textarea {
+  display: block;
+  width: 100%;
+  margin: var(--space-1) var(--space-0);
+  padding: var(--space-2) 1ch;
+  border: var(--border-1) solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text-bright);
+  font: inherit;
+  resize: vertical;
+  outline: none;
+  caret-color: var(--text-bright);
+}
+
+.term__textarea:focus {
+  border-color: var(--text);
+}
+
+.term__keys {
+  padding: var(--space-2) 2ch var(--space-3);
+  border-top: var(--border-1) solid var(--border);
+}
+
+.term__key {
+  margin: var(--space-1) 1ch var(--space-0) var(--space-0);
+  padding: var(--space-0) 1ch;
+  border: var(--border-1) solid var(--border-strong);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.term__key:hover,
+.term__key:focus-visible {
+  border-color: var(--surface-active);
+  background: var(--surface-active);
+  color: var(--text-on-active);
+}

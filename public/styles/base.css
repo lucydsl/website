@@ -21,9 +21,10 @@ body {
 }
 
 body {
-  font-family: var(--font-lucy-body);
-  font-size: var(--text-lg);
+  font-family: var(--font-lucy-code);
+  font-size: var(--text-lucy-term);
   line-height: var(--leading-relaxed);
+  font-variant-ligatures: none;
   background: var(--surface);
   color: var(--text);
   overflow-wrap: break-word;
@@ -36,7 +37,9 @@ a {
 }
 
 a:hover {
-  text-decoration-thickness: var(--border-2);
+  background: var(--surface-active);
+  color: var(--text-on-active);
+  text-decoration: none;
 }
 
 :focus-visible {
@@ -46,6 +49,7 @@ a:hover {
 
 ::selection {
   background: var(--selection);
+  color: var(--selection-text);
 }
 
 img,

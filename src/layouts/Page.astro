@@ -1,17 +1,21 @@
 ---
-// Content pages: the page header, then the content running down the rail.
-// Markdown pages get the prose styles; pass prose={false} for hand-written
-// markup with its own classes, and list its stylesheets in `styles`.
+// Content pages, as man pages: the header line and NAME, then the page's
+// sections (each h2 set flush left in capitals, the text indented under
+// it), then the footer line. Markdown pages get the prose styles; pass
+// prose={false} for hand-written markup with its own classes, and list its
+// stylesheets in `styles`.
 import Site from './Site.astro';
 import PageHead from '../components/PageHead.astro';
+import ManFoot from '../components/ManFoot.astro';
 
 const { frontmatter, base, prose = true, styles } = Astro.props;
 ---
 <Site title={frontmatter.title + ' | Lucy'} description={frontmatter.lede} base={base} styles={styles}>
-  <div class="rail">
-    <PageHead title={frontmatter.title} lede={frontmatter.lede} state={frontmatter.state} />
-    <div class:list={['rail__content', { prose }]}>
+  <article class="man">
+    <PageHead title={frontmatter.title} lede={frontmatter.lede} />
+    <div class:list={['man__body', { prose }]}>
       <slot />
     </div>
-  </div>
+    <ManFoot />
+  </article>
 </Site>

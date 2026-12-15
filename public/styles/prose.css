@@ -1,5 +1,5 @@
 /*
- * Prose: Markdown content.
+ * Prose: Markdown content, set as a man page's sections.
  *
  * Allowed exception to flat BEM. Markdown renders plain elements (h2, p, a,
  * code, blockquote, ...) plus the `heading-anchor` links and the `toc` list
@@ -8,144 +8,132 @@
  * only there. Every selector is `.prose` followed by :where(...), so the
  * specificity stays at one class (0,1,0), like the rest of the site.
  *
- * Section headings (h2) sit on the page's rail as nodes: their anchor link
- * is drawn as the hollow circle on the rail's line (see main.css, .rail).
- *
- * Code blocks are styled by dracula-prism.css, the other exception.
+ * As man(1) sets a page: h2s flush left, in capitals and bold; h3s set in
+ * a little; everything else indented under them. Italic is underlined,
+ * code is bright. The headings' "#" anchors stay out of sight until
+ * focused or hovered.
  */
 
-.prose :where(p, ul, ol, blockquote, pre) {
-  margin-block: var(--space-0) var(--space-5);
+.prose :where(p, ul, ol, blockquote, pre, .try-link, .toc) {
+  margin-inline-start: 2ch;
+}
+
+.prose :where(p, ul, ol, blockquote) {
+  margin-block: var(--space-0) var(--space-4);
 }
 
 .prose :where(h2, h3, h4) {
   position: relative;
-  text-wrap: balance;
+  font-size: var(--text-lucy-term);
+  font-weight: var(--font-semibold);
+  color: var(--text-bright);
+  scroll-margin-top: calc(var(--size-lucy-head) + var(--space-4));
 }
 
 .prose :where(h2) {
-  margin: var(--space-16) var(--space-0) var(--space-5);
-  font-family: var(--font-lucy-display);
-  font-weight: var(--font-bold);
-  font-size: var(--text-5xl);
-  line-height: var(--leading-none);
-  letter-spacing: var(--tracking-tight);
+  margin: var(--space-10) var(--space-0) var(--space-2);
+  text-transform: uppercase;
 }
 
 .prose :where(h3) {
-  margin: var(--space-10) var(--space-0) var(--space-3);
-  font-family: var(--font-lucy-display);
-  font-style: italic;
-  font-weight: var(--font-semibold);
-  font-size: var(--text-3xl);
-  line-height: var(--leading-tight);
-  color: var(--accent-text);
+  margin: var(--space-6) var(--space-0) var(--space-2) 1ch;
 }
 
 .prose :where(h4) {
-  margin: var(--space-8) var(--space-0) var(--space-2);
-  font-family: var(--font-lucy-code);
-  font-weight: var(--font-semibold);
-  font-size: var(--text-base);
-  color: var(--accent-text);
+  margin: var(--space-5) var(--space-0) var(--space-2) 2ch;
+  text-decoration: underline;
 }
 
 .prose :where(h2:first-child) {
   margin-top: var(--space-0);
 }
 
-/* h2: the anchor is the node on the rail; its "#" stays its accessible name */
-.prose :where(h2 > .heading-anchor) {
-  position: absolute;
-  top: var(--space-lucy-heading-node);
-  left: calc(-1 * var(--space-lucy-rail) - var(--space-lucy-node) / 2 - var(--space-2) - var(--space-px) / 2);
-  width: calc(var(--space-lucy-node) + 2 * var(--space-2));
-  height: calc(var(--space-lucy-node) + 2 * var(--space-2));
-  border: var(--space-2) solid var(--surface);
-  border-radius: var(--radius-full);
-  background: var(--surface);
-  box-shadow: inset 0 0 0 var(--border-2) var(--line);
-  font-size: 0;
-  color: transparent;
+.prose :where(.heading-anchor) {
+  margin-inline-end: 1ch;
+  color: var(--text-muted);
+  text-decoration: none;
+  opacity: 0;
 }
 
-.prose :where(h2 > .heading-anchor:hover, h2 > .heading-anchor:focus-visible) {
-  background: var(--line);
-}
-
-/* h3 and h4 have no node; their anchors stay out of the way */
-.prose :where(h3 > .heading-anchor, h4 > .heading-anchor) {
-  display: none;
+.prose :where(h2:hover > .heading-anchor, h3:hover > .heading-anchor, h4:hover > .heading-anchor, .heading-anchor:focus-visible) {
+  opacity: 1;
 }
 
 .prose :where(strong) {
   font-weight: var(--font-semibold);
+  color: var(--text-bright);
+}
+
+.prose :where(em) {
+  font-style: normal;
+  text-decoration: underline;
 }
 
 .prose :where(ul, ol) {
-  padding-inline-start: var(--space-6);
+  padding-inline-start: 3ch;
+}
+
+.prose :where(ul > li)::marker {
+  content: '- ';
+  color: var(--text-muted);
 }
 
 .prose :where(li) {
   margin-block: var(--space-1);
 }
 
-.prose :where(li)::marker {
-  color: var(--accent-text);
-}
-
 .prose :where(:not(pre) > code) {
-  padding: var(--space-0-5) var(--space-1-5);
-  border-radius: var(--radius-md);
-  background: var(--surface-raised);
   font-family: var(--font-lucy-code);
-  font-size: var(--text-lucy-code-inline);
+  color: var(--text-bright);
 }
 
-/* Notes: set in the margin's voice, labelled */
 .prose :where(blockquote) {
-  margin-inline: var(--space-0);
-  padding: var(--space-3) var(--space-0) var(--space-3) var(--space-5);
-  border-inline-start: var(--border-2) solid var(--line);
-  font-style: italic;
-  color: var(--text-muted);
+  padding-inline-start: 2ch;
+  border-inline-start: var(--border-2) solid var(--text-muted);
 }
 
 .prose :where(blockquote)::before {
-  content: 'Note';
+  content: 'NOTE';
   display: block;
-  margin-bottom: var(--space-1);
-  font-family: var(--font-lucy-code);
-  font-style: normal;
-  font-size: var(--text-xs);
-  letter-spacing: var(--tracking-widest);
-  text-transform: uppercase;
-  color: var(--accent-text);
+  font-weight: var(--font-semibold);
+  color: var(--text-bright);
 }
 
 .prose :where(blockquote > :last-child) {
   margin-bottom: var(--space-0);
 }
 
-/* The @[toc] table of contents */
 .prose :where(.toc) {
-  margin: var(--space-0) var(--space-0) var(--space-12);
-  padding: var(--space-5) var(--space-6);
-  border: var(--border-1) solid var(--border-strong);
-  border-radius: var(--radius-xl);
+  padding-inline-start: 3ch;
   list-style: none;
-  font-family: var(--font-lucy-code);
-  font-size: var(--text-sm);
   columns: var(--container-xs) 2;
-  column-gap: var(--space-8);
+  column-gap: 4ch;
 }
 
 .prose :where(.toc ul) {
   margin: var(--space-0);
-  padding-inline-start: var(--space-4);
+  padding-inline-start: 2ch;
   list-style: none;
 }
 
 .prose :where(.toc li) {
   break-inside: avoid;
+}
+
+.prose :where(.toc li)::marker {
+  content: none;
+}
+
+@media (min-width: 768px) {
+  .prose :where(p, ul, ol, blockquote, pre, .try-link, .toc) {
+    margin-inline-start: var(--space-lucy-indent);
+  }
+
+  .prose :where(h3) {
+    margin-inline-start: var(--space-lucy-subindent);
+  }
+
+  .prose :where(h4) {
+    margin-inline-start: var(--space-lucy-indent);
+  }
 }

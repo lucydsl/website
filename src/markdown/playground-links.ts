@@ -52,7 +52,7 @@ export const playgroundLinks: HastPluginDefinition = {
             type: 'element',
             tagName: 'a',
             properties: { className: ['try-link__link'], href: `playground/#${encodeSource({ lucy: source, host: '' })}` },
-            children: [{ type: 'text', value: 'run it ▸' }],
+            children: [{ type: 'text', value: 'run it in the playground' }],
           },
         ],
       });

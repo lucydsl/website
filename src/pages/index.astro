@@ -1,164 +1,185 @@
 ---
-// The home page leads with the workbench: a machine you can edit, compiled
-// as you type by the real compiler (as WebAssembly), and run beside it.
-// Then what you're looking at, idea by idea, each with an example to load
-// into the workbench; the demos, one of them running; and how to install.
+// The home page is a terminal: a session already started (the banner, and
+// a transcript of looking at a machine and running it, the source
+// highlighted here), and a prompt where you carry on (src/terminal/
+// terminal.ts). Without JavaScript it's the transcript. Under it, Lucy's
+// own man page, LUCY(1): what it is, the ideas, installing, the demos.
 import { Prism as Code } from '@astrojs/prism';
 import Prism from 'prismjs';
 import Site from '../layouts/Site.astro';
-import Workbench from '../components/Workbench.astro';
+import ManFoot from '../components/ManFoot.astro';
 import { Clock } from '../demos/clock/clock.lucy';
 import { demos } from '../demos/index.ts';
+import { exampleById } from '../workbench/examples.ts';
 import '../prism.ts';
 
-const lucy = (code: string) => Prism.highlight(code, Prism.languages.lucy, 'lucy');
+const lucy = (code: string) => Prism.highlight(code.replace(/\n$/, ''), Prism.languages.lucy, 'lucy');
+const toggle = exampleById('toggle')!.lucy;
 
-// Each idea: a line on what it is, and moves from it, written as Lucy
-// transitions: `try` loads an example into the workbench above.
+const banner = String.raw` _
+| |   _   _  ___ _   _
+| |  | | | |/ __| | | |
+| |__| |_| | (__| |_| |
+|_____\__,_|\___|\__, |
+                 |___/`;
+
+// DESCRIPTION: the ideas, each a tagged paragraph as a man page sets its
+// options, with what to type in the terminal to see it.
 const ideas = [
   {
-    key: 'expressive',
-    title: 'A whole transition on one line.',
-    text: 'The event, its guards, its actions and the state to go to, in a single line. Nest a machine in a state and you have a hierarchical machine.',
-    code: 'submit => guard(:canSubmit) => action(:thank) => sent',
-    try: 'submit',
-    read: { label: 'transitions', href: 'docs/language/#transitions' },
+    tag: 'One line per transition.',
+    text: 'The event, its guards, its actions and the state to go to: submit => guard(:canSubmit) => action(:thank) => sent. Nest a machine in a state and you have a hierarchical machine.',
+    try: 'run submit',
   },
   {
-    key: 'plain javascript',
-    title: 'Plain JavaScript, nothing imported.',
-    text: 'Each machine compiles to a small, readable module with no dependencies and no runtime library: a handful of ordinary functions, so the code you ship is tiny and stack traces stay shallow. Open the JavaScript tab.',
-    try: 'toggle',
-    read: { label: 'the overview', href: 'language-overview/' },
+    tag: 'Plain JavaScript.',
+    text: 'Each machine compiles to a small, readable module with no dependencies and no runtime library: a handful of ordinary functions, so the code you ship is tiny and stack traces stay shallow.',
+    try: 'lucyc toggle',
   },
   {
-    key: 'views',
-    title: 'The DOM, changed by the transition itself.',
+    tag: 'Views, compiled.',
     text: 'A machine can have a view. The compiler knows what every event changes before your code runs, and writes those DOM operations into the transition: no virtual DOM to compare, no signals to track, no runtime to ship.',
-    try: 'counter',
-    read: { label: 'views', href: 'docs/views/' },
+    try: 'run counter',
   },
   {
-    key: 'actors',
-    title: 'Machines that spawn machines.',
+    tag: 'Actors.',
     text: 'A machine can spawn others, give them inputs, keep them in lists and send them events. They send back to their parent, and each runs one event at a time.',
-    try: 'todos',
-    read: { label: 'actors', href: 'docs/language/#actors' },
+    try: 'run todos',
   },
   {
-    key: 'typed',
-    title: 'Events with types.',
+    tag: 'Typed events.',
     text: 'Declare a machine’s events and the type of their data. The compiler checks its transitions against them, and its TypeScript declarations carry them.',
-    try: 'session',
-    read: { label: 'typed events', href: 'docs/language/#typed-events' },
+    try: 'lucyc session --dts',
   },
   {
-    key: 'fast',
-    title: 'Written in C, built twice.',
-    text: 'The same compiler is lucyc, a native command-line compiler, and WebAssembly in @lucy/liblucy, for Node.js and the browser. The workbench above is running it.',
-    read: { label: 'install', href: 'install/' },
+    tag: 'Written in C, built twice.',
+    text: 'The same compiler is lucyc, a native command-line compiler, and WebAssembly in @lucy/liblucy, for Node.js and the browser. The terminal above is running it.',
+    try: 'install',
   },
 ];
 
 const installs = [
-  { name: 'Command line', href: 'install/#installer', code: 'curl -sSf https://lucy.spooky.click/install.sh | bash' },
-  { name: 'JavaScript', href: 'install/#javascript', code: 'npm install @lucy/liblucy' },
-  { name: 'Vite', href: 'install/#vite', code: 'npm install @lucy/vite --save-dev' },
-  { name: 'Astro', href: 'install/#astro', code: 'npm install @lucy/astro' },
+  { name: 'lucyc', href: 'install/#installer', code: 'curl -sSf https://lucy.spooky.click/install.sh | bash' },
+  { name: '@lucy/liblucy', href: 'install/#javascript', code: 'npm install @lucy/liblucy' },
+  { name: '@lucy/vite', href: 'install/#vite', code: 'npm install @lucy/vite --save-dev' },
+  { name: '@lucy/astro', href: 'install/#astro', code: 'npm install @lucy/astro' },
+];
+
+const seeAlso = [
+  { name: 'lucy-overview(7)', href: 'language-overview/' },
+  { name: 'lucy-language(7)', href: 'docs/language/' },
+  { name: 'lucy-views(7)', href: 'docs/views/' },
+  { name: 'lucy-install(1)', href: 'install/' },
+  { name: 'lucy-prism(3)', href: 'prism/' },
+  { name: 'lucy-vscode(7)', href: 'vscode-extension/' },
+  { name: 'lucy-contributing(7)', href: 'docs/contributing/' },
 ];
 ---
 <Site
   title="Lucy | A language for finite state machines"
-  description="Lucy is a small language for finite state machines. It compiles to small, readable JavaScript with no runtime library. Try it in your browser."
-  styles={['home', 'workbench', 'demos']}
+  description="Lucy is a small language for finite state machines. It compiles to small, readable JavaScript with no runtime library. This page is a terminal running its compiler."
+  styles={['home', 'terminal', 'demos']}
 >
-  <div class="rail rail--wide">
-    <section class="hero" aria-labelledby="lucy">
-      <p class="node-label node-label--active hero__state">initial state</p>
-      <h1 class="hero__title" id="lucy">Lucy<span class="hero__vampire" role="img" aria-label="a vampire">🧛🏻‍♀️</span></h1>
-      <div class="hero__words">
-        <p class="hero__lede">
-          A concise language for describing <a href="https://brilliant.org/wiki/finite-state-machines/">finite state machines</a>.
-          Write the states and the transitions between them; Lucy compiles them to a small module of plain JavaScript.
-        </p>
-        <ul class="hero__moves">
-          <li class="transition"><span class="transition__event">ready</span><span class="transition__arrow" aria-hidden="true">=&gt;</span><a href="install/" class="transition__target">install</a></li>
-          <li class="transition"><span class="transition__event">curious</span><span class="transition__arrow" aria-hidden="true">=&gt;</span><a href="docs/language/" class="transition__target">the language guide</a></li>
-        </ul>
+  <section class="console" aria-labelledby="lucy">
+    <h1 class="visually-hidden" id="lucy">Lucy: a language for finite state machines</h1>
+    <lucy-terminal class="term">
+      <div class="term__screen" role="log" aria-label="Terminal">
+        <pre class="term__banner" aria-hidden="true">{banner}</pre>
+        <p class="term__out term__out--bright">Lucy, a language for finite state machines. It compiles to plain JavaScript, with no runtime.</p>
+        <p class="term__out term__out--dim">This terminal runs Lucy’s compiler, as WebAssembly, in this page. Type help, or tap a command below.</p>
+        <p class="term__entry"><span class="term__prompt">lucy&gt;</span> cat toggle.lucy</p>
+        <pre class="language-lucy term__code"><code class="language-lucy" set:html={lucy(toggle)} /></pre>
+        <p class="term__entry"><span class="term__prompt">lucy&gt;</span> run toggle</p>
+        <p class="term__out term__out--bright">toggle started in 'disabled'. Its events: toggle. Type one to send it; exit to stop.</p>
+        <p class="term__entry"><span class="term__prompt">toggle:disabled&gt;</span> toggle</p>
+        <p class="term__out term__out--bright">→ 'enabled'</p>
+        <p class="term__entry"><span class="term__prompt">toggle:enabled&gt;</span> exit</p>
+        <p class="term__out term__out--dim">toggle stopped.</p>
+        <form class="term__form" hidden>
+          <div class="term__line">
+            <label class="term__prompt" for="term-input">lucy&gt;</label>
+            <input class="term__input" id="term-input" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="send">
+          </div>
+        </form>
       </div>
+      <div class="term__keys" aria-label="Commands to try" hidden></div>
+    </lucy-terminal>
+    <noscript><p class="console__note">The terminal needs JavaScript. Without it, here’s the session it starts with; the playground and the manual work without it.</p></noscript>
+  </section>
+
+  <article class="man man--home">
+    <p class="man-head__line" aria-hidden="true"><span>LUCY(1)</span><span class="man-head__manual">Lucy Manual</span><span>LUCY(1)</span></p>
+
+    <section class="man__section" aria-labelledby="name">
+      <h2 class="man__heading" id="name">NAME</h2>
+      <p class="man__text">lucy — a language for finite state machines, compiled to plain JavaScript</p>
     </section>
 
-    <section class="bench" id="workbench" aria-labelledby="try">
-      <p class="node-label"><span class="node-label__arrow" aria-hidden="true">=&gt;</span> try it</p>
-      <h2 class="bench__title" id="try">Edit a machine. It compiles as you type.</h2>
-      <p class="bench__text">
-        This is Lucy’s compiler, built to WebAssembly, running in this page. Change the machine on the left; the right shows it
-        running, and the JavaScript it compiles to. Pick another example from the list, or open the <a href="playground/">playground</a> for more room.
+    <section class="man__section" aria-labelledby="synopsis">
+      <h2 class="man__heading" id="synopsis">SYNOPSIS</h2>
+      <p class="man__text man__text--code"><b>lucyc</b> [<b>--ts</b>] [<b>--out-file</b> <i>file</i>] <i>machine.lucy</i></p>
+      <p class="man__text man__text--code"><b>import</b> {'{'} compile {'}'} <b>from</b> '@lucy/liblucy'</p>
+    </section>
+
+    <section class="man__section" aria-labelledby="description">
+      <h2 class="man__heading" id="description">DESCRIPTION</h2>
+      <p class="man__text">
+        Lucy is a concise language for describing <a href="https://brilliant.org/wiki/finite-state-machines/">finite state machines</a>.
+        Write the states and the transitions between them; Lucy compiles them to a small module of plain JavaScript.
       </p>
-      <Workbench example="toggle" />
-    </section>
-
-    <section class="ideas" aria-labelledby="looking">
-      <p class="node-label"><span class="node-label__arrow" aria-hidden="true">=&gt;</span> what you’re looking at</p>
-      <h2 class="ideas__title" id="looking">Small machines, plain&nbsp;output.</h2>
-      <ol class="ideas__list">
+      <dl class="man__tags">
         {ideas.map((idea) => (
-          <li class="idea">
-            <p class="idea__key">{idea.key}</p>
-            <h3 class="idea__title">{idea.title}</h3>
-            {idea.code && <p class="idea__code"><code set:html={lucy(idea.code)} /></p>}
-            <p class="idea__text">{idea.text}</p>
-            <ul class="idea__moves">
-              {idea.try && (
-                <li class="transition"><span class="transition__event">try</span><span class="transition__arrow" aria-hidden="true">=&gt;</span><a href={`#example=${idea.try}`} class="transition__target">{idea.try}</a></li>
-              )}
-              <li class="transition"><span class="transition__event">read</span><span class="transition__arrow" aria-hidden="true">=&gt;</span><a href={idea.read.href} class="transition__target">{idea.read.label}</a></li>
-            </ul>
-          </li>
+          <div class="man__tag">
+            <dt class="man__term">{idea.tag}</dt>
+            <dd class="man__def">{idea.text} <span class="man__try">Try: <kbd class="man__kbd">{idea.try}</kbd></span></dd>
+          </div>
         ))}
-      </ol>
+      </dl>
     </section>
 
-    <section class="exhibits" aria-labelledby="demos">
-      <p class="node-label"><span class="node-label__arrow" aria-hidden="true">=&gt;</span> demos</p>
-      <h2 class="exhibits__title" id="demos">Bigger machines, running.</h2>
-      <div class="exhibits__grid">
-        <figure class="exhibits__live">
+    <section class="man__section" aria-labelledby="install">
+      <h2 class="man__heading" id="install">INSTALL</h2>
+      {installs.map((install) => (
+        <div class="man__install">
+          <p class="man__text"><a href={install.href}>{install.name}</a></p>
+          <Code lang="shell" code={install.code} class="man__code" />
+        </div>
+      ))}
+      <p class="man__text">See <a href="install/">lucy-install(1)</a> for compiling to TypeScript, the Vite plugin’s options, and machines as Astro components.</p>
+    </section>
+
+    <section class="man__section" aria-labelledby="demos">
+      <h2 class="man__heading" id="demos">DEMOS</h2>
+      <div class="man__demo">
+        <figure class="man__clock">
           <Clock client:load />
-          <figcaption class="exhibits__caption">
-            <span class="file-name">clock.lucy</span>: one machine and a view. Each animation frame assigns four rotations, and four <code class="inline-code">setAttribute</code> calls follow.
-          </figcaption>
+          <figcaption class="man__caption">clock.lucy: one machine and a view. Each animation frame assigns four rotations; four setAttribute calls follow.</figcaption>
         </figure>
-        <ul class="exhibits__list">
+        <dl class="man__tags man__tags--flush">
           {demos.map((demo) => (
-            <li class="exhibits__item">
-              <a class="exhibits__link" href={`demos/${demo.slug}/`}>
-                <span class="exhibits__name">{demo.title}</span>
-                <span class="exhibits__text">{demo.description}</span>
-              </a>
-            </li>
+            <div class="man__tag">
+              <dt class="man__term"><a href={`demos/${demo.slug}/`}>{demo.slug}(6)</a></dt>
+              <dd class="man__def">{demo.description}</dd>
+            </div>
           ))}
-        </ul>
+        </dl>
       </div>
     </section>
 
-    <section class="take" aria-labelledby="install">
-      <p class="node-label"><span class="node-label__arrow" aria-hidden="true">=&gt;</span> install</p>
-      <h2 class="take__title" id="install">Take it home.</h2>
-      <ul class="take__list">
-        {installs.map((install) => (
-          <li class="take__item">
-            <a class="take__name" href={install.href}>{install.name}</a>
-            <Code lang="shell" code={install.code} class="take__code" />
-          </li>
-        ))}
-      </ul>
-      <p class="take__text">
-        The <a href="install/">install page</a> has the rest: compiling to TypeScript, the Vite plugin’s options, and machines as Astro components.
+    <section class="man__section" aria-labelledby="see-also">
+      <h2 class="man__heading" id="see-also">SEE ALSO</h2>
+      <p class="man__text">
+        {seeAlso.map((page, i) => (
+          <><a href={page.href}>{page.name}</a>{i < seeAlso.length - 1 ? ', ' : ''}</>
+        ))}, and the <a href="playground/">playground</a>.
       </p>
-      <svg class="fangs" viewBox="0 0 48 30" width="48" height="30" aria-hidden="true">
-        <path d="M0 0h18c0 9-3 20-7.5 30C5 20 1 9 0 0zM30 0h18c-1 9-5 20-10.5 30C33 20 30 9 30 0z" />
-      </svg>
     </section>
-  </div>
+
+    <ManFoot />
+  </article>
 </Site>
+
+<script>
+  import { defineTerminal } from '../terminal/terminal.ts';
+  defineTerminal();
+</script>

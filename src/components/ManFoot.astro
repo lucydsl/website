@@ -1,0 +1,10 @@
+---
+// A man page's footer line: the source and version, the date, the page.
+import { readFileSync } from 'node:fs';
+import { manPageOf } from '../site.ts';
+
+const version = JSON.parse(readFileSync('node_modules/@lucy/liblucy/package.json', 'utf8')).version;
+const { name, section } = manPageOf(Astro.url.pathname);
+const month = new Date().toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+---
+<p class="man-foot" aria-hidden="true"><span>Lucy {version}</span><span>{month}</span><span>{name.toUpperCase()}({section})</span></p>

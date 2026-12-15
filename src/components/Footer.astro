@@ -1,32 +1,11 @@
 ---
-// Every page ends in the final state: the rail that runs down the page
-// stops at a bullseye, the statechart symbol for "done".
-const links = [
-  { name: 'playground', href: 'playground/' },
-  { name: 'install', href: 'install/' },
-  { name: 'docs', href: 'docs/' },
-  { name: 'language guide', href: 'docs/language/' },
-  { name: 'language overview', href: 'language-overview/' },
-  { name: 'contributing', href: 'docs/contributing/' },
-  { name: 'prism plugin', href: 'prism/' },
-  { name: 'vscode extension', href: 'vscode-extension/' },
-  { name: 'demos', href: 'demos/' },
-  { name: 'github', href: 'https://github.com/lucydsl/liblucy' },
-];
+// The end of every page: the session logs out.
+import { readFileSync } from 'node:fs';
+
+const version = JSON.parse(readFileSync('node_modules/@lucy/liblucy/package.json', 'utf8')).version;
 ---
-<footer class="site-footer">
-  <nav class="site-footer__map" aria-label="Site map">
-    <ul class="site-footer__list">
-      {links.map((link) => (
-        <li class="site-footer__item"><a href={link.href} class="site-footer__link">{link.name}</a></li>
-      ))}
-    </ul>
-  </nav>
-  <p class="site-footer__final">
-    <svg class="site-footer__bullseye" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
-      <circle class="site-footer__ring" cx="12" cy="12" r="10.5" />
-      <circle class="site-footer__dot" cx="12" cy="12" r="6" />
-    </svg>
-    <span>Made with 🎃&nbsp;by <a href="https://twitter.com/matthewcp" class="site-footer__author">@matthewcp</a></span>
-  </p>
+<footer class="logout">
+  <p class="logout__line"><span class="logout__prompt">lucy&gt;</span> exit</p>
+  <p class="logout__line logout__line--dim">logout · liblucy {version} · made with 🎃 by <a href="https://twitter.com/matthewcp" class="logout__link">@matthewcp</a> · <a href="https://github.com/lucydsl/website" class="logout__link">source</a></p>
+  <p class="logout__line logout__line--dim">[Process completed]</p>
 </footer>

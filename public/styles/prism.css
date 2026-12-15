@@ -1,0 +1,82 @@
+/*
+ * Prism theme: code in the terminal's one ink. The language's own words
+ * are bright and bold, names and values plain amber, punctuation and
+ * comments dim: intensity, not hue, as a monochrome terminal shows it.
+ *
+ * Allowed exception to flat BEM. Prism generates this markup (`pre.language-*`,
+ * `code.language-*`, `span.token.keyword`, ...), so these selectors follow
+ * Prism's class names, not BEM: attribute selectors, compound `.token.*`
+ * classes and pseudo-elements on `pre`. Colours come from the syntax roles
+ * in tokens.css; keep the rules here to Prism's own markup.
+ */
+
+code[class*="language-"],
+pre[class*="language-"] {
+  color: var(--code-text);
+  font-family: var(--font-lucy-code);
+  text-align: left;
+  white-space: pre;
+  word-spacing: normal;
+  word-break: normal;
+  overflow-wrap: normal;
+  line-height: var(--leading-normal);
+  tab-size: 2;
+  hyphens: none;
+}
+
+pre[class*="language-"]::selection,
+pre[class*="language-"] ::selection,
+code[class*="language-"]::selection,
+code[class*="language-"] ::selection {
+  background-color: var(--selection);
+  color: var(--selection-text);
+}
+
+/*
+ * Code blocks: set in from the text, as a man page's examples are, with a
+ * dim rule down their left. Wrapped in :where() so a BEM class passed to
+ * <Prism class="..."> can change them.
+ */
+:where(pre[class*="language-"]) {
+  margin: var(--space-2) var(--space-0) var(--space-5);
+  padding: var(--space-1) var(--space-0) var(--space-1) var(--space-4);
+  border-inline-start: var(--border-2) solid var(--border-strong);
+  font-size: var(--text-lucy-term);
+  overflow: auto;
+}
+
+.token {
+  color: var(--syntax-plain);
+}
+
+.token.keyword,
+.token.operator,
+.token.tag,
+.token.builtin,
+.token.important,
+.token.atrule {
+  color: var(--syntax-keyword);
+  font-weight: var(--font-semibold);
+}
+
+.token.string,
+.token.attr-value,
+.token.url,
+.token.char,
+.token.regex {
+  color: var(--syntax-string);
+}
+
+.token.punctuation,
+.token.comment,
+.token.prolog {
+  color: var(--syntax-muted);
+}
+
+.token.deleted {
+  color: var(--error);
+}
+
+.token.bold {
+  font-weight: var(--font-semibold);
+}

@@ -1,18 +1,22 @@
 ---
-// A page's header: its state path (with the rail's filled node: you are
-// here), its title and a lede.
-import { statePath } from '../site.ts';
+// A man page's head: the header line (NAME(SECTION), the manual's title,
+// NAME(SECTION) again), then the NAME section: the page's title and what
+// it is, after a dash, as whatis(1) prints it.
+import { manPageOf } from '../site.ts';
 
 interface Props {
   title: string;
   lede?: string;
-  state?: string;
 }
 
-const { title, lede, state = statePath(Astro.url.pathname) } = Astro.props;
+const { title, lede } = Astro.props;
+const { name, section } = manPageOf(Astro.url.pathname);
+const ref = `${name.toUpperCase()}(${section})`;
 ---
-<header class="page-head">
-  <p class="node-label node-label--active"><span class="page-head__key">state:</span> '{state}'</p>
-  <h1 class="page-head__title">{title}</h1>
-  {lede && <p class="page-head__lede">{lede}</p>}
+<header class="man-head">
+  <p class="man-head__line" aria-hidden="true"><span>{ref}</span><span class="man-head__manual">Lucy Manual</span><span>{ref}</span></p>
+  <p class="man-head__section">NAME</p>
+  <div class="man-head__name">
+    <h1 class="man-head__title">{title}</h1>{lede && <p class="man-head__lede"> — {lede}</p>}
+  </div>
 </header>

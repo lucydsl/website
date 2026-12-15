@@ -1,63 +1,28 @@
 ---
-// The docs: every page of documentation, drawn as the states of a machine
-// you can move between.
+// The docs: the manual's index, as apropos(1) prints it: each page's name
+// and section, and what it is.
 import Page from '../../layouts/Page.astro';
 
 const pages = [
-  {
-    name: 'Language Guide',
-    href: 'docs/language/',
-    path: 'docs.language',
-    text: 'The elements of Lucy’s syntax, section by section, with examples of how to build machines.',
-  },
-  {
-    name: 'Language Overview',
-    href: 'language-overview/',
-    path: 'language-overview',
-    text: 'States, transitions, context, actions and guards on one page: the few concepts you need to build any machine.',
-  },
-  {
-    name: 'Views',
-    href: 'docs/views/',
-    path: 'docs.views',
-    text: 'A machine’s view, compiled to the exact DOM operations each transition makes. Rendering on the server, and hydration.',
-  },
-  {
-    name: 'Install',
-    href: 'install/',
-    path: 'install',
-    text: 'The native compiler, the JavaScript package, the Vite plugin and the Astro integration.',
-  },
-  {
-    name: 'Contributing',
-    href: 'docs/contributing/',
-    path: 'docs.contributing',
-    text: 'How to build and test liblucy, Lucy’s compiler, and how its C sources are laid out.',
-  },
-  {
-    name: 'Prism Plugin',
-    href: 'prism/',
-    path: 'prism',
-    text: 'Highlight Lucy, and Lucy inside JavaScript template literals, with Prism.',
-  },
-  {
-    name: 'VSCode Extension',
-    href: 'vscode-extension/',
-    path: 'vscode-extension',
-    text: 'Syntax highlighting for .lucy files and for Lucy embedded in JavaScript.',
-  },
+  { name: 'lucy-overview', section: 7, href: 'language-overview/', text: 'States, transitions, context, actions and guards on one page: the few concepts you need to build any machine.' },
+  { name: 'lucy-language', section: 7, href: 'docs/language/', text: 'The language guide: the elements of Lucy’s syntax, section by section, with examples of how to build machines.' },
+  { name: 'lucy-views', section: 7, href: 'docs/views/', text: 'A machine’s view, compiled to the exact DOM operations each transition makes. Rendering on the server, and hydration.' },
+  { name: 'lucy-install', section: 1, href: 'install/', text: 'The native compiler, the JavaScript package, the Vite plugin and the Astro integration.' },
+  { name: 'lucy-contributing', section: 7, href: 'docs/contributing/', text: 'How to build and test liblucy, Lucy’s compiler, and how its C sources are laid out.' },
+  { name: 'lucy-prism', section: 3, href: 'prism/', text: 'Highlight Lucy, and Lucy inside JavaScript template literals, with Prism.' },
+  { name: 'lucy-vscode', section: 7, href: 'vscode-extension/', text: 'Syntax highlighting for .lucy files and for Lucy embedded in JavaScript.' },
 ];
 ---
-<Page frontmatter={{ title: 'Documentation', lede: 'Every page about Lucy. Pick a state to move to.' }} prose={false} styles={['docs']}>
-  <ol class="doc-map">
-    {pages.map((page, i) => (
-      <li class:list={['doc-map__item', { 'doc-map__item--last': i === pages.length - 1 }]}>
-        <a href={page.href} class="doc-map__state">
-          <span class="doc-map__path">'{page.path}'</span>
-          <span class="doc-map__name">{page.name}</span>
-        </a>
-        <p class="doc-map__text">{page.text}</p>
+<Page frontmatter={{ title: 'Documentation', lede: 'every page of the Lucy manual' }} prose={false} styles={['docs']}>
+  <p class="man__heading">INDEX</p>
+  <p class="apropos__command"><span class="apropos__prompt">$</span> apropos lucy</p>
+  <ul class="apropos">
+    {pages.map((page) => (
+      <li class="apropos__item">
+        <a href={page.href} class="apropos__name">{page.name}({page.section})</a>
+        <span class="apropos__text">{page.text}</span>
       </li>
     ))}
-  </ol>
+  </ul>
+  <p class="man__text">Or start somewhere livelier: the <a href="./">terminal</a> on the home page runs the compiler, and so does the <a href="playground/">playground</a>.</p>
 </Page>
