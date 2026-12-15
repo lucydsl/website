@@ -119,6 +119,7 @@
   --size-lucy-head: 3.25rem;                        /* the top bar, which the full workbench fits under */
   --size-lucy-cell-log: 8rem;                       /* a cell's log, before it scrolls */
   --size-lucy-cell-out: 24rem;                      /* a cell's compiled output, before it scrolls */
+  --size-lucy-console: 34rem;                       /* the home page's console, which scrolls inside */
 
   --color-lucy-snow: #ffffff;
   --color-lucy-mist: #f6f7f9;

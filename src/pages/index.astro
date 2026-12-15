@@ -1,11 +1,14 @@
 ---
-// The home page is a notebook: Lucy, in seven cells. Each is a machine
-// from the workbench's examples, live: it compiles and runs as it comes
-// into view, and it's editable. Text between them says what to look at.
-// Then installing, and the demos, the clock running.
+// The home page is a notebook: Lucy, in seven cells. First its console
+// (src/components/Console.astro), live at the top: a session with the
+// toggle running, to carry on typing in or tapping. Then the cells, each a
+// machine from the workbench's examples, live: it compiles and runs as it
+// comes into view, and it's editable. Text between them says what to look
+// at. Then installing, and the demos, the clock running.
 import { Prism as Code } from '@astrojs/prism';
 import Site from '../layouts/Site.astro';
 import Cell from '../components/Cell.astro';
+import Console from '../components/Console.astro';
 import { Clock } from '../demos/clock/clock.lucy';
 import { demos } from '../demos/index.ts';
 import { exampleById } from '../workbench/examples.ts';
@@ -26,7 +29,7 @@ const installs = [
 <Site
   title="Lucy | A language for finite state machines"
   description="Lucy is a small language for finite state machines. It compiles to small, readable JavaScript with no runtime library. Every example on this site runs in your browser."
-  styles={['home', 'demos']}
+  styles={['console', 'home', 'demos']}
 >
   <article class="notebook">
     <header class="page-head">
@@ -34,14 +37,14 @@ const installs = [
       <h1 class="page-head__title">Lucy, in seven cells.</h1>
       <p class="page-head__lede">
         Lucy is a small language for <a href="https://brilliant.org/wiki/finite-state-machines/">finite state machines</a>.
-        You write the states and the transitions between them; it compiles them to a module of plain JavaScript,
-        with nothing to import. This page is a notebook: every cell is a machine, compiled and running in your browser.
-        Press its events. Edit it, and it compiles as you type.
+        It compiles them to plain JavaScript, with nothing to import, and its compiler is running in this page:
+        try it in the console, then read on through seven cells you can run and edit.
       </p>
-      <p class="page-head__cells" data-cells></p>
     </header>
 
     <div class="notebook__body">
+      <Console />
+
       <section class="step" aria-labelledby="step-1">
         <h2 class="step__title" id="step-1"><span class="step__number">1</span> States, and the events between them.</h2>
         <p class="step__text">
@@ -152,3 +155,8 @@ const installs = [
     </div>
   </article>
 </Site>
+
+<script>
+  import { defineConsole } from '../notebook/console.ts';
+  defineConsole();
+</script>

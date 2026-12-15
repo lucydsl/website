@@ -1,11 +1,16 @@
 ---
 // The top bar, as a notebook app has: the name, where you are, and the
-// notebook's commands (Run all, which the script shows when the page has
-// cells), the playground and GitHub. Below lg the notebooks list folds
+// notebook's commands (Run all, on a page with cells), the playground and
+// GitHub. Below lg the notebooks list folds
 // into a menu here.
 import Sidebar from './Sidebar.astro';
 import { statePath } from '../site.ts';
 
+interface Props {
+  runAll?: boolean;
+}
+
+const { runAll = false } = Astro.props;
 const { pathname } = Astro.url;
 const path = statePath(pathname).split('.');
 ---
@@ -30,10 +35,12 @@ const path = statePath(pathname).split('.');
     ))}
   </p>
   <div class="bar__actions">
-    <button type="button" class="bar__button bar__button--primary bar__button--run" data-action="run-all">
-      <svg class="bar__play" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M3 2l7 4-7 4z" /></svg>
-      Run all
-    </button>
+    {runAll && (
+      <button type="button" class="bar__button bar__button--primary" data-action="run-all">
+        <svg class="bar__play" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M3 2l7 4-7 4z" /></svg>
+        Run all
+      </button>
+    )}
     <a href="playground/" class="bar__button">Playground</a>
     <a href="https://github.com/lucydsl/liblucy" class="bar__button bar__button--quiet">GitHub</a>
   </div>

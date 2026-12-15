@@ -17,6 +17,9 @@ interface Props {
 }
 
 const { title, description, base, styles = [] } = Astro.props;
+// The page, rendered first: the bar offers "Run all" if it has cells.
+const page = await Astro.slots.render('default');
+const cells = page.match(/<lucy-cell\b/g)?.length ?? 0;
 ---
 <!doctype html>
 <html lang="en">
@@ -34,30 +37,20 @@ const { title, description, base, styles = [] } = Astro.props;
 </head>
 <body>
 <a href="#main" class="skip-link">Skip to content</a>
-<Nav />
+<Nav runAll={cells > 0} />
 <div class="desk">
   <aside class="desk__side">
     <Sidebar><slot name="outline" slot="outline" /></Sidebar>
   </aside>
   <main id="main" class="desk__main">
-    <slot />
+    <Fragment set:html={page} />
   </main>
 </div>
 <Footer />
 <script>
   import { defineCell, runAll } from '../notebook/cell.ts';
   defineCell();
-  const cells = document.querySelectorAll('lucy-cell').length;
-  const runButton = document.querySelector<HTMLButtonElement>('[data-action="run-all"]');
-  if (cells > 0 && runButton) {
-    runButton.classList.add('bar__button--live');
-    runButton.addEventListener('click', runAll);
-  }
-  const line = document.querySelector<HTMLElement>('[data-cells]');
-  if (line && cells > 0) {
-    line.classList.add('page-head__cells--live');
-    line.textContent = `${cells} ${cells === 1 ? 'cell runs' : 'cells run'} as you read. Edit any of them; it compiles as you type.`;
-  }
+  document.querySelector('[data-action="run-all"]')?.addEventListener('click', runAll);
 </script>
 </body>
 </html>

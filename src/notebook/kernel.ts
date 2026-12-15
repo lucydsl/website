@@ -57,6 +57,10 @@ export function problemsOf(error: unknown): Diagnostic[] {
 // The execution count: one more for every run on the page.
 let runs = 0;
 export const nextCount = () => ++runs;
+// Count runs the page was rendered with (the console's session so far).
+export const advanceCount = (to: number) => {
+  runs = Math.max(runs, to);
+};
 
 const grammar = (lang: string) =>
   lang === 'lucy' ? Prism.languages.lucy : lang === 'ts' ? Prism.languages.typescript : Prism.languages.javascript;

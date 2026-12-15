@@ -8,12 +8,15 @@ import Site from './Site.astro';
 import PageHead from '../components/PageHead.astro';
 
 const { frontmatter, base, prose = true, styles } = Astro.props;
+// Rendered first, so the head can say how many cells there are.
+const body = await Astro.slots.render('default');
+const cells = body.match(/<lucy-cell\b/g)?.length ?? 0;
 ---
 <Site title={frontmatter.title + ' | Lucy'} description={frontmatter.lede} base={base} styles={styles}>
   <article class="notebook">
-    <PageHead title={frontmatter.title} lede={frontmatter.lede} state={frontmatter.state} />
+    <PageHead title={frontmatter.title} lede={frontmatter.lede} state={frontmatter.state} cells={cells} />
     <div class:list={['notebook__body', { prose }]}>
-      <slot />
+      <Fragment set:html={body} />
     </div>
   </article>
 </Site>
