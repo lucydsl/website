@@ -1,7 +1,8 @@
 ---
-// A page's header: its state path (with the rail's filled node: you are
-// here), its title and a lede.
+// A page's header: its state path (each step that is a page of its own is a
+// link up to it), its title and a lede.
 import { statePath } from '../site.ts';
+import { pages } from '../manual.ts';
 
 interface Props {
   title: string;
@@ -10,9 +11,19 @@ interface Props {
 }
 
 const { title, lede, state = statePath(Astro.url.pathname) } = Astro.props;
+const steps = state.split('.');
+const crumbs = steps.map((name, i) => {
+  const href = steps.slice(0, i + 1).join('/') + '/';
+  const linked = i < steps.length - 1 && pages.some((page) => page.href === href);
+  return { name, href: linked ? href : undefined };
+});
 ---
 <header class="page-head">
-  <p class="node-label node-label--active"><span class="page-head__key">state:</span> '{state}'</p>
+  <p class="page-head__path">
+    <span class="page-head__key">state:</span> '{crumbs.map((crumb, i) => (
+      <>{i > 0 && '.'}{crumb.href ? <a href={crumb.href} class="page-head__step">{crumb.name}</a> : <span class="page-head__here">{crumb.name}</span>}</>
+    ))}'
+  </p>
   <h1 class="page-head__title">{title}</h1>
   {lede && <p class="page-head__lede">{lede}</p>}
 </header>

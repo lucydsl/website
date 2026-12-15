@@ -1,17 +1,83 @@
 ---
-// Content pages: the page header, then the content running down the rail.
+// Pages of the manual: the sidebar on the rail, the page, and the page's own
+// contents drawn as a statechart. From xl the three sit side by side; at lg
+// the page's contents fold above it; below lg the sidebar folds too.
+//
 // Markdown pages get the prose styles; pass prose={false} for hand-written
-// markup with its own classes, and list its stylesheets in `styles`.
+// markup with its own classes, and list its stylesheets in `styles`. The
+// contents come from `sections` in the frontmatter if it has them (a string
+// is a section, a one-key object a section with its subsections), else from
+// the page's h2 and h3 headings.
 import Site from './Site.astro';
 import PageHead from '../components/PageHead.astro';
+import ManualNav from '../components/ManualNav.astro';
+import Statechart from '../components/Statechart.astro';
+import Turn from '../components/Turn.astro';
+import { cleanHeadings, type Heading } from '../manual.ts';
+import { fromBase, statePath } from '../site.ts';
 
-const { frontmatter, base, prose = true, styles } = Astro.props;
+type Section = string | Record<string, string[]>;
+
+const { frontmatter, base, prose = true, styles = [], headings: rawHeadings } = Astro.props;
+const page = fromBase(Astro.url.pathname);
+const headings: Heading[] = cleanHeadings(rawHeadings);
+const hashLink = (title: string) => page + '#' + title.toLowerCase().replace(/ /g, '-');
+
+let contents: { title: string; href: string; items: { title: string; href: string }[] }[];
+if (frontmatter.sections) {
+  contents = (frontmatter.sections as Section[]).map((section) => {
+    const [title, items] = typeof section === 'string' ? [section, []] : Object.entries(section)[0];
+    return { title, href: hashLink(title), items: items.map((item) => ({ title: item, href: hashLink(item) })) };
+  });
+} else {
+  contents = [];
+  for (const heading of headings) {
+    const link = { title: heading.text, href: `${page}#${heading.slug}` };
+    if (heading.depth === 2) contents.push({ ...link, items: [] });
+    else if (heading.depth === 3 && contents.length) contents[contents.length - 1].items.push(link);
+  }
+}
+const state = frontmatter.state ?? statePath(Astro.url.pathname);
 ---
-<Site title={frontmatter.title + ' | Lucy'} description={frontmatter.lede} base={base} styles={styles}>
-  <div class="rail">
-    <PageHead title={frontmatter.title} lede={frontmatter.lede} state={frontmatter.state} />
-    <div class:list={['rail__content', { prose }]}>
-      <slot />
+<Site title={frontmatter.title + ' | Lucy'} description={frontmatter.lede} base={base} styles={['manual', ...styles]}>
+  <div class="manual">
+    <aside class="manual__side">
+      <div class="manual__sticky">
+        <ManualNav />
+      </div>
+    </aside>
+
+    <div class="manual__page">
+      <details class="manual__fold manual__fold--nav">
+        <summary class="manual__summary">All pages</summary>
+        <div class="manual__fold-body">
+          <ManualNav />
+        </div>
+      </details>
+
+      <PageHead title={frontmatter.title} lede={frontmatter.lede} state={state} />
+
+      {contents.length > 1 && (
+        <details class="manual__fold manual__fold--contents">
+          <summary class="manual__summary">On this page</summary>
+          <div class="manual__fold-body">
+            <Statechart sections={contents} />
+          </div>
+        </details>
+      )}
+
+      <div class:list={['manual__content', { prose }]}>
+        <slot />
+      </div>
+
+      <Turn />
     </div>
+
+    {contents.length > 1 && (
+      <nav class="manual__toc" aria-label="On this page">
+        <p class="manual__toc-title">On this page</p>
+        <Statechart sections={contents} />
+      </nav>
+    )}
   </div>
 </Site>

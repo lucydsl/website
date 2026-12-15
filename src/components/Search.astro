@@ -1,0 +1,100 @@
+---
+// Search the manual: every page and every h2 and h3 in it, filtered as you
+// type. The index is written into the page when the site is built; the box
+// stays hidden until the script that uses it runs.
+import { groups, headingsByPage } from '../manual.ts';
+
+const index: { text: string; page: string; href: string }[] = [];
+for (const group of groups) {
+  for (const entry of group.entries) {
+    if (entry.href.startsWith('http')) continue;
+    if (!entry.anchor) index.push({ text: entry.title, page: group.name, href: entry.href });
+    for (const heading of headingsByPage[entry.href] ?? []) {
+      if (heading.depth > 3) continue;
+      index.push({ text: heading.text, page: entry.title, href: `${entry.href}#${heading.slug}` });
+    }
+  }
+}
+---
+<div class="search" data-search hidden>
+  <label class="search__label" for="search-input">Search the manual</label>
+  <input class="search__input" id="search-input" type="search" placeholder="Search the manual" autocomplete="off" spellcheck="false" aria-controls="search-results" aria-expanded="false">
+  <kbd class="search__key" aria-hidden="true">/</kbd>
+  <ul class="search__results" id="search-results" hidden></ul>
+  <script type="application/json" data-search-index set:html={JSON.stringify(index).replace(/</g, '\\u003c')} />
+</div>
+<script is:inline>
+(() => {
+  const root = document.querySelector('[data-search]');
+  if (!root) return;
+  const index = JSON.parse(root.querySelector('[data-search-index]').textContent);
+  const input = root.querySelector('.search__input');
+  const list = root.querySelector('.search__results');
+  root.hidden = false;
+
+  function show(matches) {
+    list.replaceChildren(...matches.map((item) => {
+      const li = document.createElement('li');
+      li.className = 'search__result';
+      const a = document.createElement('a');
+      a.className = 'search__link';
+      a.href = item.href;
+      const text = document.createElement('span');
+      text.className = 'search__text';
+      text.textContent = item.text;
+      const page = document.createElement('span');
+      page.className = 'search__page';
+      page.textContent = item.page;
+      a.append(text, page);
+      li.append(a);
+      return li;
+    }));
+    list.hidden = matches.length === 0;
+    input.setAttribute('aria-expanded', String(matches.length > 0));
+  }
+
+  function search() {
+    const words = input.value.toLowerCase().split(/\s+/).filter(Boolean);
+    if (!words.length) return show([]);
+    const scored = [];
+    for (const item of index) {
+      const text = item.text.toLowerCase();
+      const hay = text + ' ' + item.page.toLowerCase();
+      if (!words.every((word) => hay.includes(word))) continue;
+      scored.push({ item, score: (text.startsWith(words[0]) ? 0 : 1) + (item.href.includes('#') ? 0.5 : 0) });
+    }
+    scored.sort((a, b) => a.score - b.score);
+    show(scored.slice(0, 8).map((entry) => entry.item));
+  }
+
+  input.addEventListener('input', search);
+  input.addEventListener('focus', search);
+  input.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' && list.firstChild) {
+      list.firstChild.firstChild.click();
+    } else if (event.key === 'ArrowDown' && list.firstChild) {
+      event.preventDefault();
+      list.firstChild.firstChild.focus();
+    } else if (event.key === 'Escape') {
+      input.value = '';
+      show([]);
+    }
+  });
+  list.addEventListener('keydown', (event) => {
+    const item = event.target.closest('.search__result');
+    if (!item) return;
+    const to = event.key === 'ArrowDown' ? item.nextElementSibling : event.key === 'ArrowUp' ? item.previousElementSibling : null;
+    if (event.key === 'ArrowUp' && !item.previousElementSibling) { event.preventDefault(); input.focus(); return; }
+    if (to) { event.preventDefault(); to.firstChild.focus(); }
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === '/' && !event.target.closest('input, textarea, [contenteditable]')) {
+      event.preventDefault();
+      input.focus();
+    }
+  });
+  document.addEventListener('click', (event) => {
+    if (!root.contains(event.target)) show([]);
+  });
+})();
+</script>

@@ -1,0 +1,28 @@
+---
+// The manual's sidebar: every page, grouped, each a node on the rail. The
+// page you're on is the filled state.
+import { groups, isCurrent } from '../manual.ts';
+
+const { pathname } = Astro.url;
+---
+<nav class="manual-nav" aria-label="Manual">
+  {groups.map((group) => (
+    <div class="manual-nav__group">
+      <p class="manual-nav__label">{group.name}</p>
+      <ul class="manual-nav__list">
+        {group.entries.map((entry) => {
+          const current = isCurrent(entry, pathname);
+          return (
+            <li class="manual-nav__item">
+              <a
+                href={entry.href}
+                class:list={['manual-nav__state', { 'manual-nav__state--active': current, 'manual-nav__state--anchor': entry.anchor }]}
+                aria-current={current ? 'page' : undefined}
+              >{entry.title}</a>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  ))}
+</nav>

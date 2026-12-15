@@ -1,0 +1,44 @@
+---
+// The manual's table of contents: each group, its pages as states, and
+// under each page its sections. On the docs index and the home page.
+import { groups, headingsByPage, stateName } from '../manual.ts';
+
+interface Props {
+  // Show each page's one-line description.
+  detailed?: boolean;
+}
+
+const { detailed = false } = Astro.props;
+const shown = groups.map((group) => ({
+  ...group,
+  entries: group.entries.filter((entry) => !entry.anchor),
+}));
+---
+<div class="contents">
+  {shown.map((group) => (
+    <section class="contents__group" aria-label={group.name}>
+      <h2 class="contents__label">{group.name}</h2>
+      <ol class="contents__pages">
+        {group.entries.map((entry) => {
+          const sections = (headingsByPage[entry.href] ?? []).filter((heading) => heading.depth === 2);
+          return (
+            <li class="contents__page">
+              <a href={entry.href} class="contents__state">
+                <span class="contents__path">'{stateName(entry.href)}'</span>
+                <span class="contents__title">{entry.title}</span>
+              </a>
+              {detailed && entry.text && <p class="contents__text">{entry.text}</p>}
+              {sections.length > 0 && (
+                <ul class="contents__sections">
+                  {sections.map((heading) => (
+                    <li class="contents__section"><a href={`${entry.href}#${heading.slug}`} class="contents__link">{heading.text}</a></li>
+                  ))}
+                </ul>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+    </section>
+  ))}
+</div>

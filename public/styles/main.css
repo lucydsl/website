@@ -31,12 +31,13 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-3) var(--space-6);
+  gap: var(--space-3);
   padding: var(--space-5) var(--space-lucy-gutter) var(--space-0);
 }
 
 .site-head__brand {
   display: inline-flex;
+  flex: none;
   align-items: center;
   gap: var(--space-2);
   color: var(--text);
@@ -59,9 +60,13 @@
 }
 
 /* The other pages, drawn as states. The current one is filled. */
+.site-nav {
+  margin-inline-start: auto;
+}
+
 .site-nav__list {
   display: flex;
-  gap: var(--space-2);
+  gap: var(--space-1-5);
   list-style: none;
   margin: var(--space-0);
   padding: var(--space-0);
@@ -69,12 +74,12 @@
 
 .site-nav__state {
   display: inline-block;
-  padding: var(--space-1) var(--space-3);
+  padding: var(--space-0-5) var(--space-2);
   border: var(--border-1) solid var(--border-strong);
   border-radius: var(--radius-lg);
   color: var(--text);
   font-family: var(--font-lucy-code);
-  font-size: var(--text-sm);
+  font-size: var(--text-xs);
   line-height: var(--leading-normal);
   text-decoration: none;
   transition: border-color var(--duration-150) var(--ease-in-out);
@@ -89,6 +94,22 @@
   border-color: var(--surface-active);
   color: var(--text-on-active);
   font-weight: var(--font-semibold);
+}
+
+/* sm: the header has room to breathe */
+@media (min-width: 640px) {
+  .site-head {
+    gap: var(--space-3) var(--space-6);
+  }
+
+  .site-nav__list {
+    gap: var(--space-2);
+  }
+
+  .site-nav__state {
+    padding: var(--space-1) var(--space-3);
+    font-size: var(--text-sm);
+  }
 }
 
 .site-main {
@@ -149,13 +170,29 @@
   color: var(--text-muted);
 }
 
-/* Page header: the page's state path, title and lede */
+/* Page header: the page's state path (a breadcrumb), title and lede */
 .page-head {
   margin-bottom: var(--space-10);
 }
 
+.page-head__path {
+  margin: var(--space-0) var(--space-0) var(--space-3);
+  font-family: var(--font-lucy-code);
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
+  color: var(--accent-text);
+}
+
 .page-head__key {
   color: var(--text-muted);
+}
+
+.page-head__step {
+  color: var(--link);
+}
+
+.page-head__here {
+  color: var(--accent-text);
 }
 
 .page-head__title {
@@ -172,6 +209,7 @@
   margin: var(--space-4) var(--space-0) var(--space-0);
   max-width: var(--container-prose);
   font-size: var(--text-xl);
+  line-height: var(--leading-normal);
   font-style: italic;
   color: var(--text-muted);
 }
@@ -273,11 +311,101 @@
 }
 
 /*
- * Fangs: two transition arrowheads pointing down. The ornament that
- * closes the home page's last chapter.
+ * Search: a box in the header over every page and heading of the manual,
+ * shown once its script runs. Below lg it takes a row of its own.
  */
-.fangs {
-  display: block;
-  margin-top: var(--space-16);
-  fill: var(--line);
+.search {
+  position: relative;
+  order: 3;
+  flex: 1 1 100%;
+}
+
+.search__label {
+  position: absolute;
+  width: var(--space-px);
+  height: var(--space-px);
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.search__input {
+  width: 100%;
+  padding: var(--space-1-5) var(--space-10) var(--space-1-5) var(--space-3);
+  border: var(--border-1) solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+  color: var(--text);
+  font-family: var(--font-lucy-code);
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
+}
+
+.search__input::placeholder {
+  color: var(--text-muted);
+}
+
+.search__input:hover {
+  border-color: var(--border-strong);
+}
+
+.search__key {
+  position: absolute;
+  right: var(--space-2);
+  top: var(--space-1-5);
+  padding: var(--space-0) var(--space-1-5);
+  border: var(--border-1) solid var(--border-strong);
+  border-radius: var(--radius-md);
+  font-family: var(--font-lucy-code);
+  font-size: var(--text-xs);
+  line-height: var(--leading-normal);
+  color: var(--text-muted);
+}
+
+.search__results {
+  position: absolute;
+  top: calc(100% + var(--space-1));
+  left: var(--space-0);
+  right: var(--space-0);
+  z-index: var(--z-10);
+  list-style: none;
+  margin: var(--space-0);
+  padding: var(--space-1);
+  border: var(--border-1) solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+}
+
+.search__link {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-3);
+  padding: var(--space-1-5) var(--space-3);
+  border-radius: var(--radius-md);
+  color: var(--text);
+  font-size: var(--text-base);
+  line-height: var(--leading-snug);
+  text-decoration: none;
+}
+
+.search__link:hover,
+.search__link:focus-visible {
+  background: var(--border);
+}
+
+.search__page {
+  flex: none;
+  font-family: var(--font-lucy-code);
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+/* lg: between the name and the nav */
+@media (min-width: 1024px) {
+  .search {
+    order: 0;
+    flex: 0 1 var(--container-xs);
+    margin-inline-start: var(--space-12);
+  }
 }

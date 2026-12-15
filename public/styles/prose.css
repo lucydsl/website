@@ -8,8 +8,8 @@
  * only there. Every selector is `.prose` followed by :where(...), so the
  * specificity stays at one class (0,1,0), like the rest of the site.
  *
- * Section headings (h2) sit on the page's rail as nodes: their anchor link
- * is drawn as the hollow circle on the rail's line (see main.css, .rail).
+ * Section headings (h2) are states of the page: from lg up, their anchor
+ * link is drawn as a hollow node in the margin beside them.
  *
  * Code blocks are styled by dracula-prism.css, the other exception.
  */
@@ -27,7 +27,7 @@
   margin: var(--space-16) var(--space-0) var(--space-5);
   font-family: var(--font-lucy-display);
   font-weight: var(--font-bold);
-  font-size: var(--text-5xl);
+  font-size: var(--text-4xl);
   line-height: var(--leading-none);
   letter-spacing: var(--tracking-tight);
 }
@@ -37,7 +37,7 @@
   font-family: var(--font-lucy-display);
   font-style: italic;
   font-weight: var(--font-semibold);
-  font-size: var(--text-3xl);
+  font-size: var(--text-2xl);
   line-height: var(--leading-tight);
   color: var(--accent-text);
 }
@@ -54,23 +54,29 @@
   margin-top: var(--space-0);
 }
 
-/* h2: the anchor is the node on the rail; its "#" stays its accessible name */
+/* h2: the anchor is a node in the margin; its "#" stays its accessible name */
 .prose :where(h2 > .heading-anchor) {
-  position: absolute;
-  top: var(--space-lucy-heading-node);
-  left: calc(-1 * var(--space-lucy-rail) - var(--space-lucy-node) / 2 - var(--space-2) - var(--space-px) / 2);
-  width: calc(var(--space-lucy-node) + 2 * var(--space-2));
-  height: calc(var(--space-lucy-node) + 2 * var(--space-2));
-  border: var(--space-2) solid var(--surface);
-  border-radius: var(--radius-full);
-  background: var(--surface);
-  box-shadow: inset 0 0 0 var(--border-2) var(--line);
-  font-size: 0;
-  color: transparent;
+  display: none;
 }
 
-.prose :where(h2 > .heading-anchor:hover, h2 > .heading-anchor:focus-visible) {
-  background: var(--line);
+/* lg: room in the margin for it */
+@media (min-width: 1024px) {
+  .prose :where(h2 > .heading-anchor) {
+    display: block;
+    position: absolute;
+    top: var(--space-lucy-heading-node);
+    left: calc(-1 * var(--space-8));
+    width: var(--space-lucy-node);
+    height: var(--space-lucy-node);
+    border-radius: var(--radius-full);
+    box-shadow: inset 0 0 0 var(--border-2) var(--border-strong);
+    font-size: 0;
+    color: transparent;
+  }
+
+  .prose :where(h2 > .heading-anchor:hover, h2 > .heading-anchor:focus-visible) {
+    background: var(--line);
+  }
 }
 
 /* h3 and h4 have no node; their anchors stay out of the way */
@@ -148,4 +154,11 @@
 
 .prose :where(.toc li) {
   break-inside: avoid;
+}
+
+/* xl: the page's contents have a column of their own, so no list in the page */
+@media (min-width: 1280px) {
+  .prose :where(.toc) {
+    display: none;
+  }
 }

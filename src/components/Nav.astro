@@ -1,8 +1,10 @@
 ---
 import { isDocs } from '../site.ts';
+import Search from './Search.astro';
 
 // The site's header: the initial pseudostate (a dot and an arrow) leading
-// into "Lucy", and the other pages drawn as states, the current one filled.
+// into "Lucy", the search, and the other pages drawn as states, the current
+// one filled.
 const { pathname } = Astro.url;
 const states = [
   { name: 'install', href: 'install/', active: pathname === '/install/' },
@@ -19,6 +21,7 @@ const states = [
     </svg>
     <span class="site-head__name">Lucy</span>
   </a>
+  <Search />
   <nav class="site-nav" aria-label="Main">
     <ul class="site-nav__list">
       {states.map((state) => (

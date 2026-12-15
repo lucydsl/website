@@ -1,18 +1,21 @@
 /*
- * Home page: the hero (Lucy beside the toggle machine, drawn), then one
- * chapter per idea, each a node on the rail: a transition's anatomy,
- * views, pieces of the output, the two builds of the compiler, and
- * install.
+ * Home page: the front page of the manual. The cover (Lucy, what it is,
+ * and a quick start beside it), the language at a glance, what the
+ * compiler writes, and the manual's contents, each a node on the rail.
  */
 
-/* Hero */
-.hero {
+/* The cover */
+.cover {
   display: grid;
   gap: var(--space-12);
   padding-top: var(--space-4);
 }
 
-.hero__title {
+.cover__words {
+  min-width: 0;
+}
+
+.cover__title {
   margin: var(--space-0);
   font-family: var(--font-lucy-display);
   font-weight: var(--font-bold);
@@ -21,20 +24,39 @@
   letter-spacing: var(--tracking-tight);
 }
 
-.hero__vampire {
-  font-size: var(--text-4xl);
+.cover__vampire {
+  font-size: var(--text-3xl);
   vertical-align: top;
   margin-inline-start: var(--space-2);
 }
 
-.hero__lede {
-  margin: var(--space-12) var(--space-0) var(--space-0);
+.cover__lede {
+  margin: var(--space-8) var(--space-0) var(--space-0);
   max-width: var(--container-2xl);
   font-size: var(--text-xl);
   line-height: var(--leading-relaxed);
 }
 
-.hero__moves {
+.cover__facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  list-style: none;
+  margin: var(--space-6) var(--space-0) var(--space-0);
+  padding: var(--space-0);
+}
+
+.cover__fact {
+  padding: var(--space-0-5) var(--space-3);
+  border: var(--border-1) solid var(--border-strong);
+  border-radius: var(--radius-full);
+  font-family: var(--font-lucy-code);
+  font-size: var(--text-xs);
+  line-height: var(--leading-normal);
+  color: var(--text-muted);
+}
+
+.cover__moves {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
@@ -43,172 +65,86 @@
   padding: var(--space-0);
 }
 
-.hero__figure {
-  margin: var(--space-0);
+/* The quick start: three steps, each numbered in a node */
+.quick {
+  display: grid;
+  gap: var(--space-6);
   min-width: 0;
-  max-width: var(--container-xl);
+  list-style: none;
+  margin: var(--space-0);
+  padding: var(--space-0);
+  counter-reset: quick;
 }
 
-.hero__caption {
-  margin: var(--space-3) var(--space-0) var(--space-4);
+.quick__step {
+  position: relative;
+  min-width: 0;
+  padding-inline-start: var(--space-10);
+  counter-increment: quick;
+}
+
+.quick__step::before {
+  content: counter(quick);
+  position: absolute;
+  left: var(--space-0);
+  top: var(--space-0);
+  display: grid;
+  place-items: center;
+  width: var(--space-7);
+  height: var(--space-7);
+  border: var(--border-1) solid var(--line);
+  border-radius: var(--radius-full);
+  font-family: var(--font-lucy-code);
+  font-size: var(--text-sm);
+  color: var(--accent-text);
+}
+
+.quick__label {
+  margin: var(--space-0) var(--space-0) var(--space-2);
   font-size: var(--text-base);
-  font-style: italic;
-  color: var(--text-muted);
-}
-
-/* sm: a little more presence for the lede */
-@media (min-width: 640px) {
-  .hero__lede {
-    font-size: var(--text-2xl);
-  }
-
-  .hero__vampire {
-    font-size: var(--text-6xl);
-  }
-}
-
-/* lg: the words and the machine side by side */
-@media (min-width: 1024px) {
-  .hero {
-    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-    gap: var(--space-16);
-    align-items: center;
-  }
-
-  .hero__figure {
-    max-width: none;
-  }
-}
-
-/*
- * The toggle machine, drawn. Its states and edges are lilac line work; the
- * current state is filled. With motion allowed, a pulse runs along each
- * toggle edge and the fill moves across, forever. Without, disabled (the
- * initial state) stays filled.
- */
-.machine {
-  display: block;
-  width: 100%;
-  height: auto;
-  overflow: visible;
-}
-
-.machine__initial,
-.machine__head {
-  fill: var(--line);
-}
-
-.machine__edge {
-  fill: none;
-  stroke: var(--line);
-  stroke-width: var(--stroke-lucy-line);
-}
-
-.machine__pulse {
-  fill: none;
-  stroke: var(--link);
-  stroke-width: var(--stroke-lucy-pulse);
-  stroke-linecap: round;
-  stroke-dasharray: var(--dash-lucy-pulse);
-  stroke-dashoffset: var(--dash-lucy-pulse-before);
-}
-
-.machine__event {
-  font-family: var(--font-lucy-code);
-  font-size: var(--text-lucy-diagram-event);
-  fill: var(--text-muted);
-  text-anchor: middle;
-}
-
-.machine__box {
-  fill: var(--surface);
-  stroke: var(--line);
-  stroke-width: var(--stroke-lucy-line);
-}
-
-.machine__box--active {
-  fill: var(--surface-active);
-  stroke: var(--surface-active);
-}
-
-.machine__name {
-  font-family: var(--font-lucy-code);
-  font-size: var(--text-lucy-diagram-state);
+  line-height: var(--leading-relaxed);
   font-weight: var(--font-semibold);
-  fill: var(--text);
-  text-anchor: middle;
 }
 
-.machine__name--active {
-  fill: var(--text-on-active);
+.quick__code {
+  margin: var(--space-0) var(--space-0) var(--space-2);
+  font-size: var(--text-sm);
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .machine__box--disabled {
-    animation: machine-box-first var(--duration-lucy-toggle) infinite;
+.quick__more {
+  margin-top: var(--space-1);
+}
+
+.quick__summary {
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+/* lg: the words and the quick start side by side */
+@media (min-width: 1024px) {
+  .cover {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--space-16);
+    align-items: start;
   }
 
-  .machine__box--enabled {
-    animation: machine-box-second var(--duration-lucy-toggle) infinite;
-  }
-
-  .machine__name--disabled {
-    animation: machine-name-first var(--duration-lucy-toggle) infinite;
-  }
-
-  .machine__name--enabled {
-    animation: machine-name-second var(--duration-lucy-toggle) infinite;
-  }
-
-  .machine__pulse--enable {
-    animation: machine-pulse-first var(--duration-lucy-toggle) var(--ease-in-out) infinite;
-  }
-
-  .machine__pulse--disable {
-    animation: machine-pulse-second var(--duration-lucy-toggle) var(--ease-in-out) infinite;
+  .cover__vampire {
+    font-size: var(--text-5xl);
   }
 }
 
-/* disabled holds the first half of the cycle, enabled the second */
-@keyframes machine-box-first {
-  0%, 47%, 100% { fill: var(--surface-active); stroke: var(--surface-active); }
-  50%, 97% { fill: var(--surface); stroke: var(--line); }
+/* Parts: one each for the language, the output and the contents */
+.part {
+  margin-top: var(--space-24);
 }
 
-@keyframes machine-box-second {
-  0%, 47%, 100% { fill: var(--surface); stroke: var(--line); }
-  50%, 97% { fill: var(--surface-active); stroke: var(--surface-active); }
+.part--last {
+  margin-bottom: var(--space-8);
 }
 
-@keyframes machine-name-first {
-  0%, 47%, 100% { fill: var(--text-on-active); }
-  50%, 97% { fill: var(--text); }
-}
-
-@keyframes machine-name-second {
-  0%, 47%, 100% { fill: var(--text); }
-  50%, 97% { fill: var(--text-on-active); }
-}
-
-/* each toggle: a pulse along the edge, just before the fill arrives */
-@keyframes machine-pulse-first {
-  0%, 38% { stroke-dashoffset: var(--dash-lucy-pulse-before); }
-  49%, 100% { stroke-dashoffset: var(--dash-lucy-pulse-after); }
-}
-
-@keyframes machine-pulse-second {
-  0%, 88% { stroke-dashoffset: var(--dash-lucy-pulse-before); }
-  99%, 100% { stroke-dashoffset: var(--dash-lucy-pulse-after); }
-}
-
-/* Chapters: one idea each, hung on the rail */
-.chapter {
-  margin-top: var(--space-20);
-  max-width: var(--container-3xl);
-}
-
-.chapter__title {
-  margin: var(--space-0) var(--space-0) var(--space-6);
+.part__title {
+  margin: var(--space-0) var(--space-0) var(--space-5);
   font-family: var(--font-lucy-display);
   font-weight: var(--font-bold);
   font-size: var(--text-4xl);
@@ -217,64 +153,22 @@
   text-wrap: balance;
 }
 
-.chapter__text {
+.part__text {
   margin: var(--space-0) var(--space-0) var(--space-5);
   max-width: var(--container-prose);
 }
 
-.chapter__pair {
-  display: grid;
-  gap: var(--space-4);
-  margin-top: var(--space-10);
-}
-
-.chapter__panel {
-  min-width: 0;
-}
-
-.chapter__label {
-  margin: var(--space-0);
-  font-family: var(--font-lucy-code);
-  font-size: var(--text-xs);
-  color: var(--text-muted);
-}
-
-.chapter__notes {
-  margin: var(--space-6) var(--space-0) var(--space-0);
-  padding-inline-start: var(--space-6);
-  max-width: var(--container-prose);
-  font-size: var(--text-base);
-}
-
-/* Text that follows a chapter's notes */
-.chapter__notes + .chapter__text {
-  margin-top: var(--space-6);
-}
-
 /* sm: titles grow */
 @media (min-width: 640px) {
-  .chapter__title {
+  .part__title {
     font-size: var(--text-5xl);
   }
 }
 
-/* md */
-@media (min-width: 768px) {
-  .chapter__title {
-    font-size: var(--text-6xl);
-  }
-}
-
-/* lg: chapters may use the width beside the rail */
+/* lg: more room between parts */
 @media (min-width: 1024px) {
-  .chapter {
+  .part {
     margin-top: var(--space-32);
-    max-width: var(--container-5xl);
-  }
-
-  .chapter__title {
-    font-size: var(--text-7xl);
-    max-width: 18ch;
   }
 }
 
@@ -342,61 +236,128 @@
   }
 }
 
-/* The fork: one set of C sources, two builds of the compiler */
-.fork {
-  margin: var(--space-8) var(--space-0);
-  font-family: var(--font-lucy-code);
-}
 
-.fork__source {
-  display: inline-block;
-  margin: var(--space-0);
-  padding: var(--space-2) var(--space-4);
-  border: var(--border-1) solid var(--line);
-  border-radius: var(--radius-lg);
-  font-size: var(--text-sm);
-}
-
-.fork__targets {
+/*
+ * The language at a glance: a card per piece of syntax, flowed into
+ * columns. The code blocks drop their "lucy" label; every card is Lucy.
+ */
+.glance {
+  columns: var(--space-80);
+  column-gap: var(--space-4);
   list-style: none;
-  margin: var(--space-0) var(--space-0) var(--space-0) var(--space-6);
+  margin: var(--space-10) var(--space-0) var(--space-0);
   padding: var(--space-0);
-  border-inline-start: var(--border-1) solid var(--line);
 }
 
-.fork__target {
-  display: grid;
-  gap: var(--space-1);
-  position: relative;
-  padding: var(--space-6) var(--space-0) var(--space-0) var(--space-12);
+.glance__card {
+  display: flow-root;
+  break-inside: avoid;
+  margin: var(--space-0) var(--space-0) var(--space-4);
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  border: var(--border-1) solid var(--border);
+  border-radius: var(--radius-xl);
 }
 
-/* each branch: a transition from the sources' line into the build */
-.fork__target::before {
-  content: '';
-  position: absolute;
-  left: var(--space-0);
-  top: calc(var(--space-6) + var(--space-3));
-  width: var(--space-10);
-  border-top: var(--border-1) solid var(--line);
-}
-
-.fork__name {
-  justify-self: start;
-  padding: var(--space-1) var(--space-3);
-  border: var(--border-1) solid var(--surface-active);
-  border-radius: var(--radius-lg);
-  background: var(--surface-active);
-  color: var(--text-on-active);
-  font-weight: var(--font-semibold);
+.glance__name {
+  font-family: var(--font-lucy-code);
   font-size: var(--text-sm);
+  font-weight: var(--font-semibold);
+  color: var(--accent-text);
+  text-decoration: none;
 }
 
-.fork__text {
-  font-family: var(--font-lucy-body);
+.glance__name::after {
+  content: ' =>';
   color: var(--text-muted);
 }
 
-.chapter--last {
-  margin-bottom: var(--space-8);
+.glance__name:hover {
+  color: var(--link);
+  text-decoration: underline;
+}
+
+.glance__code {
+  margin: var(--space-2) var(--space-0) var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  font-size: var(--text-sm);
+}
+
+.glance__code::before {
+  content: none;
+}
+
+.glance__note {
+  margin: var(--space-0);
+  font-size: var(--text-base);
+  line-height: var(--leading-snug);
+  color: var(--text-muted);
+}
+
+/* What the compiler writes: three facts, side by side from lg */
+.facts {
+  display: grid;
+  gap: var(--space-12);
+  margin-top: var(--space-8);
+}
+
+.facts__item {
+  min-width: 0;
+}
+
+.facts__title {
+  margin: var(--space-0) var(--space-0) var(--space-3);
+  font-family: var(--font-lucy-display);
+  font-weight: var(--font-bold);
+  font-size: var(--text-3xl);
+  line-height: var(--leading-tight);
+  text-wrap: balance;
+}
+
+.facts__text {
+  margin: var(--space-0) var(--space-0) var(--space-4);
+  font-size: var(--text-base);
+}
+
+.facts__label {
+  margin: var(--space-0);
+  font-family: var(--font-lucy-code);
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+.facts__code {
+  font-size: var(--text-sm);
+}
+
+.facts__builds {
+  display: grid;
+  gap: var(--space-4);
+  list-style: none;
+  margin: var(--space-0);
+  padding: var(--space-0);
+  font-size: var(--text-base);
+}
+
+.facts__build {
+  color: var(--text-muted);
+}
+
+.facts__name {
+  display: inline-block;
+  margin-inline-end: var(--space-2);
+  padding: var(--space-0-5) var(--space-3);
+  border-radius: var(--radius-lg);
+  background: var(--surface-active);
+  color: var(--text-on-active);
+  font-family: var(--font-lucy-code);
+  font-size: var(--text-sm);
+  font-weight: var(--font-semibold);
+}
+
+/* lg: the three side by side */
+@media (min-width: 1024px) {
+  .facts {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-10);
+  }
 }

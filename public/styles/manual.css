@@ -1,0 +1,399 @@
+/*
+ * The manual (Page layout): the sidebar, the page, and the page's own
+ * contents. Below lg the sidebar and the contents fold into <details> above
+ * the page; at lg the sidebar sits on the rail beside it; from xl the
+ * contents take a column of their own on the right.
+ *
+ * The rail is the sidebar's line: it drops from the header's initial dot,
+ * each page of the manual a node on it, the current one filled, and runs on
+ * down to the footer's final state.
+ */
+
+.manual {
+  margin-inline: var(--space-lucy-gutter);
+  padding-block: var(--space-6) var(--space-16);
+}
+
+.manual__side {
+  display: none;
+}
+
+.manual__page {
+  min-width: 0;
+}
+
+.manual__toc {
+  display: none;
+}
+
+/* The folds: the sidebar, then the page's contents, each behind a state */
+.manual__fold {
+  margin-bottom: var(--space-6);
+}
+
+.manual__fold--contents {
+  margin: calc(-1 * var(--space-4)) var(--space-0) var(--space-10);
+}
+
+.manual__summary {
+  display: inline-block;
+  padding: var(--space-1) var(--space-4);
+  border: var(--border-1) solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  font-family: var(--font-lucy-code);
+  font-size: var(--text-sm);
+  color: var(--accent-text);
+  cursor: pointer;
+}
+
+.manual__summary::after {
+  content: ' ▾';
+  color: var(--text-muted);
+}
+
+.manual__fold-body {
+  padding: var(--space-5) var(--space-0) var(--space-2) var(--space-5);
+}
+
+.manual__content {
+  min-width: 0;
+}
+
+.manual__toc-title {
+  margin: var(--space-0) var(--space-0) var(--space-3);
+  font-family: var(--font-lucy-code);
+  font-size: var(--text-xs);
+  letter-spacing: var(--tracking-widest);
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+/* lg: the sidebar on the rail, beside the page */
+@media (min-width: 1024px) {
+  .manual {
+    display: grid;
+    grid-template-columns: var(--space-60) minmax(0, var(--container-3xl));
+    column-gap: var(--space-12);
+    margin-inline-start: calc(var(--space-lucy-gutter) + var(--space-1));
+    padding-top: var(--space-0);
+  }
+
+  .manual__side {
+    display: block;
+    border-inline-start: var(--border-1) solid var(--border);
+  }
+
+  /* Starts half a node left of the line, so the nodes on it aren't clipped */
+  .manual__sticky {
+    position: sticky;
+    top: var(--space-0);
+    max-height: 100vh;
+    overflow-y: auto;
+    margin-inline-start: calc(-1 * var(--space-lucy-node) / 2 - var(--space-px) / 2);
+    padding: var(--space-10) var(--space-2) var(--space-10) var(--space-0);
+  }
+
+  .manual__page {
+    padding-top: var(--space-10);
+  }
+
+  .manual__fold--nav {
+    display: none;
+  }
+}
+
+/* xl: the page's contents in a column of their own */
+@media (min-width: 1280px) {
+  .manual {
+    grid-template-columns: var(--space-60) minmax(0, var(--container-3xl)) var(--space-60);
+  }
+
+  .manual__fold--contents {
+    display: none;
+  }
+
+  .manual__toc {
+    display: block;
+    position: sticky;
+    top: var(--space-0);
+    align-self: start;
+    max-height: 100vh;
+    overflow-y: auto;
+    padding: var(--space-10) var(--space-1) var(--space-8);
+  }
+}
+
+/*
+ * The sidebar: the groups of the manual, each page a node on the rail.
+ * Inside the sticky column, the rail runs through the nodes' centres; in
+ * the fold below lg, the list draws a rail of its own.
+ */
+.manual-nav {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  border-inline-start: var(--border-1) solid var(--border);
+  margin-inline-start: calc(var(--space-lucy-node) / 2);
+}
+
+.manual-nav__group {
+  margin: var(--space-0);
+}
+
+.manual-nav__label {
+  position: relative;
+  margin: var(--space-0) var(--space-0) var(--space-2);
+  padding-inline-start: var(--space-6);
+  font-family: var(--font-lucy-code);
+  font-size: var(--text-xs);
+  line-height: var(--leading-normal);
+  letter-spacing: var(--tracking-widest);
+  text-transform: uppercase;
+  color: var(--accent-text);
+}
+
+/* A short branch off the rail to the group's name */
+.manual-nav__label::before {
+  content: '';
+  position: absolute;
+  left: var(--space-0);
+  top: 50%;
+  width: var(--space-4);
+  border-top: var(--border-1) solid var(--border-strong);
+}
+
+.manual-nav__list {
+  list-style: none;
+  margin: var(--space-0);
+  padding: var(--space-0);
+}
+
+.manual-nav__item {
+  position: relative;
+  padding-inline-start: var(--space-4);
+}
+
+.manual-nav__state {
+  position: relative;
+  display: block;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-lg);
+  color: var(--text);
+  font-size: var(--text-base);
+  line-height: var(--leading-snug);
+  text-decoration: none;
+  transition: background-color var(--duration-150) var(--ease-in-out);
+}
+
+/* The node on the rail */
+.manual-nav__state::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: calc(-1 * var(--space-4) - var(--space-lucy-node) / 2 - var(--space-px) / 2);
+  width: var(--space-lucy-node);
+  height: var(--space-lucy-node);
+  margin-top: calc(var(--space-lucy-node) / -2);
+  border: var(--border-2) solid var(--border-strong);
+  border-radius: var(--radius-full);
+  background: var(--surface);
+  transition: border-color var(--duration-150) var(--ease-in-out);
+}
+
+.manual-nav__state:hover {
+  background: var(--surface-raised);
+}
+
+.manual-nav__state:hover::before {
+  border-color: var(--line);
+}
+
+.manual-nav__state--active {
+  background: var(--surface-active);
+  color: var(--text-on-active);
+  font-weight: var(--font-semibold);
+}
+
+.manual-nav__state--active:hover {
+  background: var(--surface-active);
+}
+
+.manual-nav__state--active::before {
+  border-color: var(--surface-active);
+  background: var(--surface-active);
+}
+
+/* A link into a page (or off the site) rather than a page: smaller, in mono */
+.manual-nav__state--anchor {
+  font-family: var(--font-lucy-code);
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+/* lg: in the sticky column, the list sits on the column's own line */
+@media (min-width: 1024px) {
+  .manual-nav {
+    border-inline-start: 0;
+    margin-inline-start: var(--space-0);
+  }
+
+  .manual-nav__label {
+    padding-inline-start: calc(var(--space-6) + var(--space-lucy-node) / 2);
+  }
+
+  .manual-nav__label::before {
+    left: calc(var(--space-lucy-node) / 2);
+  }
+
+  .manual-nav__item {
+    padding-inline-start: calc(var(--space-4) + var(--space-lucy-node) / 2);
+  }
+
+  .manual-nav__state::before {
+    left: calc(-1 * var(--space-4) - var(--space-lucy-node) / 2);
+  }
+}
+
+/*
+ * The transitions out of a page: back and next, each drawn as a state.
+ */
+.turn {
+  display: grid;
+  gap: var(--space-4);
+  margin-top: var(--space-16);
+  padding-top: var(--space-8);
+  border-top: var(--border-1) solid var(--border);
+}
+
+.turn__link {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-4) var(--space-5);
+  border: var(--border-1) solid var(--border-strong);
+  border-radius: var(--radius-xl);
+  color: var(--text);
+  text-decoration: none;
+  transition: border-color var(--duration-150) var(--ease-in-out), background-color var(--duration-150) var(--ease-in-out);
+}
+
+.turn__link:hover {
+  border-color: var(--surface-active);
+  background: var(--surface-raised);
+}
+
+.turn__link--next {
+  text-align: end;
+}
+
+.turn__line {
+  font-family: var(--font-lucy-code);
+  font-size: var(--text-sm);
+}
+
+.turn__event {
+  color: var(--text-muted);
+}
+
+.turn__arrow {
+  color: var(--accent-text);
+}
+
+.turn__target {
+  color: var(--link);
+}
+
+.turn__title {
+  font-family: var(--font-lucy-display);
+  font-weight: var(--font-bold);
+  font-size: var(--text-2xl);
+  line-height: var(--leading-tight);
+}
+
+/* sm: back on the left, next on the right */
+@media (min-width: 640px) {
+  .turn {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .turn__link--next {
+    grid-column: 2;
+  }
+}
+
+/*
+ * The page's contents, drawn as a statechart of sections: it starts at an initial dot, and each section
+ * is a state with a transition coming into it from the one above.
+ * Subsections are a nested machine inside their section's state.
+ */
+.statechart {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  list-style: none;
+  margin: var(--space-0);
+  padding: var(--space-0);
+}
+
+.statechart::before {
+  content: '';
+  width: var(--space-2);
+  height: var(--space-2);
+  margin-inline-start: calc(var(--space-4) - var(--space-1) + var(--space-px));
+  margin-bottom: calc(-1 * var(--space-3));
+  border-radius: var(--radius-full);
+  background: var(--line);
+}
+
+.statechart__state {
+  position: relative;
+  padding: var(--space-1-5) var(--space-3);
+  border: var(--border-1) solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.statechart__state::before {
+  content: '';
+  position: absolute;
+  left: var(--space-4);
+  bottom: 100%;
+  height: calc(var(--space-3) + var(--space-px));
+  border-inline-start: var(--border-1) solid var(--line);
+}
+
+.statechart__name {
+  display: block;
+  font-weight: var(--font-semibold);
+  font-size: var(--text-base);
+  line-height: var(--leading-snug);
+  color: var(--text);
+  text-decoration: none;
+}
+
+.statechart__name:hover {
+  color: var(--link);
+}
+
+.statechart__nested {
+  list-style: none;
+  margin: var(--space-1-5) var(--space-0) var(--space-0);
+  padding: var(--space-1) var(--space-0) var(--space-0);
+  border-top: var(--border-1) dashed var(--border-strong);
+}
+
+.statechart__child {
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
+}
+
+.statechart__link {
+  display: block;
+  padding-block: var(--space-0-5);
+  color: var(--text-muted);
+  text-decoration: none;
+}
+
+.statechart__link:hover {
+  color: var(--link);
+}

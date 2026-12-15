@@ -27,6 +27,7 @@
   --space-4: 1rem;
   --space-5: 1.25rem;
   --space-6: 1.5rem;
+  --space-7: 1.75rem;
   --space-8: 2rem;
   --space-10: 2.5rem;
   --space-12: 3rem;
@@ -34,7 +35,9 @@
   --space-20: 5rem;
   --space-24: 6rem;
   --space-32: 8rem;
+  --space-60: 15rem;
   --space-64: 16rem;
+  --space-80: 20rem;
 
   --text-xs: 0.75rem;
   --text-sm: 0.875rem;
@@ -89,8 +92,8 @@
   --font-lucy-body: 'Spectral', 'Iowan Old Style', Georgia, serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji';
   --font-lucy-code: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
-  --text-lucy-wordmark: clamp(5.5rem, 26vw, 12rem); /* "Lucy" on the home page */
-  --text-lucy-title: clamp(3rem, 11vw, 5.5rem);     /* page titles */
+  --text-lucy-wordmark: clamp(4.5rem, 20vw, 8rem);  /* "Lucy" on the home page */
+  --text-lucy-title: clamp(2.75rem, 8vw, 4rem);     /* page titles */
   --text-lucy-code-block: 0.875em;                  /* code blocks, relative to the text around them */
   --text-lucy-code-inline: 0.85em;                  /* inline code, relative to the text around it */
 
@@ -101,19 +104,11 @@
   --leading-lucy-wordmark: 0.82;                    /* "Lucy": the descender of y may hang into the lede's space */
 
   --space-lucy-underline: 0.2em;                    /* link underline offset */
-  --space-lucy-heading-node: 0.3em;                 /* a heading's rail node, down from the heading's top */
+  --space-lucy-heading-node: 0.45em;                /* a heading's node, down from the heading's top */
 
-  /* The diagrams are SVG: these are in its user units, which scale with the drawing. */
+  /* The header's and footer's symbols are SVG: these are in its user units. */
   --stroke-lucy-fine: 1.25;                         /* the header's initial dot and arrow */
-  --stroke-lucy-line: 1.5;                          /* states and transitions */
-  --stroke-lucy-pulse: 3;                           /* the pulse that runs along a transition */
-  --dash-lucy-pulse: 14 200;                        /* pulse length, then a gap longer than the path (pathLength 100) */
-  --dash-lucy-pulse-before: 14;                     /* offset: the pulse waits before the path's start */
-  --dash-lucy-pulse-after: -100;                    /* offset: the pulse has run past the path's end */
-  --text-lucy-diagram-event: 15px;                  /* event labels on the diagram */
-  --text-lucy-diagram-state: 19px;                  /* state names on the diagram */
-
-  --duration-lucy-toggle: 6s;                       /* one full toggle cycle of the home diagram */
+  --stroke-lucy-line: 1.5;                          /* the footer's bullseye */
 
   --color-lucy-ink: #181a22;
   --color-lucy-night: #282a36;
