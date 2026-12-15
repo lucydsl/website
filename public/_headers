@@ -1,0 +1,4 @@
+# The workbench shows a machine's view in a sandboxed iframe, which has an
+# origin of its own; fonts from another origin need CORS to load there.
+/fonts/*
+  Access-Control-Allow-Origin: *

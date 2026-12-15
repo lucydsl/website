@@ -89,7 +89,7 @@
   --font-lucy-body: 'Spectral', 'Iowan Old Style', Georgia, serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji';
   --font-lucy-code: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
-  --text-lucy-wordmark: clamp(5.5rem, 26vw, 12rem); /* "Lucy" on the home page */
+  --text-lucy-wordmark: clamp(5rem, 22vw, 9rem);    /* "Lucy" on the home page, short enough to leave the workbench in view */
   --text-lucy-title: clamp(3rem, 11vw, 5.5rem);     /* page titles */
   --text-lucy-code-block: 0.875em;                  /* code blocks, relative to the text around them */
   --text-lucy-code-inline: 0.85em;                  /* inline code, relative to the text around it */
@@ -114,6 +114,12 @@
   --text-lucy-diagram-state: 19px;                  /* state names on the diagram */
 
   --duration-lucy-toggle: 6s;                       /* one full toggle cycle of the home diagram */
+
+  --size-lucy-bench: 40rem;                         /* the home page's workbench, from lg up */
+  --size-lucy-editor: 22rem;                        /* the editor when the workbench is stacked (phones) */
+  --size-lucy-output: 26rem;                        /* the output when the workbench is stacked */
+  --size-lucy-log: 12rem;                           /* the run pane's log */
+  --size-lucy-head: 4.5rem;                         /* the site header, which the full workbench fits under */
 
   --color-lucy-ink: #181a22;
   --color-lucy-night: #282a36;
@@ -156,6 +162,11 @@
   --link: var(--color-lucy-cyan);
   --focus: var(--color-lucy-cyan);
   --selection: var(--color-dracula-selection);
+  --error: var(--color-dracula-red);                /* the compiler's errors, in the workbench */
+  --warning: var(--color-dracula-orange);           /* and its warnings */
+  --ok: var(--color-dracula-green);                 /* a clean compile */
+  --error-band: color-mix(in srgb, var(--color-dracula-red) 18%, transparent);
+  --warning-band: color-mix(in srgb, var(--color-dracula-orange) 16%, transparent);
 
   /* 4. Syntax roles (Prism, Dracula) */
   --code-surface: var(--color-lucy-night);

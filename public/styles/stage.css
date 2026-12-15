@@ -1,0 +1,53 @@
+/*
+ * The stage: the page inside the workbench's run pane, where a machine's
+ * view is shown (src/workbench/runner.js).
+ *
+ * Allowed exception to flat BEM, as prose.css is: a view is markup that
+ * whoever writes the machine writes, so nothing in it carries the site's
+ * classes. The `stage` block styles plain elements from its own root, each
+ * selector `.stage` and a :where(), so specificity stays at one class.
+ */
+
+.stage-page {
+  padding: var(--space-3) var(--space-4);
+  background: var(--surface);
+  font-size: var(--text-base);
+}
+
+.stage {
+  display: flow-root;
+}
+
+.stage :where(button) {
+  margin: var(--space-1) var(--space-1) var(--space-1) var(--space-0);
+  padding: var(--space-1) var(--space-3);
+  border: var(--border-1) solid var(--surface-active);
+  border-radius: var(--radius-md);
+  background: var(--surface-active);
+  color: var(--text-on-active);
+  font-family: var(--font-lucy-code);
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.stage :where(input[type="text"], textarea) {
+  margin: var(--space-1) var(--space-2) var(--space-1) var(--space-0);
+  padding: var(--space-1) var(--space-2);
+  border: var(--border-1) solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  color: var(--text);
+  font: inherit;
+}
+
+.stage :where(p, ul, ol) {
+  margin-block: var(--space-2);
+}
+
+.stage :where(ul, ol) {
+  padding-inline-start: var(--space-6);
+}
+
+.stage :where(li) {
+  margin-block: var(--space-1);
+}
