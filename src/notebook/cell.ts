@@ -99,14 +99,15 @@ class Cell extends HTMLElement {
     this.edited();
     this.status.textContent = 'not run yet';
 
-    // Run once the cell is near the screen; a page of cells doesn't start
-    // them all at once.
+    // Run once the cell is near the screen (a screen or so away, so its
+    // output is there before you scroll to it); a page of cells doesn't
+    // start them all at once.
     const seen = new IntersectionObserver((entries) => {
       if (entries.some((entry) => entry.isIntersecting)) {
         seen.disconnect();
         this.compile();
       }
-    }, { rootMargin: '200px' });
+    }, { rootMargin: '1200px 0px' });
     seen.observe(this);
     addEventListener('message', (event) => this.receive(event));
   }
@@ -132,7 +133,7 @@ class Cell extends HTMLElement {
     input.spellcheck = false;
     input.setAttribute('autocomplete', 'off');
     input.setAttribute('autocapitalize', 'off');
-    input.setAttribute('aria-label', 'Lucy source, editable. Shift+Enter runs it; Escape, then Tab, leaves it.');
+    input.setAttribute('aria-label', 'Lucy source, editable. Shift+Enter runs it. Once you type, Tab indents; Escape, then Tab, moves on.');
     layers.append(input);
     code.append(layers);
     this.code = pre.querySelector('code') ?? pre;
@@ -227,14 +228,25 @@ class Cell extends HTMLElement {
       clearTimeout(this.timer);
       this.timer = window.setTimeout(() => this.compile(), 300);
     });
+    // Tab indents only once you're writing in the cell (you've typed or
+    // clicked in it), and not after Escape: tabbing through the page
+    // passes over cells without changing them.
+    let writing = false;
     input.addEventListener('focus', () => this.classList.add('cell--focused'));
-    input.addEventListener('blur', () => this.classList.remove('cell--focused'));
+    input.addEventListener('blur', () => {
+      writing = false;
+      this.classList.remove('cell--focused');
+    });
+    input.addEventListener('pointerdown', () => {
+      writing = true;
+    });
     input.addEventListener('keydown', (event) => {
+      if (event.key.length === 1 || event.key === 'Backspace' || event.key === 'Delete') writing = true;
       if (event.key === 'Enter' && event.shiftKey) {
         // Shift+Enter runs the cell, as in a notebook.
         event.preventDefault();
         this.runNow();
-      } else if (event.key === 'Tab' && !event.shiftKey && !input.dataset.escaped) {
+      } else if (event.key === 'Tab' && !event.shiftKey && writing) {
         event.preventDefault();
         input.setRangeText('  ', input.selectionStart, input.selectionEnd, 'end');
         input.dispatchEvent(new Event('input'));
@@ -246,7 +258,7 @@ class Cell extends HTMLElement {
         input.setRangeText('\n' + indent + opens, input.selectionStart, input.selectionEnd, 'end');
         input.dispatchEvent(new Event('input'));
       }
-      input.dataset.escaped = event.key === 'Escape' ? 'yes' : '';
+      if (event.key === 'Escape') writing = false;
     });
   }
 

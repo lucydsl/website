@@ -8,6 +8,7 @@ import runnerSource from './runner.js?raw';
 import { examples, exampleById, type Example } from './examples.ts';
 import { decodeHash, encodeSource, type Source } from './codec.ts';
 import { machineEvents } from './events.ts';
+import { Diagram, type Graph } from '../notebook/graph.ts';
 
 type Liblucy = typeof import('@lucy/liblucy');
 interface Diagnostic {
@@ -57,6 +58,7 @@ class Workbench extends HTMLElement {
   private factories: string[] = [];
   private timer = 0;
   private frame?: HTMLIFrameElement;
+  private diagram?: Diagram;
   private options = { target: 'dom', hydrate: false };
 
   private $<T extends Element = HTMLElement>(selector: string): T {
@@ -320,6 +322,8 @@ class Workbench extends HTMLElement {
     this.$('.run__context').textContent = '{}';
     this.$('.run__value').textContent = '–';
     this.$('.run__stage').hidden = true;
+    this.$('.run__graph').hidden = true;
+    this.diagram = undefined;
     this.buttons(machineEvents(this.source.lucy, machineName(this.factory)));
     if (!this.factory) return;
 
@@ -370,6 +374,9 @@ class Workbench extends HTMLElement {
       case 'ready':
         this.frame.contentWindow!.postMessage({ type: 'run', js: this.js, host: this.source.host, factory: this.factory }, '*');
         break;
+      case 'graph':
+        this.drawGraph(message.graph);
+        break;
       case 'started':
         this.$('.run__stage').hidden = !message.hasView;
         this.show(message);
@@ -401,7 +408,18 @@ class Workbench extends HTMLElement {
     }
   }
 
+  // The machine's state diagram, lit at its state (src/notebook/graph.ts).
+  private drawGraph(graph: Graph) {
+    const holder = this.$('.run__graph');
+    holder.hidden = graph.states.length < 2 || !graph.edges.some((edge) => edge.from !== edge.to);
+    if (holder.hidden) return;
+    this.diagram = new Diagram(graph);
+    this.diagram.current(this.$('.run__value').textContent?.replace(/^'|'$/g, ''));
+    this.$('.run__diagram').replaceChildren(this.diagram.element);
+  }
+
   private show({ state, done, context }: { state: string; done: boolean; context: string }) {
+    this.diagram?.current(state);
     this.$('.run__value').textContent = `'${state}'`;
     this.$('.run__done').hidden = !done;
     this.$('.run__context').textContent = context;

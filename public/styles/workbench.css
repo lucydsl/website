@@ -436,12 +436,26 @@
 .run__input {
   width: var(--space-48);
   padding: var(--space-1) var(--space-2);
-  border: var(--border-1) solid var(--border);
+  border: var(--border-1) solid var(--border-control);
   border-radius: var(--radius-md);
   background: var(--surface-raised);
   color: var(--text);
   font-family: var(--font-lucy-code);
   font-size: var(--text-sm);
+}
+
+.run__graph {
+  margin-top: var(--space-4);
+}
+
+.run__diagram {
+  width: fit-content;
+  max-width: 100%;
+  padding: var(--space-1) var(--space-2);
+  border: var(--border-1) solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  overflow-x: auto;
 }
 
 .run__stage {

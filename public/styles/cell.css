@@ -239,7 +239,7 @@
 .cell__select,
 .cell__data {
   padding: var(--space-0-5) var(--space-2);
-  border: var(--border-1) solid var(--border);
+  border: var(--border-1) solid var(--border-control);
   border-radius: var(--radius-md);
   background: var(--surface-raised);
   color: var(--text);

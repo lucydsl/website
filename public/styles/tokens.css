@@ -126,6 +126,7 @@
   --color-lucy-cloud: #eef0f4;
   --color-lucy-haze: #e1e4ea;
   --color-lucy-steel: #c4c9d3;
+  --color-lucy-ash: #7d8596;
   --color-lucy-slate: #5b6372;
   --color-lucy-graphite: #1b1f27;
   --color-lucy-night: #0e1116;
@@ -133,6 +134,7 @@
   --color-lucy-soot: #1d222b;
   --color-lucy-iron: #2a313c;
   --color-lucy-pewter: #434c5b;
+  --color-lucy-dusk: #6b7486;
   --color-lucy-silver: #9aa3b4;
   --color-lucy-frost: #e7eaf0;
   --color-lucy-indigo: #3f51d4;
@@ -159,6 +161,7 @@
   --surface-accent-soft: light-dark(color-mix(in srgb, var(--color-lucy-indigo) 9%, var(--color-lucy-snow)), color-mix(in srgb, var(--color-lucy-periwinkle) 14%, var(--color-lucy-coal)));
   --border: light-dark(var(--color-lucy-haze), var(--color-lucy-iron));
   --border-strong: light-dark(var(--color-lucy-steel), var(--color-lucy-pewter));
+  --border-control: light-dark(var(--color-lucy-ash), var(--color-lucy-dusk)); /* a field's edge: 3:1 against the page */
   --line: var(--surface-active);
   --text: light-dark(var(--color-lucy-graphite), var(--color-lucy-frost));
   --text-muted: light-dark(var(--color-lucy-slate), var(--color-lucy-silver));

@@ -158,14 +158,14 @@ class Console extends HTMLElement {
     const value = this.input.value;
     const words = value.split(/\s+/);
     const last = words.at(-1) ?? '';
-    const pool = this.running
-      ? [...this.running.events, 'state', 'context', 'exit']
+    const pool = this.running && words.length <= 1
+      ? [...this.running.events, 'state', 'context', 'exit', ...shellCommands]
       : words.length <= 1
         ? [...commands.map(([usage]) => usage.split(' ')[0]), 'help']
         : words[0] === 'docs' || words[0] === 'man'
           ? Object.keys(manual)
           : [...examples.map((example) => example.id), 'scratch'];
-    const matches = pool.filter((word) => word.startsWith(last));
+    const matches = [...new Set(pool.filter((word) => word.startsWith(last)))];
     if (matches.length === 1) {
       words[words.length - 1] = matches[0];
       this.input.value = words.join(' ') + ' ';
