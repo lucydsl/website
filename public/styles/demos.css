@@ -26,12 +26,13 @@
 
 .clock line {
   stroke: currentColor;
-  stroke-linecap: round;
+  stroke-linecap: butt;
 }
 
 .clock__face {
   fill: var(--surface-raised);
-  stroke: var(--border);
+  stroke: var(--border-strong);
+  stroke-width: var(--border-2);
 }
 
 .clock__ticks {
@@ -40,7 +41,7 @@
 }
 
 .clock .subsecond {
-  color: var(--color-lucy-dusk);
+  color: var(--border);
 }
 
 .clock .clock__ticks.subsecond {
@@ -49,43 +50,44 @@
 
 .clock .hour,
 .clock .minute {
-  color: var(--color-lucy-fog);
+  color: var(--text);
 }
 
 .clock .second {
-  color: var(--color-dracula-pink);
+  color: var(--signal);
 }
 
 /* The index: one entry per demo */
 .demo-list {
-  display: grid;
-  gap: var(--space-4);
   list-style: none;
   margin: var(--space-0);
   padding: var(--space-0);
+  border-bottom: var(--border-2) solid var(--border-strong);
+}
+
+.demo-list__item {
+  border-top: var(--border-1) solid var(--border-strong);
 }
 
 .demo-list__link {
   display: grid;
   gap: var(--space-2);
-  padding: var(--space-5) var(--space-6);
-  border: var(--border-1) solid var(--border);
-  border-radius: var(--radius-lg);
-  background: var(--surface-raised);
+  padding: var(--space-4) var(--space-0) var(--space-5);
   color: var(--text);
   text-decoration: none;
 }
 
 .demo-list__link:hover,
 .demo-list__link:focus-visible {
-  border-color: var(--surface-active);
+  background: var(--surface-sunken);
+  color: var(--text);
 }
 
 .demo-list__title {
-  font-family: var(--font-lucy-display);
-  font-weight: var(--font-bold);
-  font-size: var(--text-3xl);
-  line-height: var(--leading-tight);
+  font-weight: var(--font-extrabold);
+  font-stretch: var(--stretch-lucy-condensed);
+  font-size: var(--text-4xl);
+  line-height: var(--leading-none);
 }
 
 .demo-list__description {
@@ -140,23 +142,23 @@
   display: inline-block;
   min-width: 2.5em;
   padding: 0 var(--space-1);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-none);
   text-align: center;
-  color: var(--color-lucy-ink);
+  color: var(--text-inverse);
 }
 
-.dbmon .count--ok { background: var(--color-dracula-green); }
-.dbmon .count--warn { background: var(--color-dracula-orange); }
-.dbmon .count--high { background: var(--color-dracula-red); }
+.dbmon .count--ok { background: var(--ok); }
+.dbmon .count--warn { background: var(--warning); }
+.dbmon .count--high { background: var(--error); }
 
 .dbmon .query {
   position: relative;
   text-align: end;
 }
 
-.dbmon .query--short { color: var(--color-dracula-green); }
-.dbmon .query--warn { color: var(--color-dracula-orange); }
-.dbmon .query--long { color: var(--color-dracula-red); }
+.dbmon .query--short { color: var(--ok); }
+.dbmon .query--warn { color: var(--warning); }
+.dbmon .query--long { color: var(--error); }
 
 .dbmon .popover {
   display: none;
@@ -168,7 +170,7 @@
   max-width: 20rem;
   padding: var(--space-1) var(--space-2);
   border: var(--border-1) solid var(--border-strong);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-none);
   background: var(--surface);
   color: var(--text);
   text-align: start;
@@ -192,7 +194,7 @@
 .circles__controls button {
   padding: var(--space-1) var(--space-4);
   border: var(--border-1) solid var(--surface-active);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-none);
   background: var(--surface-active);
   color: var(--text-on-active);
   font: inherit;

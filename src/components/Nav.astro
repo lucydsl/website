@@ -1,36 +1,32 @@
 ---
 import { isDocs } from '../site.ts';
 
-// The site's header: the initial pseudostate (a dot and an arrow) leading
-// into "Lucy", and the other pages drawn as states, the current one filled.
+// The masthead: a heavy rule, "Lucy" and what it is, and the sections of
+// the site, numbered across the top like a newspaper's. The current one is
+// marked in red.
 const { pathname } = Astro.url;
-const states = [
-  { name: 'playground', href: 'playground/', active: pathname.startsWith('/playground/') },
-  { name: 'install', href: 'install/', active: pathname === '/install/' },
-  { name: 'docs', href: 'docs/', active: isDocs(pathname) },
-  { name: 'demos', href: 'demos/', active: pathname.startsWith('/demos/') },
-  { name: 'github', href: 'https://github.com/lucydsl/liblucy', active: false },
+const sections = [
+  { number: '1', name: 'Playground', href: 'playground/', active: pathname.startsWith('/playground/') },
+  { number: '2', name: 'Docs', href: 'docs/', active: isDocs(pathname) && pathname !== '/install/' },
+  { number: '3', name: 'Install', href: 'install/', active: pathname === '/install/' },
+  { number: '4', name: 'Demos', href: 'demos/', active: pathname.startsWith('/demos/') },
+  { number: '5', name: 'GitHub', href: 'https://github.com/lucydsl/liblucy', active: false },
 ];
 ---
-<header class="site-head">
-  <a href="./" class="site-head__brand" aria-current={pathname === '/' ? 'page' : undefined}>
-    <svg class="site-head__initial" viewBox="0 0 34 12" width="34" height="12" aria-hidden="true">
-      <circle cx="5" cy="6" r="5" />
-      <path d="M10 6h20M25 1.5 30.5 6 25 10.5" />
-    </svg>
-    <span class="site-head__name">Lucy</span>
-  </a>
-  <nav class="site-nav" aria-label="Main">
-    <ul class="site-nav__list">
-      {states.map((state) => (
-        <li class="site-nav__item">
+<header class="masthead">
+  <a href="./" class="masthead__brand" aria-current={pathname === '/' ? 'page' : undefined}>Lucy</a>
+  <p class="masthead__tagline">A language for finite state machines, compiled to plain&nbsp;JavaScript.</p>
+  <nav class="masthead__nav" aria-label="Main">
+    <ol class="masthead__list">
+      {sections.map((section) => (
+        <li class="masthead__item">
           <a
-            href={state.href}
-            class:list={['site-nav__state', { 'site-nav__state--active': state.active }]}
-            aria-current={state.active ? 'page' : undefined}
-          >{state.name}</a>
+            href={section.href}
+            class:list={['masthead__link', { 'masthead__link--active': section.active }]}
+            aria-current={section.active ? 'page' : undefined}
+          ><span class="masthead__number" aria-hidden="true">{section.number}</span>{section.name}</a>
         </li>
       ))}
-    </ul>
+    </ol>
   </nav>
 </header>

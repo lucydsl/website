@@ -1,0 +1,23 @@
+---
+// A numbered table of contents: each section with its number hanging in
+// the left, and its subsections indented under it.
+interface Props {
+  sections: { number: string; title: string; href: string; items: { title: string; href: string }[] }[];
+}
+
+const { sections } = Astro.props;
+---
+<ol class="contents">
+  {sections.map((section) => (
+    <li class="contents__section">
+      <a href={section.href} class="contents__link"><span class="contents__number">{section.number}</span>{section.title}</a>
+      {section.items.length > 0 && (
+        <ol class="contents__nested">
+          {section.items.map((item) => (
+            <li class="contents__item"><a href={item.href} class="contents__sublink">{item.title}</a></li>
+          ))}
+        </ol>
+      )}
+    </li>
+  ))}
+</ol>

@@ -1,147 +1,91 @@
 /*
- * The language guide (Language layout): the guide on the rail, and its
- * contents drawn as a statechart: beside the guide from lg up, folded into
- * a <details> above it below lg.
+ * The language guide's contents: numbered as its sections are, in the
+ * margin column from md up (staying in view, scrolling on its own if it's
+ * taller than the window), folded above the text below md.
  */
 
-.guide__fold {
-  margin-bottom: var(--space-12);
+/* Below md: a fold above the text */
+.guide-contents {
+  border-block: var(--border-2) solid var(--border-strong);
 }
 
-.guide__summary {
-  display: inline-block;
-  padding: var(--space-1) var(--space-4);
-  border: var(--border-1) solid var(--border-strong);
-  border-radius: var(--radius-lg);
-  font-family: var(--font-lucy-code);
+.guide-contents__summary {
+  padding: var(--space-3) var(--space-0);
   font-size: var(--text-sm);
+  font-weight: var(--font-bold);
+  letter-spacing: var(--tracking-widest);
+  text-transform: uppercase;
   cursor: pointer;
-  margin-bottom: var(--space-4);
 }
 
-.guide__aside {
+.guide-aside {
   display: none;
 }
 
-.guide__aside-title {
-  margin: var(--space-0) var(--space-0) var(--space-3);
-  font-family: var(--font-lucy-code);
-  font-size: var(--text-xs);
-  letter-spacing: var(--tracking-widest);
-  text-transform: uppercase;
-  color: var(--text-muted);
-}
-
-/* lg: the contents beside the guide, following you down the page */
-@media (min-width: 1024px) {
-  .guide {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) var(--space-64);
-    column-gap: var(--space-8);
-    margin-inline-end: var(--space-lucy-gutter);
-  }
-
-  .guide__body {
-    max-width: none;
-    margin-inline-end: var(--space-0);
-  }
-
-  .guide__fold {
+@media (min-width: 768px) {
+  .guide-contents {
     display: none;
   }
 
-  .guide__aside {
+  .guide-aside {
     display: block;
-    position: sticky;
-    top: var(--space-0);
-    align-self: start;
-    max-height: 100vh;
+    max-height: calc(100dvh - var(--space-12));
     overflow-y: auto;
-    padding: var(--space-12) var(--space-1) var(--space-8);
+    padding-top: var(--space-2);
+    border-top: var(--border-1) solid var(--border-strong);
   }
 }
 
-/* xl: the guide keeps to its measure, and the contents sit close to it */
-@media (min-width: 1280px) {
-  .guide {
-    grid-template-columns: minmax(0, var(--container-3xl)) var(--space-64);
-    column-gap: var(--space-16);
-  }
+.guide-aside__title {
+  margin: var(--space-0) var(--space-0) var(--space-3);
+  font-size: var(--text-xs);
+  font-weight: var(--font-bold);
+  letter-spacing: var(--tracking-widest);
+  text-transform: uppercase;
 }
 
-/*
- * A statechart of sections: it starts at an initial dot, and each section
- * is a state with a transition coming into it from the one above.
- * Subsections are a nested machine inside their section's state.
- */
-.statechart {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
+/* The contents: each section's number hanging, subsections under it */
+.contents {
   list-style: none;
   margin: var(--space-0);
-  padding: var(--space-0);
-}
-
-.statechart::before {
-  content: '';
-  width: var(--space-2);
-  height: var(--space-2);
-  margin-inline-start: calc(var(--space-4) - var(--space-1) + var(--space-px));
-  margin-bottom: calc(-1 * var(--space-3));
-  border-radius: var(--radius-full);
-  background: var(--line);
-}
-
-.statechart__state {
-  position: relative;
-  padding: var(--space-1-5) var(--space-3);
-  border: var(--border-1) solid var(--border-strong);
-  border-radius: var(--radius-lg);
-  background: var(--surface);
-}
-
-.statechart__state::before {
-  content: '';
-  position: absolute;
-  left: var(--space-4);
-  bottom: 100%;
-  height: calc(var(--space-3) + var(--space-px));
-  border-inline-start: var(--border-1) solid var(--line);
-}
-
-.statechart__name {
-  display: block;
-  font-weight: var(--font-semibold);
-  font-size: var(--text-base);
+  padding: var(--space-0) var(--space-0) var(--space-4);
+  font-size: var(--text-sm);
   line-height: var(--leading-snug);
+}
+
+.contents__section {
+  margin-block: var(--space-0) var(--space-2);
+}
+
+.contents__link {
+  display: grid;
+  grid-template-columns: var(--space-8) minmax(0, 1fr);
+  font-weight: var(--font-bold);
   color: var(--text);
   text-decoration: none;
 }
 
-.statechart__name:hover {
-  color: var(--link);
+.contents__number {
+  color: var(--signal);
 }
 
-.statechart__nested {
+.contents__nested {
   list-style: none;
-  margin: var(--space-1-5) var(--space-0) var(--space-0);
-  padding: var(--space-1) var(--space-0) var(--space-0);
-  border-top: var(--border-1) dashed var(--border-strong);
+  margin: var(--space-1) var(--space-0) var(--space-0);
+  padding-inline-start: var(--space-8);
 }
 
-.statechart__child {
-  font-size: var(--text-sm);
-  line-height: var(--leading-normal);
+.contents__item {
+  margin-block: var(--space-0-5);
 }
 
-.statechart__link {
-  display: block;
-  padding-block: var(--space-0-5);
+.contents__sublink {
   color: var(--text-muted);
   text-decoration: none;
 }
 
-.statechart__link:hover {
-  color: var(--link);
+.contents__link:hover,
+.contents__sublink:hover {
+  color: var(--link-hover);
+  text-decoration: underline;
 }

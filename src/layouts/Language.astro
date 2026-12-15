@@ -1,10 +1,11 @@
 ---
-// The language guide: the rail and the guide, with its contents beside it
-// (from lg up) or folded above it (below lg). The contents are drawn as a
-// statechart: each section a state, with its subsections nested inside.
+// The language guide: the chapter opening, then its contents in the margin
+// column (from lg up, staying in view as you read; folded above the text
+// below lg), numbered as the sections are: the prose numbers its own h2s
+// with a CSS counter, in the same order as `sections`.
 import Site from './Site.astro';
-import Statechart from '../components/Statechart.astro';
 import PageHead from '../components/PageHead.astro';
+import Contents from '../components/Contents.astro';
 import { fromBase } from '../site.ts';
 
 // `sections` in the frontmatter lists the contents: a string is a link to a
@@ -19,30 +20,28 @@ const sections = (frontmatter.sections as Section[]).map((section) => {
 });
 const page = fromBase(Astro.url.pathname);
 const hashLink = (title: string) => page + '#' + title.toLowerCase().replace(/ /g, '-');
-const contents = sections.map(({ title, items }) => ({
+const contents = sections.map(({ title, items }, i) => ({
+  number: String(i + 1),
   title,
   href: hashLink(title),
   items: items.map((item) => ({ title: item, href: hashLink(item) })),
 }));
 ---
 <Site title={frontmatter.title + ' | Lucy'} description={frontmatter.lede} styles={['language']}>
-  <div class="guide">
-    <div class="guide__body rail">
-      <PageHead title={frontmatter.title} lede={frontmatter.lede} />
-
-      <details class="guide__fold">
-        <summary class="guide__summary">Contents</summary>
-        <Statechart sections={contents} />
+  <PageHead title={frontmatter.title} lede={frontmatter.lede} />
+  <div class="sheet">
+    <nav class="sheet__margin" aria-label="Guide contents">
+      <details class="guide-contents">
+        <summary class="guide-contents__summary">Contents</summary>
+        <Contents sections={contents} />
       </details>
-
-      <div class="rail__content prose">
-        <slot />
+      <div class="guide-aside">
+        <p class="guide-aside__title">Contents</p>
+        <Contents sections={contents} />
       </div>
-    </div>
-
-    <nav class="guide__aside" aria-label="Guide contents">
-      <p class="guide__aside-title">Contents</p>
-      <Statechart sections={contents} />
     </nav>
+    <div class="sheet__text prose">
+      <slot />
+    </div>
   </div>
 </Site>

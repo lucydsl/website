@@ -1,53 +1,32 @@
 /*
  * Self-hosted web fonts, latin subsets only, from Fontsource (SIL OFL 1.1;
- * the licences are in /fonts/). Seven files, about 145 KB in all, and each
- * page loads only the ones it uses.
+ * the licences are in /fonts/). Four files, and each page loads only the
+ * ones it uses.
  *
- *   Cormorant Garamond: display (700, and 600 italic for flourishes)
- *   Spectral: reading text (400, 400 italic, 600)
- *   IBM Plex Mono: code, labels and state paths (400, 600)
+ *   Archivo: everything set in words, one variable file with weight
+ *     (100-900) and width (62-125%) axes, plus its italic
+ *   IBM Plex Mono: code (400, 600)
  *
- * font-weight here is an @font-face descriptor, which can't read var().
+ * font-weight and font-stretch here are @font-face descriptors, which
+ * can't read var().
  */
 
 @font-face {
-  font-family: 'Cormorant Garamond';
+  font-family: 'Archivo';
   font-style: normal;
-  font-weight: 700;
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
   font-display: swap;
-  src: url('../fonts/cormorant-garamond-latin-700-normal.woff2') format('woff2');
+  src: url('../fonts/archivo-latin-variable-normal.woff2') format('woff2-variations');
 }
 
 @font-face {
-  font-family: 'Cormorant Garamond';
+  font-family: 'Archivo';
   font-style: italic;
-  font-weight: 600;
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
   font-display: swap;
-  src: url('../fonts/cormorant-garamond-latin-600-italic.woff2') format('woff2');
-}
-
-@font-face {
-  font-family: 'Spectral';
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-  src: url('../fonts/spectral-latin-400-normal.woff2') format('woff2');
-}
-
-@font-face {
-  font-family: 'Spectral';
-  font-style: italic;
-  font-weight: 400;
-  font-display: swap;
-  src: url('../fonts/spectral-latin-400-italic.woff2') format('woff2');
-}
-
-@font-face {
-  font-family: 'Spectral';
-  font-style: normal;
-  font-weight: 600;
-  font-display: swap;
-  src: url('../fonts/spectral-latin-600-normal.woff2') format('woff2');
+  src: url('../fonts/archivo-latin-variable-italic.woff2') format('woff2-variations');
 }
 
 @font-face {

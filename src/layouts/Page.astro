@@ -1,16 +1,33 @@
 ---
-// Content pages: the page header, then the content running down the rail.
-// Markdown pages get the prose styles; pass prose={false} for hand-written
-// markup with its own classes, and list its stylesheets in `styles`.
+// Content pages, set as a manual's page: the chapter opening, then a
+// narrow margin column (a running head that stays in view) beside the
+// text column. Markdown pages get the prose styles; pass prose={false} for
+// hand-written markup with its own classes, and list its stylesheets in
+// `styles`.
 import Site from './Site.astro';
 import PageHead from '../components/PageHead.astro';
+import { chapterOf } from '../site.ts';
 
 const { frontmatter, base, prose = true, styles } = Astro.props;
+const { pathname } = Astro.url;
+const chapter = chapterOf(pathname);
+// Where the running head leads back to, and the kicker for pages that
+// aren't chapters.
+const demo = pathname.startsWith('/demos/') && pathname !== '/demos/';
+const back = demo ? { label: 'All demos', href: 'demos/' } : { label: 'All documentation', href: 'docs/' };
+const kicker = frontmatter.kicker ?? (demo ? 'Demo' : pathname === '/demos/' ? 'Demos' : undefined);
 ---
 <Site title={frontmatter.title + ' | Lucy'} description={frontmatter.lede} base={base} styles={styles}>
-  <div class="rail">
-    <PageHead title={frontmatter.title} lede={frontmatter.lede} state={frontmatter.state} />
-    <div class:list={['rail__content', { prose }]}>
+  <PageHead title={frontmatter.title} lede={frontmatter.lede} kicker={kicker} />
+  <div class="sheet">
+    <aside class="sheet__margin" aria-label="Running head">
+      <p class="sheet__running">
+        {chapter && <span class="sheet__running-number">{chapter.number}</span>}
+        <span class="sheet__running-title">{frontmatter.title}</span>
+      </p>
+      <a href={back.href} class="sheet__back">{back.label}</a>
+    </aside>
+    <div class:list={['sheet__text', { prose }]}>
       <slot />
     </div>
   </div>

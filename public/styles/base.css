@@ -21,9 +21,11 @@ body {
 }
 
 body {
-  font-family: var(--font-lucy-body);
+  font-family: var(--font-lucy-sans);
   font-size: var(--text-lg);
-  line-height: var(--leading-relaxed);
+  font-weight: var(--font-normal);
+  line-height: var(--leading-normal);
+  font-kerning: normal;
   background: var(--surface);
   color: var(--text);
   overflow-wrap: break-word;
@@ -36,6 +38,7 @@ a {
 }
 
 a:hover {
+  color: var(--link-hover);
   text-decoration-thickness: var(--border-2);
 }
 

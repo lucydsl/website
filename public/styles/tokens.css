@@ -3,15 +3,16 @@
  *
  * Four layers, in order:
  *   1. Tideway primitives: the scale values this site uses, as Tideway defines them.
- *   2. Lucy primitives: the site's own palette, fonts and the few off-scale
- *      values its look depends on (named --*-lucy-*).
+ *   2. Lucy primitives: the site's own palette, fonts, grid and the few
+ *      off-scale values its look depends on (named --*-lucy-*).
  *   3. Semantic roles: what components read colour from. Never a palette token.
- *   4. Syntax roles: the Dracula colours of the Prism theme (dracula-prism.css).
+ *   4. Syntax roles: the colours of code (prism.css and the workbench).
  *
- * The site has one, dark, theme, so the roles have no light-dark() pairs.
- * The look is "a statechart, printed at night": ink is the page, night the
- * wells of code, dusk the rules, lilac the line work of the diagrams, violet
- * the active state and cyan the links.
+ * "Broadsheet": the site is set like a Swiss poster and a printed manual.
+ * Paper, black ink, and one signal red for what matters most (the current
+ * page, section numbers, the initial state). One family, Archivo, from
+ * condensed display to regular text; code in IBM Plex Mono, printed in the
+ * same three inks. One theme, so the roles have no light-dark() pairs.
  */
 
 :root {
@@ -34,6 +35,7 @@
   --space-20: 5rem;
   --space-24: 6rem;
   --space-32: 8rem;
+  --space-48: 12rem;
   --space-64: 16rem;
 
   --text-xs: 0.75rem;
@@ -49,8 +51,10 @@
   --text-7xl: 4.5rem;
 
   --font-normal: 400;
+  --font-medium: 500;
   --font-semibold: 600;
   --font-bold: 700;
+  --font-extrabold: 800;
 
   --leading-none: 1;
   --leading-tight: 1.25;
@@ -58,18 +62,18 @@
   --leading-normal: 1.5;
   --leading-relaxed: 1.625;
 
+  --tracking-tighter: -0.05em;
   --tracking-tight: -0.025em;
   --tracking-wide: 0.025em;
   --tracking-widest: 0.1em;
 
   --radius-none: 0;
-  --radius-md: 0.375rem;
-  --radius-lg: 0.5rem;
-  --radius-xl: 0.75rem;
   --radius-full: 9999px;
 
   --border-1: 1px;
   --border-2: 2px;
+  --border-4: 4px;
+  --border-8: 8px;
 
   --container-xs: 20rem;
   --container-xl: 36rem;
@@ -85,124 +89,80 @@
   --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
 
   /* 2. Lucy primitives */
-  --font-lucy-display: 'Cormorant Garamond', 'Iowan Old Style', Georgia, serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji';
-  --font-lucy-body: 'Spectral', 'Iowan Old Style', Georgia, serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji';
+  --font-lucy-sans: 'Archivo', 'Helvetica Neue', Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji';
   --font-lucy-code: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
-  --text-lucy-wordmark: clamp(5rem, 22vw, 9rem);    /* "Lucy" on the home page, short enough to leave the workbench in view */
-  --text-lucy-title: clamp(3rem, 11vw, 5.5rem);     /* page titles */
-  --text-lucy-code-block: 0.875em;                  /* code blocks, relative to the text around them */
-  --text-lucy-code-inline: 0.85em;                  /* inline code, relative to the text around it */
+  --stretch-lucy-condensed: 72%;                    /* display type: titles, numerals, the wordmark */
+  --stretch-lucy-semi: 88%;                         /* headings inside text */
 
-  --space-lucy-rail: clamp(1rem, 4vw, 3rem);        /* from the rail to the content beside it */
-  --space-lucy-node: 0.6875rem;                     /* a rail node's diameter (11px) */
-  --space-lucy-gutter: clamp(1rem, 4vw, 4rem);      /* page side margin */
+  --text-lucy-wordmark: clamp(7rem, 34vw, 30rem);   /* "Lucy" on the home page: the poster */
+  --text-lucy-title: clamp(3.5rem, 12vw, 9rem);     /* page titles */
+  --text-lucy-numeral: clamp(3.5rem, 9vw, 8rem);    /* chapter and section numerals */
+  --text-lucy-code-block: 0.8125rem;                /* code blocks: 13px */
+  --text-lucy-code-inline: 0.875em;                 /* inline code, relative to the text around it */
 
-  --leading-lucy-wordmark: 0.82;                    /* "Lucy": the descender of y may hang into the lede's space */
+  --leading-lucy-display: 0.82;                     /* display type sits tight on its baseline */
 
-  --space-lucy-underline: 0.2em;                    /* link underline offset */
-  --space-lucy-heading-node: 0.3em;                 /* a heading's rail node, down from the heading's top */
+  --space-lucy-gutter: clamp(1rem, 3.5vw, 3rem);    /* page side margin */
+  --space-lucy-column-gap: clamp(1rem, 2vw, 2rem);  /* between grid columns */
+  --space-lucy-underline: 0.18em;                   /* link underline offset */
 
-  /* The diagrams are SVG: these are in its user units, which scale with the drawing. */
-  --stroke-lucy-fine: 1.25;                         /* the header's initial dot and arrow */
-  --stroke-lucy-line: 1.5;                          /* states and transitions */
-  --stroke-lucy-pulse: 3;                           /* the pulse that runs along a transition */
-  --dash-lucy-pulse: 14 200;                        /* pulse length, then a gap longer than the path (pathLength 100) */
-  --dash-lucy-pulse-before: 14;                     /* offset: the pulse waits before the path's start */
-  --dash-lucy-pulse-after: -100;                    /* offset: the pulse has run past the path's end */
-  --text-lucy-diagram-event: 15px;                  /* event labels on the diagram */
-  --text-lucy-diagram-state: 19px;                  /* state names on the diagram */
-
-  --duration-lucy-toggle: 6s;                       /* one full toggle cycle of the home diagram */
-
-  --size-lucy-bench: 40rem;                         /* the home page's workbench, from lg up */
+  --size-lucy-bench: 40rem;                         /* the workbench, from lg up */
   --size-lucy-editor: 22rem;                        /* the editor when the workbench is stacked (phones) */
   --size-lucy-output: 26rem;                        /* the output when the workbench is stacked */
   --size-lucy-log: 12rem;                           /* the run pane's log */
-  --size-lucy-head: 4.5rem;                         /* the site header, which the full workbench fits under */
+  --size-lucy-head: 7rem;
+  --size-lucy-figure: 34rem;                        /* Fig. 1's output, before it scrolls */                           /* the masthead, which the full workbench fits under */
 
-  --color-lucy-ink: #181a22;
-  --color-lucy-night: #282a36;
-  --color-lucy-dusk: #393a59;
-  --color-lucy-fog: #f2f2f2;
-  --color-lucy-violet: #9580ff;
-  --color-lucy-lilac: #bd93f9;
-  --color-lucy-cyan: #8be9fd;
+  --stroke-lucy-figure: 3;                          /* the poster's statechart, in SVG user units */
 
-  --color-dracula-background: #282936;
-  --color-dracula-foreground: #ccc;
-  --color-dracula-selection: #5a5f80;
-  --color-dracula-comment: #6272a4;
-  --color-dracula-cyan: #8be9fd;
-  --color-dracula-sky: #66d9ef;
-  --color-dracula-green: #50fa7b;
-  --color-dracula-mint: #62ef75;
-  --color-dracula-sage: #7ec699;
-  --color-dracula-orange: #ffb86c;
-  --color-dracula-pink: #ff79c6;
-  --color-dracula-magenta: #dc68aa;
-  --color-dracula-purple: #bd93f9;
-  --color-dracula-red: #e2777a;
-  --color-dracula-salmon: #ff879d;
-  --color-dracula-yellow: #f1fa8c;
-  --color-dracula-gold: #e6db74;
-  --color-dracula-stone: #cfcfc2;
+  --color-lucy-paper: #f6f5f1;
+  --color-lucy-white: #ffffff;
+  --color-lucy-ink: #111111;
+  --color-lucy-graphite: #5f5e5a;                   /* 5.9:1 on paper */
+  --color-lucy-rule: #d6d4cc;
+  --color-lucy-wash: #ebe9e2;
+  --color-lucy-red: #d21f1b;                        /* 4.8:1 on paper */
+  --color-lucy-amber: #a35a00;
+  --color-lucy-green: #2c7a3a;
 
   /* 3. Semantic roles */
-  --surface: var(--color-lucy-ink);                 /* the page */
-  --surface-raised: var(--color-lucy-night);        /* code wells, the guide's contents */
-  --surface-active: var(--color-lucy-violet);       /* the current state: nav, diagrams */
-  --border: var(--color-lucy-dusk);                 /* rules, the rail, state outlines at rest */
-  --border-strong: color-mix(in srgb, var(--color-lucy-lilac) 55%, var(--color-lucy-dusk));
-  --line: var(--color-lucy-lilac);                  /* diagram line work */
-  --text: var(--color-lucy-fog);
-  --text-muted: color-mix(in srgb, var(--color-lucy-fog) 60%, var(--color-lucy-dusk)); /* 6:1 on night */
-  --text-on-active: var(--color-lucy-ink);          /* on --surface-active, 5.6:1 */
-  --accent-text: var(--color-lucy-lilac);           /* headings, kickers */
-  --link: var(--color-lucy-cyan);
-  --focus: var(--color-lucy-cyan);
-  --selection: var(--color-dracula-selection);
-  --error: var(--color-dracula-red);                /* the compiler's errors, in the workbench */
-  --warning: var(--color-dracula-orange);           /* and its warnings */
-  --ok: var(--color-dracula-green);                 /* a clean compile */
-  --error-band: color-mix(in srgb, var(--color-dracula-red) 18%, transparent);
-  --warning-band: color-mix(in srgb, var(--color-dracula-orange) 16%, transparent);
+  --surface: var(--color-lucy-paper);               /* the page */
+  --surface-raised: var(--color-lucy-white);        /* code, the workbench's wells */
+  --surface-sunken: var(--color-lucy-wash);         /* tabs, table stripes */
+  --surface-inverse: var(--color-lucy-ink);         /* the colophon */
+  --surface-signal: var(--color-lucy-red);          /* the playground band */
+  --surface-active: var(--color-lucy-ink);          /* a pressed event, the current state */
+  --border: var(--color-lucy-rule);                 /* hairlines */
+  --border-strong: var(--color-lucy-ink);           /* the rules that hold the grid */
+  --line: var(--color-lucy-ink);                    /* figure line work */
+  --text: var(--color-lucy-ink);
+  --text-muted: var(--color-lucy-graphite);
+  --text-inverse: var(--color-lucy-paper);
+  --text-inverse-muted: color-mix(in srgb, var(--color-lucy-paper) 62%, var(--color-lucy-ink));
+  --text-on-active: var(--color-lucy-paper);
+  --signal: var(--color-lucy-red);                  /* numerals, the current page, the initial state */
+  --accent-text: var(--color-lucy-red);
+  --link: var(--color-lucy-ink);
+  --link-hover: var(--color-lucy-red);
+  --focus: var(--color-lucy-red);
+  --selection: color-mix(in srgb, var(--color-lucy-red) 22%, transparent);
+  --error: var(--color-lucy-red);                   /* the compiler's errors, in the workbench */
+  --warning: var(--color-lucy-amber);               /* and its warnings */
+  --ok: var(--color-lucy-green);                    /* a clean compile */
+  --error-band: color-mix(in srgb, var(--color-lucy-red) 12%, transparent);
+  --warning-band: color-mix(in srgb, var(--color-lucy-amber) 14%, transparent);
 
-  /* 4. Syntax roles (Prism, Dracula) */
-  --code-surface: var(--color-lucy-night);
-  --code-text: var(--color-dracula-foreground);
-  --code-border: var(--color-lucy-dusk);
-  --code-label: var(--text-muted);
-  --code-selection: var(--color-dracula-selection);
-  --code-scrollbar-track: var(--color-lucy-night);
-  --code-scrollbar-thumb: var(--color-lucy-dusk);
+  /* 4. Syntax roles: three inks, as a printer would have them */
+  --code-surface: var(--color-lucy-white);
+  --code-text: var(--color-lucy-ink);
+  --code-border: var(--color-lucy-ink);
+  --code-label: var(--color-lucy-graphite);
+  --code-selection: color-mix(in srgb, var(--color-lucy-red) 18%, transparent);
 
-  --syntax-default: var(--color-dracula-pink);
-  --syntax-comment: color-mix(in srgb, var(--color-dracula-comment) 70%, var(--color-lucy-fog)); /* 5:1 on night */
-  --syntax-prolog: var(--color-dracula-stone);
-  --syntax-tag: var(--color-dracula-magenta);
-  --syntax-entity: var(--color-dracula-cyan);
-  --syntax-atrule: var(--color-dracula-mint);
-  --syntax-url: var(--color-dracula-sky);
-  --syntax-selector: var(--color-dracula-stone);
-  --syntax-string: var(--color-dracula-yellow);
-  --syntax-property: var(--color-dracula-orange);
-  --syntax-important: var(--color-dracula-pink);
-  --syntax-punctuation: var(--color-dracula-gold);
-  --syntax-number: var(--color-dracula-purple);
-  --syntax-function: var(--color-dracula-green);
-  --syntax-class-name: var(--color-dracula-orange);
-  --syntax-keyword: var(--color-dracula-pink);
-  --syntax-boolean: var(--color-dracula-orange);
-  --syntax-operator: var(--color-dracula-cyan);
-  --syntax-char: var(--color-dracula-salmon);
-  --syntax-regex: var(--color-dracula-green);
-  --syntax-variable: var(--color-dracula-green);
-  --syntax-constant: var(--color-dracula-orange);
-  --syntax-symbol: var(--color-dracula-orange);
-  --syntax-builtin: var(--color-dracula-pink);
-  --syntax-attr-value: var(--color-dracula-sage);
-  --syntax-deleted: var(--color-dracula-red);
-  --syntax-namespace: var(--color-dracula-red);
-  --syntax-embedded: var(--color-dracula-foreground);
+  --syntax-keyword: var(--color-lucy-red);          /* machine, state, initial, =>, action, guard */
+  --syntax-comment: var(--color-lucy-graphite);
+  --syntax-muted: var(--color-lucy-graphite);       /* punctuation, strings, attribute values */
+  --syntax-strong: var(--color-lucy-ink);           /* names: functions, symbols, classes */
+  --syntax-plain: var(--color-lucy-ink);
 }

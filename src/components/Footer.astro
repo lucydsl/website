@@ -1,32 +1,47 @@
 ---
-// Every page ends in the final state: the rail that runs down the page
-// stops at a bullseye, the statechart symbol for "done".
-const links = [
-  { name: 'playground', href: 'playground/' },
-  { name: 'install', href: 'install/' },
-  { name: 'docs', href: 'docs/' },
-  { name: 'language guide', href: 'docs/language/' },
-  { name: 'language overview', href: 'language-overview/' },
-  { name: 'contributing', href: 'docs/contributing/' },
-  { name: 'prism plugin', href: 'prism/' },
-  { name: 'vscode extension', href: 'vscode-extension/' },
-  { name: 'demos', href: 'demos/' },
-  { name: 'github', href: 'https://github.com/lucydsl/liblucy' },
+import { chapters } from '../site.ts';
+
+// The colophon: the whole site indexed in columns, set in reverse, and the
+// name. It ends, as a statechart does, at the final state.
+const elsewhere = [
+  { name: 'Playground', href: 'playground/' },
+  { name: 'Demos', href: 'demos/' },
+  { name: 'All documentation', href: 'docs/' },
+  { name: 'liblucy on GitHub', href: 'https://github.com/lucydsl/liblucy' },
+  { name: 'The website on GitHub', href: 'https://github.com/lucydsl/website' },
 ];
 ---
-<footer class="site-footer">
-  <nav class="site-footer__map" aria-label="Site map">
-    <ul class="site-footer__list">
-      {links.map((link) => (
-        <li class="site-footer__item"><a href={link.href} class="site-footer__link">{link.name}</a></li>
-      ))}
-    </ul>
+<footer class="colophon">
+  <nav class="colophon__index" aria-label="Site index">
+    <div class="colophon__column">
+      <p class="colophon__head">Documentation</p>
+      <ol class="colophon__list">
+        {chapters.map((chapter) => (
+          <li class="colophon__item"><a href={chapter.href} class="colophon__link"><span class="colophon__number">{chapter.number}</span>{chapter.name}</a></li>
+        ))}
+      </ol>
+    </div>
+    <div class="colophon__column">
+      <p class="colophon__head">Elsewhere</p>
+      <ul class="colophon__list">
+        {elsewhere.map((link) => (
+          <li class="colophon__item"><a href={link.href} class="colophon__link">{link.name}</a></li>
+        ))}
+      </ul>
+    </div>
+    <div class="colophon__column">
+      <p class="colophon__head">Colophon</p>
+      <p class="colophon__text">
+        Set in Archivo and IBM Plex Mono. Every code sample on this site is the compiler’s own output.
+        Made with 🎃&nbsp;by <a href="https://twitter.com/matthewcp" class="colophon__link">@matthewcp</a>.
+      </p>
+    </div>
   </nav>
-  <p class="site-footer__final">
-    <svg class="site-footer__bullseye" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
-      <circle class="site-footer__ring" cx="12" cy="12" r="10.5" />
-      <circle class="site-footer__dot" cx="12" cy="12" r="6" />
+  <p class="colophon__final">
+    <span class="colophon__name">Lucy</span>
+    <svg class="colophon__bullseye" viewBox="0 0 24 24" width="40" height="40" role="img" aria-label="Final state">
+      <circle class="colophon__ring" cx="12" cy="12" r="10.5" />
+      <circle class="colophon__dot" cx="12" cy="12" r="6" />
     </svg>
-    <span>Made with 🎃&nbsp;by <a href="https://twitter.com/matthewcp" class="site-footer__author">@matthewcp</a></span>
   </p>
 </footer>

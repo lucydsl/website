@@ -1,18 +1,22 @@
 ---
-// A page's header: its state path (with the rail's filled node: you are
-// here), its title and a lede.
-import { statePath } from '../site.ts';
+// A page's header, set like a chapter opening: its number large and red in
+// the margin column (if it's a numbered chapter), the title, and a lede.
+import { chapterOf } from '../site.ts';
 
 interface Props {
   title: string;
   lede?: string;
-  state?: string;
+  kicker?: string;
 }
 
-const { title, lede, state = statePath(Astro.url.pathname) } = Astro.props;
+const { title, lede, kicker } = Astro.props;
+const chapter = chapterOf(Astro.url.pathname);
 ---
 <header class="page-head">
-  <p class="node-label node-label--active"><span class="page-head__key">state:</span> '{state}'</p>
-  <h1 class="page-head__title">{title}</h1>
-  {lede && <p class="page-head__lede">{lede}</p>}
+  <p class="page-head__numeral" aria-hidden={chapter ? undefined : 'true'}>{chapter ? chapter.number : '—'}</p>
+  <div class="page-head__words">
+    <p class="page-head__kicker">{kicker ?? (chapter ? `Chapter ${chapter.number}` : 'Lucy')}</p>
+    <h1 class="page-head__title">{title}</h1>
+    {lede && <p class="page-head__lede">{lede}</p>}
+  </div>
 </header>
