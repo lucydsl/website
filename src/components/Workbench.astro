@@ -1,0 +1,156 @@
+---
+// The workbench: a Lucy editor beside what the compiler makes of it and the
+// machine itself, running. It's built here with one example already
+// compiled (by the same compiler, in Node, when the site is built), so
+// without JavaScript it still shows real output. In the browser,
+// src/workbench/workbench.ts takes over: it loads the compiler as
+// WebAssembly, recompiles as you type, and runs the machine in a sandboxed
+// iframe (src/workbench/runner.js).
+import Prism from 'prismjs';
+import 'prismjs/components/prism-typescript.js';
+import * as liblucy from '@lucy/liblucy';
+import '../prism.ts';
+import { examples, exampleById } from '../workbench/examples.ts';
+
+interface Props {
+  // The example to start with, unless the address asks for another.
+  example?: string;
+  // The playground page: the workbench fills the window, and keeps the
+  // address up to date with what's in the editor.
+  full?: boolean;
+}
+
+const { example: exampleId = 'toggle', full = false } = Astro.props;
+const example = exampleById(exampleId) ?? examples[0];
+
+await liblucy.ready;
+const { js, dts } = liblucy.compile(example.lucy, 'machine.lucy', { print: false });
+const { ts } = liblucy.compile(example.lucy, 'machine.lucy', { print: false, format: 'ts' });
+
+const highlight = (code: string, lang: 'lucy' | 'js' | 'ts') =>
+  Prism.highlight(code, Prism.languages[lang === 'ts' ? 'typescript' : lang === 'js' ? 'javascript' : 'lucy'], lang);
+const lineNumbers = (code: string) =>
+  Array.from({ length: code.split('\n').length }, (_, i) => i + 1).join('\n');
+
+const files = [
+  { id: 'lucy', name: 'machine.lucy', lang: 'lucy' as const, code: example.lucy },
+  { id: 'host', name: 'host.js', lang: 'js' as const, code: example.host },
+];
+const outputs = [
+  { id: 'js', name: 'JavaScript', lang: 'js', code: js },
+  { id: 'dts', name: '.d.ts', lang: 'ts', code: dts },
+  { id: 'ts', name: 'TypeScript', lang: 'ts', code: ts },
+] as const;
+---
+<lucy-workbench class:list={['workbench', { 'workbench--full': full }]} data-example={example.id} data-full={full ? '' : undefined}>
+  <div class="workbench__bar">
+    <label class="workbench__picker">
+      <span class="workbench__picker-label">example</span>
+      <select class="workbench__select" disabled>
+        {examples.map((item) => (
+          <option value={item.id} selected={item.id === example.id}>{item.title}</option>
+        ))}
+      </select>
+    </label>
+    <p class="workbench__hint">{example.hint}</p>
+    <p class="workbench__status" aria-live="polite">compiled when the site was built</p>
+    <button type="button" class="workbench__button" data-action="share" hidden>copy link</button>
+  </div>
+
+  <div class:list={['workbench__panes', { 'workbench__panes--full': full }]}>
+    <section class="workbench__source" aria-label="Source">
+      <div class="workbench__tabs" role="tablist" aria-label="Files">
+        {files.map((file, i) => (
+          <button type="button" role="tab" class:list={['workbench__tab', { 'workbench__tab--active': i === 0 }]} data-tab={file.id} aria-selected={i === 0 ? 'true' : 'false'}>{file.name}</button>
+        ))}
+      </div>
+      {files.map((file, i) => (
+        <div class="editor" data-panel={file.id} role="tabpanel" hidden={i > 0}>
+          <pre class="editor__gutter" aria-hidden="true">{lineNumbers(file.code)}</pre>
+          <div class="editor__layers">
+            <div class="editor__marks" aria-hidden="true"></div>
+            <pre class="editor__highlight" aria-hidden="true"><code set:html={highlight(file.code, file.lang) + '\n'} /></pre>
+            <textarea
+              class="editor__input"
+              data-file={file.id}
+              data-lang={file.lang}
+              spellcheck="false"
+              autocomplete="off"
+              autocapitalize="off"
+              aria-label={file.name}
+            >{file.code}</textarea>
+          </div>
+        </div>
+      ))}
+      <ol class="workbench__problems" aria-label="Problems">
+        <li class="problem problem--ok">No errors or warnings. (Compiled when the site was built.)</li>
+      </ol>
+    </section>
+
+    <section class="workbench__output" aria-label="Output">
+      <div class="workbench__tabs" role="tablist" aria-label="Output">
+        <button type="button" role="tab" class="workbench__tab" data-tab="run" aria-selected="false" hidden>run</button>
+        {outputs.map((output, i) => (
+          <button type="button" role="tab" class:list={['workbench__tab', { 'workbench__tab--active': i === 0 }]} data-tab={output.id} aria-selected={i === 0 ? 'true' : 'false'}>{output.name}</button>
+        ))}
+        <span class="workbench__options" hidden>
+        <label class="workbench__option">
+          <span class="workbench__option-label">target</span>
+          <select class="workbench__select" data-option="target">
+            <option value="dom">dom</option>
+            <option value="ssr">ssr</option>
+          </select>
+        </label>
+        <label class="workbench__option">
+          <input type="checkbox" class="workbench__check" data-option="hydrate">
+          <span class="workbench__option-label">hydrate</span>
+        </label>
+        </span>
+      </div>
+
+      <div class="run" data-panel="run" role="tabpanel" hidden>
+        <div class="run__head">
+          <p class="run__state"><span class="run__key">state:</span> <span class="run__value">–</span></p>
+          <span class="run__done" hidden>done</span>
+          <label class="run__machine" hidden>
+            <span class="run__key">machine</span>
+            <select class="workbench__select" data-run="factory"></select>
+          </label>
+          <button type="button" class="workbench__button" data-action="restart">restart</button>
+        </div>
+        <div class="run__events">
+          <span class="run__key">send</span>
+          <span class="run__buttons"></span>
+          <label class="run__data">
+            <span class="run__key">data</span>
+            <input type="text" class="run__input" placeholder="none, text or JSON" spellcheck="false" autocomplete="off">
+          </label>
+        </div>
+        <div class="run__stage" hidden>
+          <p class="run__label">view</p>
+        </div>
+        <div class="run__columns">
+          <div class="run__column">
+            <p class="run__label">context</p>
+            <pre class="run__context">{'{}'}</pre>
+          </div>
+          <div class="run__column">
+            <p class="run__label">log</p>
+            <ol class="run__log"></ol>
+          </div>
+        </div>
+      </div>
+
+      {outputs.map((output, i) => (
+        <div class="workbench__code" data-panel={output.id} role="tabpanel" hidden={i > 0}>
+          <pre class={`language-${output.lang} workbench__pre`}><code class={`language-${output.lang}`} set:html={highlight(output.code, output.lang)} /></pre>
+        </div>
+      ))}
+    </section>
+  </div>
+</lucy-workbench>
+
+<script>
+  import { defineWorkbench } from '../workbench/workbench.ts';
+  defineWorkbench();
+</script>

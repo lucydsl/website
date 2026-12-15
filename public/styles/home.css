@@ -1,15 +1,19 @@
 /*
- * Home page: the hero (Lucy beside the toggle machine, drawn), then one
- * chapter per idea, each a node on the rail: a transition's anatomy,
- * views, pieces of the output, the two builds of the compiler, and
- * install.
+ * Home page: a short hero (Lucy, and what it is), then the workbench, then
+ * the ideas behind what the workbench shows, each with an example to load
+ * into it, the demos with the clock running, and install. Each section is
+ * a node on the rail.
  */
 
-/* Hero */
+/* Hero: the wordmark beside a lede, kept short so the workbench is near */
 .hero {
   display: grid;
-  gap: var(--space-12);
+  gap: var(--space-6);
   padding-top: var(--space-4);
+}
+
+.hero__state {
+  margin-bottom: var(--space-0);
 }
 
 .hero__title {
@@ -22,13 +26,13 @@
 }
 
 .hero__vampire {
-  font-size: var(--text-4xl);
+  font-size: var(--text-3xl);
   vertical-align: top;
   margin-inline-start: var(--space-2);
 }
 
 .hero__lede {
-  margin: var(--space-12) var(--space-0) var(--space-0);
+  margin: var(--space-0);
   max-width: var(--container-2xl);
   font-size: var(--text-xl);
   line-height: var(--leading-relaxed);
@@ -36,179 +40,47 @@
 
 .hero__moves {
   display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-8);
   list-style: none;
-  margin: var(--space-8) var(--space-0) var(--space-0);
+  margin: var(--space-5) var(--space-0) var(--space-0);
   padding: var(--space-0);
 }
 
-.hero__figure {
-  margin: var(--space-0);
-  min-width: 0;
-  max-width: var(--container-xl);
-}
-
-.hero__caption {
-  margin: var(--space-3) var(--space-0) var(--space-4);
-  font-size: var(--text-base);
-  font-style: italic;
-  color: var(--text-muted);
-}
-
-/* sm: a little more presence for the lede */
+/* sm */
 @media (min-width: 640px) {
   .hero__lede {
     font-size: var(--text-2xl);
   }
 
   .hero__vampire {
-    font-size: var(--text-6xl);
+    font-size: var(--text-5xl);
   }
 }
 
-/* lg: the words and the machine side by side */
+/* lg: the wordmark and the words side by side */
 @media (min-width: 1024px) {
   .hero {
-    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-    gap: var(--space-16);
-    align-items: center;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: var(--space-16);
+    align-items: end;
   }
 
-  .hero__figure {
-    max-width: none;
-  }
-}
-
-/*
- * The toggle machine, drawn. Its states and edges are lilac line work; the
- * current state is filled. With motion allowed, a pulse runs along each
- * toggle edge and the fill moves across, forever. Without, disabled (the
- * initial state) stays filled.
- */
-.machine {
-  display: block;
-  width: 100%;
-  height: auto;
-  overflow: visible;
-}
-
-.machine__initial,
-.machine__head {
-  fill: var(--line);
-}
-
-.machine__edge {
-  fill: none;
-  stroke: var(--line);
-  stroke-width: var(--stroke-lucy-line);
-}
-
-.machine__pulse {
-  fill: none;
-  stroke: var(--link);
-  stroke-width: var(--stroke-lucy-pulse);
-  stroke-linecap: round;
-  stroke-dasharray: var(--dash-lucy-pulse);
-  stroke-dashoffset: var(--dash-lucy-pulse-before);
-}
-
-.machine__event {
-  font-family: var(--font-lucy-code);
-  font-size: var(--text-lucy-diagram-event);
-  fill: var(--text-muted);
-  text-anchor: middle;
-}
-
-.machine__box {
-  fill: var(--surface);
-  stroke: var(--line);
-  stroke-width: var(--stroke-lucy-line);
-}
-
-.machine__box--active {
-  fill: var(--surface-active);
-  stroke: var(--surface-active);
-}
-
-.machine__name {
-  font-family: var(--font-lucy-code);
-  font-size: var(--text-lucy-diagram-state);
-  font-weight: var(--font-semibold);
-  fill: var(--text);
-  text-anchor: middle;
-}
-
-.machine__name--active {
-  fill: var(--text-on-active);
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .machine__box--disabled {
-    animation: machine-box-first var(--duration-lucy-toggle) infinite;
-  }
-
-  .machine__box--enabled {
-    animation: machine-box-second var(--duration-lucy-toggle) infinite;
-  }
-
-  .machine__name--disabled {
-    animation: machine-name-first var(--duration-lucy-toggle) infinite;
-  }
-
-  .machine__name--enabled {
-    animation: machine-name-second var(--duration-lucy-toggle) infinite;
-  }
-
-  .machine__pulse--enable {
-    animation: machine-pulse-first var(--duration-lucy-toggle) var(--ease-in-out) infinite;
-  }
-
-  .machine__pulse--disable {
-    animation: machine-pulse-second var(--duration-lucy-toggle) var(--ease-in-out) infinite;
+  .hero__state {
+    grid-column: 1 / -1;
   }
 }
 
-/* disabled holds the first half of the cycle, enabled the second */
-@keyframes machine-box-first {
-  0%, 47%, 100% { fill: var(--surface-active); stroke: var(--surface-active); }
-  50%, 97% { fill: var(--surface); stroke: var(--line); }
+/* The workbench's section */
+.bench {
+  margin-top: var(--space-16);
 }
 
-@keyframes machine-box-second {
-  0%, 47%, 100% { fill: var(--surface); stroke: var(--line); }
-  50%, 97% { fill: var(--surface-active); stroke: var(--surface-active); }
-}
-
-@keyframes machine-name-first {
-  0%, 47%, 100% { fill: var(--text-on-active); }
-  50%, 97% { fill: var(--text); }
-}
-
-@keyframes machine-name-second {
-  0%, 47%, 100% { fill: var(--text); }
-  50%, 97% { fill: var(--text-on-active); }
-}
-
-/* each toggle: a pulse along the edge, just before the fill arrives */
-@keyframes machine-pulse-first {
-  0%, 38% { stroke-dashoffset: var(--dash-lucy-pulse-before); }
-  49%, 100% { stroke-dashoffset: var(--dash-lucy-pulse-after); }
-}
-
-@keyframes machine-pulse-second {
-  0%, 88% { stroke-dashoffset: var(--dash-lucy-pulse-before); }
-  99%, 100% { stroke-dashoffset: var(--dash-lucy-pulse-after); }
-}
-
-/* Chapters: one idea each, hung on the rail */
-.chapter {
-  margin-top: var(--space-20);
-  max-width: var(--container-3xl);
-}
-
-.chapter__title {
-  margin: var(--space-0) var(--space-0) var(--space-6);
+.bench__title,
+.ideas__title,
+.exhibits__title,
+.take__title {
+  margin: var(--space-0) var(--space-0) var(--space-4);
   font-family: var(--font-lucy-display);
   font-weight: var(--font-bold);
   font-size: var(--text-4xl);
@@ -217,186 +89,198 @@
   text-wrap: balance;
 }
 
-.chapter__text {
-  margin: var(--space-0) var(--space-0) var(--space-5);
+.bench__text {
+  margin: var(--space-0) var(--space-0) var(--space-6);
   max-width: var(--container-prose);
-}
-
-.chapter__pair {
-  display: grid;
-  gap: var(--space-4);
-  margin-top: var(--space-10);
-}
-
-.chapter__panel {
-  min-width: 0;
-}
-
-.chapter__label {
-  margin: var(--space-0);
-  font-family: var(--font-lucy-code);
-  font-size: var(--text-xs);
   color: var(--text-muted);
 }
 
-.chapter__notes {
-  margin: var(--space-6) var(--space-0) var(--space-0);
-  padding-inline-start: var(--space-6);
-  max-width: var(--container-prose);
-  font-size: var(--text-base);
+/* The ideas: six states, two or three to a row */
+.ideas,
+.exhibits,
+.take {
+  margin-top: var(--space-24);
 }
 
-/* Text that follows a chapter's notes */
-.chapter__notes + .chapter__text {
-  margin-top: var(--space-6);
+.ideas__list {
+  display: grid;
+  gap: var(--space-4);
+  list-style: none;
+  margin: var(--space-8) var(--space-0) var(--space-0);
+  padding: var(--space-0);
 }
 
-/* sm: titles grow */
-@media (min-width: 640px) {
-  .chapter__title {
-    font-size: var(--text-5xl);
-  }
-}
-
-/* md */
-@media (min-width: 768px) {
-  .chapter__title {
-    font-size: var(--text-6xl);
-  }
-}
-
-/* lg: chapters may use the width beside the rail */
-@media (min-width: 1024px) {
-  .chapter {
-    margin-top: var(--space-32);
-    max-width: var(--container-5xl);
-  }
-
-  .chapter__title {
-    font-size: var(--text-7xl);
-    max-width: 18ch;
-  }
-}
-
-/*
- * The anatomy of one transition: each part of the line over a bracket
- * naming its role, the parts joined by Lucy's =>.
- */
-.anatomy {
+.idea {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-4) var(--space-3);
-  margin: var(--space-10) var(--space-0) var(--space-0);
+  padding: var(--space-5) var(--space-6) var(--space-6);
+  border: var(--border-1) solid var(--border-strong);
+  border-radius: var(--radius-xl);
+  background: var(--surface);
 }
 
-.anatomy__part {
-  display: grid;
-  grid-template-columns: auto auto;
-  column-gap: var(--space-3);
-}
-
-.anatomy__part--then::before {
-  content: '=>';
-  grid-column: 1;
-  grid-row: 1;
-  font-family: var(--font-lucy-code);
-  font-size: var(--text-lg);
-  color: var(--syntax-operator);
-}
-
-.anatomy__code {
-  grid-column: 2;
-  font-family: var(--font-lucy-code);
-  font-size: var(--text-lg);
-  color: var(--code-text);
-}
-
-.anatomy__role {
-  grid-column: 2;
-  margin: var(--space-2) var(--space-0) var(--space-0);
-  padding: var(--space-1) var(--space-2) var(--space-0);
-  border: var(--border-1) solid var(--line);
-  border-bottom: 0;
+.idea__key {
+  margin: var(--space-0) var(--space-0) var(--space-2);
   font-family: var(--font-lucy-code);
   font-size: var(--text-xs);
   letter-spacing: var(--tracking-widest);
   text-transform: uppercase;
-  text-align: center;
   color: var(--accent-text);
 }
 
-/* sm: the parts in a line, wrapping where they must */
-@media (min-width: 640px) {
-  .anatomy {
-    flex-direction: row;
-    flex-wrap: wrap;
-  }
+.idea__title {
+  margin: var(--space-0) var(--space-0) var(--space-3);
+  font-family: var(--font-lucy-display);
+  font-weight: var(--font-bold);
+  font-size: var(--text-3xl);
+  line-height: var(--leading-tight);
+  letter-spacing: var(--tracking-tight);
 }
 
-/* md: the whole line at a size you can read across the room */
-@media (min-width: 768px) {
-  .anatomy__code,
-  .anatomy__part--then::before {
-    font-size: var(--text-2xl);
-  }
-}
-
-/* The fork: one set of C sources, two builds of the compiler */
-.fork {
-  margin: var(--space-8) var(--space-0);
+.idea__code {
+  margin: var(--space-0) var(--space-0) var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--code-surface);
   font-family: var(--font-lucy-code);
-}
-
-.fork__source {
-  display: inline-block;
-  margin: var(--space-0);
-  padding: var(--space-2) var(--space-4);
-  border: var(--border-1) solid var(--line);
-  border-radius: var(--radius-lg);
   font-size: var(--text-sm);
+  color: var(--code-text);
+  overflow-x: auto;
+  white-space: nowrap;
 }
 
-.fork__targets {
+.idea__text {
+  flex: 1;
+  margin: var(--space-0);
+  font-size: var(--text-base);
+}
+
+.idea__moves {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-6);
   list-style: none;
-  margin: var(--space-0) var(--space-0) var(--space-0) var(--space-6);
+  margin: var(--space-5) var(--space-0) var(--space-0);
   padding: var(--space-0);
-  border-inline-start: var(--border-1) solid var(--line);
 }
 
-.fork__target {
+/* Demos: the clock running, beside the list of them all */
+.exhibits__grid {
+  display: grid;
+  gap: var(--space-8);
+  margin-top: var(--space-8);
+  align-items: center;
+}
+
+.exhibits__live {
+  margin: var(--space-0);
+}
+
+.exhibits__caption {
+  margin-top: var(--space-4);
+  font-size: var(--text-base);
+  font-style: italic;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.exhibits__list {
+  display: grid;
+  gap: var(--space-4);
+  list-style: none;
+  margin: var(--space-0);
+  padding: var(--space-0);
+}
+
+.exhibits__link {
   display: grid;
   gap: var(--space-1);
-  position: relative;
-  padding: var(--space-6) var(--space-0) var(--space-0) var(--space-12);
-}
-
-/* each branch: a transition from the sources' line into the build */
-.fork__target::before {
-  content: '';
-  position: absolute;
-  left: var(--space-0);
-  top: calc(var(--space-6) + var(--space-3));
-  width: var(--space-10);
-  border-top: var(--border-1) solid var(--line);
-}
-
-.fork__name {
-  justify-self: start;
-  padding: var(--space-1) var(--space-3);
-  border: var(--border-1) solid var(--surface-active);
+  padding: var(--space-4) var(--space-5);
+  border: var(--border-1) solid var(--border);
   border-radius: var(--radius-lg);
-  background: var(--surface-active);
-  color: var(--text-on-active);
-  font-weight: var(--font-semibold);
-  font-size: var(--text-sm);
+  background: var(--surface-raised);
+  color: var(--text);
+  text-decoration: none;
+  transition: border-color var(--duration-150) var(--ease-in-out);
 }
 
-.fork__text {
-  font-family: var(--font-lucy-body);
+.exhibits__link:hover,
+.exhibits__link:focus-visible {
+  border-color: var(--surface-active);
+}
+
+.exhibits__name {
+  font-family: var(--font-lucy-display);
+  font-weight: var(--font-bold);
+  font-size: var(--text-2xl);
+  line-height: var(--leading-tight);
+}
+
+.exhibits__text {
+  font-size: var(--text-base);
   color: var(--text-muted);
 }
 
-.chapter--last {
-  margin-bottom: var(--space-8);
+/* Install: the four ways in */
+.take__list {
+  display: grid;
+  gap: var(--space-4) var(--space-6);
+  list-style: none;
+  margin: var(--space-8) var(--space-0) var(--space-0);
+  padding: var(--space-0);
+}
+
+.take__item {
+  min-width: 0;
+}
+
+.take__name {
+  font-family: var(--font-lucy-code);
+  font-size: var(--text-sm);
+}
+
+.take__code {
+  margin-top: var(--space-2);
+}
+
+.take__text {
+  margin: var(--space-6) var(--space-0) var(--space-0);
+  max-width: var(--container-prose);
+}
+
+/* sm: titles grow */
+@media (min-width: 640px) {
+  .bench__title,
+  .ideas__title,
+  .exhibits__title,
+  .take__title {
+    font-size: var(--text-5xl);
+  }
+}
+
+/* md: ideas and installs two to a row */
+@media (min-width: 768px) {
+  .ideas__list,
+  .take__list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* lg: three ideas to a row; the clock beside the list */
+@media (min-width: 1024px) {
+  .ideas__list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .exhibits__grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--space-16);
+  }
+
+  .bench__title,
+  .ideas__title,
+  .exhibits__title,
+  .take__title {
+    font-size: var(--text-6xl);
+  }
 }

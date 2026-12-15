@@ -1,0 +1,29 @@
+---
+// The playground: the workbench, filling the window. What's in the editor
+// is kept in the address, so a reload keeps it and a link shares it.
+import Site from '../../layouts/Site.astro';
+import Workbench from '../../components/Workbench.astro';
+---
+<Site
+  title="Playground | Lucy"
+  description="Write a Lucy machine and run it: the compiler runs in your browser, as WebAssembly."
+  styles={['workbench', 'playground']}
+>
+  <div class="playground">
+    <header class="playground__head">
+      <p class="node-label node-label--active playground__state"><span class="page-head__key">state:</span> 'playground'</p>
+      <h1 class="playground__title">Playground</h1>
+      <p class="playground__lede">
+        The compiler, built to WebAssembly, in this page. Edit <span class="file-name">machine.lucy</span>; supply what its
+        <code class="inline-code">use</code> imports and <code class="inline-code">:symbols</code> name in <span class="file-name">host.js</span>.
+        Every change is in the address, so a link shares it.
+      </p>
+    </header>
+    <Workbench full />
+    <p class="playground__note">
+      The machine runs in a sandboxed frame. Anything <span class="file-name">host.js</span> doesn’t supply gets a stand-in,
+      which says so in the log: an action does nothing, a guard passes, an assign stores the event’s data.
+      New to Lucy? Start with the <a href="language-overview/">language overview</a>.
+    </p>
+  </div>
+</Site>

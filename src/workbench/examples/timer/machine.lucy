@@ -1,0 +1,26 @@
+machine countdown {
+  input seconds
+
+  initial state ticking {
+    delay(1s) => guard(:more) => send(parent, tick, context.seconds) => ticking
+    delay(10s) => finished
+  }
+
+  final state finished {}
+}
+
+machine timer {
+  state idle {
+    start => running
+  }
+
+  state running {
+    invoke(countdown) {
+      seconds = event.data
+      :more = :keepGoing
+      done => idle
+    }
+    tick => assign(remaining)
+    cancel => idle
+  }
+}

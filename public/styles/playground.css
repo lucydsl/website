@@ -1,0 +1,51 @@
+/*
+ * The playground page: a short header on the rail's line, then the
+ * workbench at the width of the window.
+ */
+.playground {
+  margin-inline: calc(var(--space-lucy-gutter) + var(--space-1)) var(--space-lucy-gutter);
+  padding-bottom: var(--space-12);
+}
+
+.playground__head {
+  padding: var(--space-6) var(--space-0) var(--space-6) var(--space-lucy-rail);
+  border-inline-start: var(--border-1) solid var(--border);
+}
+
+.playground__title {
+  margin: var(--space-0);
+  font-family: var(--font-lucy-display);
+  font-weight: var(--font-bold);
+  font-size: var(--text-5xl);
+  line-height: var(--leading-none);
+  letter-spacing: var(--tracking-tight);
+}
+
+.playground__lede {
+  margin: var(--space-3) var(--space-0) var(--space-0);
+  max-width: var(--container-3xl);
+  font-size: var(--text-lg);
+  color: var(--text-muted);
+}
+
+.playground__note {
+  margin: var(--space-4) var(--space-0) var(--space-0);
+  max-width: var(--container-3xl);
+  font-size: var(--text-base);
+  font-style: italic;
+  color: var(--text-muted);
+}
+
+/* lg: the header in one line beside the title */
+@media (min-width: 1024px) {
+  .playground__head {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: var(--space-10);
+    align-items: end;
+  }
+
+  .playground__state {
+    grid-column: 1 / -1;
+  }
+}

@@ -61,6 +61,7 @@
 /* The other pages, drawn as states. The current one is filled. */
 .site-nav__list {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-2);
   list-style: none;
   margin: var(--space-0);
@@ -280,4 +281,35 @@
   display: block;
   margin-top: var(--space-16);
   fill: var(--line);
+}
+
+/*
+ * "run it": a link to the playground, set in the top right corner of a
+ * docs code block it comes before (src/markdown/playground-links.ts). It
+ * takes no height of its own, so the block stays where it was.
+ */
+.try-link {
+  position: relative;
+  z-index: var(--z-10);
+  display: flex;
+  justify-content: flex-end;
+  align-items: flex-start;
+  height: 0;
+}
+
+.try-link__link {
+  transform: translate(calc(-1 * var(--space-3)), var(--space-2));
+  padding: var(--space-0-5) var(--space-2);
+  border: var(--border-1) solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  font-family: var(--font-lucy-code);
+  font-size: var(--text-xs);
+  line-height: var(--leading-normal);
+  color: var(--link);
+  text-decoration: none;
+}
+
+.try-link__link:hover {
+  border-color: var(--link);
 }

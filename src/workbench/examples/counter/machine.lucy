@@ -3,9 +3,17 @@ use './count.js' { increment }
 machine counter {
   initial state counting {
     add => assign(count, increment)
+    finish => done
+  }
+
+  final state done {
+    view(status) {
+      <p>All done.</p>
+    }
   }
 
   view {
     <button on:click={add}>Clicked {count} times</button>
+    {part(status)}
   }
 }

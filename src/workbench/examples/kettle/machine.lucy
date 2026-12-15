@@ -1,0 +1,14 @@
+initial state cold {
+  boil => heating
+}
+
+state heating {
+  @entry => action(:hiss)
+  delay(3s) => boiled
+  cancel => cold
+}
+
+state boiled {
+  @entry => action(:click)
+  delay(5s) => cold
+}

@@ -1,0 +1,16 @@
+use './types' { User }
+
+machine session {
+  event login(User)
+  event rename(string)
+  event logout
+
+  initial state anonymous {
+    login => assign(user) => active
+  }
+
+  state active {
+    rename => assign(name)
+    logout => anonymous
+  }
+}

@@ -1,0 +1,31 @@
+use './dom.js' { inputValue }
+
+machine todoItem {
+  input title
+  input list
+
+  initial state active {
+    finish => send(list, finished, self)
+  }
+
+  view {
+    <li>{title} <button type="button" on:click={finish}>Done</button></li>
+  }
+}
+
+machine todoList {
+  initial state ready {
+    type => assign(draft, inputValue)
+    add => append(todos, spawn(todoItem) {
+      title = context.draft
+      list = self
+    })
+    finished => remove(todos, event.data)
+  }
+
+  view {
+    <input type="text" value={draft} on:input={type}>
+    <button type="button" on:click={add}>Add</button>
+    <ul>{todos}</ul>
+  }
+}

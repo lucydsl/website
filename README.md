@@ -2,17 +2,22 @@
 
 The site at https://lucy.spooky.click/, built with [Astro](https://astro.build/).
 
-- `src/pages/`: one file per page. Most are Markdown; the home page (`index.astro`) and the docs index (`docs/index.astro`) are hand-written.
+- `src/pages/`: one file per page. Most are Markdown; the home page (`index.astro`), the playground (`playground/index.astro`) and the docs index (`docs/index.astro`) are hand-written.
 - `src/layouts/`: `Site` (the document shell: head, header, footer), `Page` (content pages: a header with the page's state path, title and `lede` from the frontmatter, then the content) and `Language` (the language guide, with its contents from the `sections` frontmatter). Markdown pages start their sections at `##`; the layout writes the `h1` from `title`.
 - `src/components/`: the header (`Nav`), footer, page header, the statechart contents list, `<base>`, stylesheets and icons.
-- `src/examples/`: the machines on the home page and `lucyc`'s output for them, unedited (see its README).
+- `src/components/Workbench.astro` and `src/workbench/`: the workbench, on the home page and the playground. It's rendered at build time with its example compiled by `@lucy/liblucy` in Node, so without JavaScript it still shows real output. In the browser `workbench.ts` loads the same compiler as WebAssembly, recompiles as you type (debounced), shows the JavaScript, `.d.ts`, TypeScript and the problems at their line and column, and runs the machine in a sandboxed iframe (`runner.js`), with buttons for its events (read from the source by `events.ts`), its context, a log, and its view. `codec.ts` keeps the source in the address (`#example=toggle`, or `#lucy=…&host=…`).
+- `src/workbench/examples/<id>/`: the workbench's examples: `machine.lucy`, and `host.js` with what its `use` imports and `:symbols` name. Each must compile with no errors or warnings; list new ones in `examples.ts`.
+- `src/markdown/playground-links.ts`: a "run it" link on each docs Lucy block that compiles on its own (checked with the compiler at build time), opening it in the playground.
+- `public/_headers`: lets the sandboxed iframe (which has no origin of its own) load the site's fonts.
 - `src/markdown/toc-and-anchors.ts`: heading ids, `#` anchor links and the `@[toc]` table of contents.
 - `src/prism.ts`: adds Lucy to Prism, which highlights code in Markdown and through `<Prism>` on the home page.
 - `public/`: copied as is: `styles/`, `fonts/`, `images/` and `install.sh` (served at `/install.sh`).
 
 ## Design
 
-"A statechart, printed at night." Every page is a state: the header starts at the initial dot (a statechart's initial pseudostate), a rail runs from it down the page with headings as nodes on it, and the footer ends at the final-state bullseye. Nav links are drawn as states, the current one filled; each page header reads its state path the way a Lucy machine reports a nested state (`'docs.language'`). Type is Cormorant Garamond (display), Spectral (text) and IBM Plex Mono (code and labels), self-hosted from Fontsource in `public/fonts/` (latin subsets, OFL). The palette is the site's old one, with ink as the page.
+"The Workbench": the site leads with Lucy running in your browser. Under the hero, the home page is a workbench (an editor beside the machine running and its compiled output), then the ideas, each with a `try => example` link that loads it into the workbench, the demos with the clock running, and install. The playground (`playground/`) is the same workbench filling the window, and every docs example that compiles on its own has a "run it" link into it.
+
+The look is unchanged: "a statechart, printed at night." Every page is a state: the header starts at the initial dot (a statechart's initial pseudostate), a rail runs from it down the page with headings as nodes on it, and the footer ends at the final-state bullseye. Nav links are drawn as states, the current one filled; each page header reads its state path the way a Lucy machine reports a nested state (`'docs.language'`). Type is Cormorant Garamond (display), Spectral (text) and IBM Plex Mono (code and labels), self-hosted from Fontsource in `public/fonts/` (latin subsets, OFL). The palette is the site's old one, with ink as the page.
 
 ## Styles
 

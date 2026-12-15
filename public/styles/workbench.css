@@ -1,0 +1,537 @@
+/*
+ * The workbench: a Lucy editor beside what the compiler makes of it and the
+ * machine, running (src/components/Workbench.astro, src/workbench/).
+ *
+ * Elements the script shows and hides with the `hidden` attribute (tab
+ * panels, the run pane's stage and machine picker, the tabs only
+ * JavaScript makes work) never set `display`, so `hidden` keeps working.
+ * Inside a flex or grid container they're laid out as items anyway.
+ */
+
+.workbench {
+  display: block;
+  border: var(--border-1) solid var(--border-strong);
+  border-radius: var(--radius-xl);
+  background: var(--surface);
+  overflow: hidden;
+}
+
+/* The bar: which example, what to try, how the compile went, a link */
+.workbench__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border-bottom: var(--border-1) solid var(--border);
+}
+
+.workbench__picker {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.workbench__picker-label,
+.workbench__option-label {
+  font-family: var(--font-lucy-code);
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+.workbench__select {
+  padding: var(--space-1) var(--space-2);
+  border: var(--border-1) solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  color: var(--text);
+  font-family: var(--font-lucy-code);
+  font-size: var(--text-sm);
+}
+
+.workbench__hint {
+  flex: 1 1 var(--container-xs);
+  margin: var(--space-0);
+  font-size: var(--text-base);
+  font-style: italic;
+  line-height: var(--leading-snug);
+  color: var(--text-muted);
+}
+
+.workbench__status {
+  margin: var(--space-0);
+  font-family: var(--font-lucy-code);
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+.workbench__button {
+  padding: var(--space-1) var(--space-3);
+  border: var(--border-1) solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: var(--text);
+  font-family: var(--font-lucy-code);
+  font-size: var(--text-xs);
+  line-height: var(--leading-normal);
+  cursor: pointer;
+  transition: border-color var(--duration-150) var(--ease-in-out);
+}
+
+.workbench__button:hover {
+  border-color: var(--line);
+}
+
+/* The two halves: the source, and the output. Stacked, then side by side. */
+.workbench__panes {
+  display: grid;
+}
+
+.workbench__source,
+.workbench__output {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  min-width: 0;
+  min-height: 0;
+}
+
+.workbench__output {
+  grid-template-rows: auto minmax(0, 1fr);
+  border-top: var(--border-1) solid var(--border-strong);
+}
+
+/* A compile that failed leaves the last good output, faded */
+.workbench__output--stale {
+  opacity: 0.55;
+}
+
+.workbench__tabs {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-0) var(--space-2);
+  border-bottom: var(--border-1) solid var(--border);
+  background: var(--surface-raised);
+  overflow-x: auto;
+}
+
+.workbench__tab {
+  flex: none;
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  border-bottom: var(--border-2) solid transparent;
+  background: none;
+  color: var(--text-muted);
+  font-family: var(--font-lucy-code);
+  font-size: var(--text-xs);
+  line-height: var(--leading-normal);
+  cursor: pointer;
+}
+
+.workbench__tab:hover {
+  color: var(--text);
+}
+
+.workbench__tab--active {
+  border-bottom-color: var(--surface-active);
+  color: var(--text);
+  font-weight: var(--font-semibold);
+}
+
+.workbench__options {
+  flex: none;
+  margin-inline-start: auto;
+  padding-inline: var(--space-2);
+  white-space: nowrap;
+}
+
+.workbench__option {
+  margin-inline-start: var(--space-3);
+}
+
+.workbench__check {
+  vertical-align: middle;
+  accent-color: var(--surface-active);
+}
+
+.workbench__code {
+  min-height: 0;
+  overflow: auto;
+  max-height: var(--size-lucy-output);
+  background: var(--code-surface);
+}
+
+.workbench__pre {
+  margin: var(--space-0);
+  border: 0;
+  border-radius: var(--radius-none);
+  font-size: var(--text-sm);
+  overflow: visible;
+}
+
+.workbench__pre::before {
+  content: none;
+}
+
+.workbench__problems {
+  list-style: none;
+  margin: var(--space-0);
+  padding: var(--space-2) var(--space-4);
+  max-height: var(--space-24);
+  overflow-y: auto;
+  border-top: var(--border-1) solid var(--border);
+  background: var(--surface);
+  font-family: var(--font-lucy-code);
+  font-size: var(--text-xs);
+  line-height: var(--leading-relaxed);
+}
+
+/* lg: side by side, at a fixed height, each half scrolling its own way */
+@media (min-width: 1024px) {
+  .workbench__panes {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    height: var(--size-lucy-bench);
+  }
+
+  .workbench__panes--full {
+    height: calc(100dvh - var(--size-lucy-head) - var(--space-20));
+    min-height: var(--size-lucy-bench);
+  }
+
+  .workbench__output {
+    border-top: 0;
+    border-inline-start: var(--border-1) solid var(--border-strong);
+  }
+
+  .workbench__code {
+    max-height: none;
+  }
+}
+
+/* One of the compiler's errors or warnings: where (a link to the spot), what */
+.problem {
+  color: var(--text);
+}
+
+.problem--ok {
+  color: var(--ok);
+}
+
+.problem__where {
+  padding: var(--space-0);
+  border: 0;
+  background: none;
+  color: var(--link);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: var(--space-lucy-underline);
+  cursor: pointer;
+}
+
+.problem__severity {
+  margin-inline: var(--space-2) var(--space-1);
+}
+
+.problem__severity--error {
+  color: var(--error);
+}
+
+.problem__severity--warning {
+  color: var(--warning);
+}
+
+/*
+ * The editor: a textarea over the same text, highlighted. The textarea's
+ * own text is transparent; what you see is the highlight beneath it, kept
+ * in step with its scrolling by the script. Lines with a problem get a
+ * band behind them.
+ */
+.editor {
+  position: relative;
+  min-height: var(--size-lucy-editor);
+  overflow: hidden;
+  background: var(--code-surface);
+}
+
+.editor:focus-within {
+  box-shadow: inset 0 0 0 var(--border-1) var(--focus);
+}
+
+.editor__gutter {
+  position: absolute;
+  top: var(--space-0);
+  left: var(--space-0);
+  width: var(--space-10);
+  margin: var(--space-0);
+  padding: var(--space-4) var(--space-2) var(--space-4) var(--space-0);
+  font-family: var(--font-lucy-code);
+  font-size: var(--text-sm);
+  line-height: var(--leading-relaxed);
+  text-align: right;
+  color: var(--code-label);
+  opacity: 0.6;
+  user-select: none;
+}
+
+.editor__layers {
+  position: absolute;
+  inset: var(--space-0) var(--space-0) var(--space-0) var(--space-10);
+  overflow: hidden;
+}
+
+.editor__highlight,
+.editor__input {
+  position: absolute;
+  inset: var(--space-0);
+  margin: var(--space-0);
+  padding: var(--space-4);
+  border: 0;
+  font-family: var(--font-lucy-code);
+  font-size: var(--text-sm);
+  line-height: var(--leading-relaxed);
+  letter-spacing: normal;
+  white-space: pre;
+  tab-size: 2;
+}
+
+.editor__highlight {
+  overflow: visible;
+  color: var(--code-text);
+  pointer-events: none;
+}
+
+.editor__input {
+  width: 100%;
+  height: 100%;
+  overflow: auto;
+  resize: none;
+  background: transparent;
+  color: transparent;
+  caret-color: var(--text);
+  outline: none;
+}
+
+.editor__input::selection {
+  background: var(--code-selection);
+  color: transparent;
+}
+
+.editor__marks {
+  position: absolute;
+  inset: var(--space-0);
+  pointer-events: none;
+}
+
+.editor__mark {
+  position: absolute;
+  left: var(--space-0);
+  right: var(--space-0);
+  top: calc(var(--space-4) + var(--editor-line, 0) * var(--text-sm) * var(--leading-relaxed));
+  height: calc(var(--text-sm) * var(--leading-relaxed));
+  background: var(--warning-band);
+}
+
+.editor__mark--error {
+  background: var(--error-band);
+}
+
+/*
+ * The run pane: the machine's current state (filled, as the site draws the
+ * state you're in), the events it handles as buttons, its view, its
+ * context, and a log of what happened.
+ */
+.run {
+  min-height: 0;
+  max-height: var(--size-lucy-output);
+  overflow: auto;
+  padding: var(--space-4);
+  background: var(--surface);
+}
+
+.run__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.run__state {
+  margin: var(--space-0);
+  font-family: var(--font-lucy-code);
+  font-size: var(--text-base);
+}
+
+.run__key {
+  font-family: var(--font-lucy-code);
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+.run__value {
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-lg);
+  background: var(--surface-active);
+  color: var(--text-on-active);
+  font-weight: var(--font-semibold);
+}
+
+.run__done {
+  padding: var(--space-0-5) var(--space-2);
+  border: var(--border-2) solid var(--line);
+  border-radius: var(--radius-full);
+  font-family: var(--font-lucy-code);
+  font-size: var(--text-xs);
+  color: var(--accent-text);
+}
+
+.run__machine {
+  margin-inline-start: auto;
+}
+
+.run__events {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin-top: var(--space-4);
+}
+
+.run__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  font-family: var(--font-lucy-code);
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+.run__event {
+  padding: var(--space-1) var(--space-3);
+  border: var(--border-1) solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+  color: var(--text);
+  font-family: var(--font-lucy-code);
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
+  cursor: pointer;
+  transition: border-color var(--duration-150) var(--ease-in-out);
+}
+
+.run__event:hover {
+  border-color: var(--line);
+}
+
+.run__event:active {
+  background: var(--surface-active);
+  color: var(--text-on-active);
+}
+
+.run__data {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.run__input {
+  width: var(--space-48);
+  padding: var(--space-1) var(--space-2);
+  border: var(--border-1) solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  color: var(--text);
+  font-family: var(--font-lucy-code);
+  font-size: var(--text-sm);
+}
+
+.run__stage {
+  margin-top: var(--space-4);
+}
+
+.run__frame {
+  display: block;
+  width: 100%;
+  height: var(--space-16);
+  border: var(--border-1) dashed var(--border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.run__columns {
+  display: grid;
+  gap: var(--space-4);
+  margin-top: var(--space-4);
+}
+
+.run__column {
+  min-width: 0;
+}
+
+.run__label {
+  margin: var(--space-0) var(--space-0) var(--space-2);
+  font-family: var(--font-lucy-code);
+  font-size: var(--text-xs);
+  letter-spacing: var(--tracking-widest);
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.run__context,
+.run__log {
+  margin: var(--space-0);
+  padding: var(--space-2) var(--space-3);
+  max-height: var(--size-lucy-log);
+  overflow: auto;
+  border: var(--border-1) solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--code-surface);
+  font-family: var(--font-lucy-code);
+  font-size: var(--text-xs);
+  line-height: var(--leading-relaxed);
+  color: var(--code-text);
+}
+
+.run__log {
+  list-style: none;
+  min-height: var(--space-16);
+}
+
+.run__entry--start,
+.run__entry--ignored {
+  color: var(--text-muted);
+}
+
+.run__entry--event {
+  color: var(--text);
+}
+
+.run__entry--self,
+.run__entry--parent {
+  color: var(--link);
+}
+
+.run__entry--note {
+  color: var(--accent-text);
+}
+
+.run__entry--console {
+  color: var(--syntax-string);
+}
+
+.run__entry--error {
+  color: var(--error);
+}
+
+/* md: context and log side by side */
+@media (min-width: 768px) {
+  .run__columns {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  }
+}
+
+/* lg: the pane fills its half */
+@media (min-width: 1024px) {
+  .run {
+    max-height: none;
+  }
+}
