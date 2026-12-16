@@ -3,7 +3,7 @@
 // `execute` works out what a line prints and what it does to the console
 // (an effect: run a machine, stop it, edit, clear, send it an event, go to
 // a page), and the machine prints it and does it. The rest are the small
-// functions a Lucy assign or guard needs for each value (Lucy: home#N).
+// functions a Lucy assign or guard needs for each value (Lucy: home#24).
 import { encodeSource } from '../workbench/codec.ts';
 import { examples, exampleById } from '../workbench/examples.ts';
 import { machineEvents } from '../workbench/events.ts';
@@ -498,7 +498,7 @@ export const indent: Fn<void> = (context, event) => {
 };
 
 // The console has no way to reach its own elements, so these find them in
-// the page, where there's one console (Lucy: home#N).
+// the page, where there's one console (Lucy: home#18).
 export const focusDraft: Fn<void> = () => document.querySelector<HTMLTextAreaElement>('.console__textarea')?.focus();
 export const focusPrompt: Fn<void> = () => document.querySelector<HTMLInputElement>('.console__input')?.focus();
 

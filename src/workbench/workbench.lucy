@@ -6,9 +6,9 @@
 // in a sandboxed iframe.
 //
 // The compile is the workbench's states. Its two sets of tabs are keys,
-// as they're orthogonal to those (Lucy: home#N); a run, the problems and
+// as they're orthogonal to those (Lucy: home#26); a run, the problems and
 // their marks in the editor are machines that are replaced, as a list
-// can't be emptied (Lucy: home#N). The share button is a machine of its
+// can't be emptied (Lucy: home#19). The share button is a machine of its
 // own, which says "link copied" for a moment.
 use './workbench-host.ts' {
   yes, no, none, inBrowser, loadedLucy, loadedHost, loadedExample, loadedHint, isNotCustom,
@@ -31,7 +31,8 @@ use './workbench-host.ts' {
 }
 use '../notebook/runner-link.ts' { runnerLink }
 
-// An example to pick.
+// An example to pick. The one shown is `selected`, as a select's value={…}
+// isn't seen until the browser sets it (Lucy: home#22).
 machine exampleOption {
   input value
   input title
@@ -340,7 +341,8 @@ machine workbench {
   action dropMarks = remove(markSets, context.markSet)
 
   // As the server renders it, with its example compiled when the site was
-  // built. In the browser it goes on at once (Lucy: home#N).
+  // built. In the browser it goes on at once (Lucy: home#23).
+  // A list from an array: one at a time, with an index (Lucy: home#25).
   initial state listing {
     => guard(moreExamples) => append(examples, spawn(exampleOption) {
       value = exampleValue
@@ -358,7 +360,7 @@ machine workbench {
     // What only works with JavaScript; then the example the address asks
     // for, or the page's. On the way in, not as live's @entry, as moving
     // to one of live's own states (live.compiling) leaves live and comes
-    // back in (Lucy: home#N).
+    // back in (Lucy: home#21).
     => guard(inBrowser) => assign(locked, no) => assign(runHidden, no) => assign(shareHidden, no) => assign(optionsHidden, no) => assign(notCustom, isNotCustom) => assign(lucy, loadedLucy) => assign(host, loadedHost) => assign(example, loadedExample) => assign(hint, loadedHint) => assign(lucyLines, lucyLinesOf) => assign(hostLines, hostLinesOf) => assign(outputTab, runTab) => assign(selectedRun, selectedRun) => assign(selectedJs, selectedJs) => assign(selectedDts, selectedDts) => assign(selectedTs, selectedTs) => assign(classRun, classRun) => assign(classJs, classJs) => assign(classDts, classDts) => assign(classTs, classTs) => assign(hideRun, hideRun) => assign(hideJs, hideJs) => assign(hideDts, hideDts) => assign(hideTs, hideTs) => assign(watcher, spawn(hashWatcher)) => append(sharers, spawn(share)) => live
     reported => assign(report)
   }

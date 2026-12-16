@@ -51,7 +51,7 @@ export function runnerLink({ context, parent }: { context: LinkContext; parent: 
       port = null;
     },
     // `post` sends the machine an event; `halt` lets the machine go, as a
-    // machine can't stop one it keeps in its context (Lucy: home#N).
+    // machine can't stop one it keeps in its context (Lucy: home#30).
     send(event: { type: string; data?: unknown }) {
       if (event.type === 'post') port?.postMessage({ type: 'send', event: event.data }, { targetOrigin: '*' });
       else if (event.type === 'halt') link.stop();

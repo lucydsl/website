@@ -1,7 +1,7 @@
 // What cell.lucy's machines use: every function is called with the
 // machine's context and the event, as Lucy calls them. Most only work out
 // a value to assign or show, since a Lucy view shows keys and an assign
-// can't hold a literal or an expression (Lucy: home#N). The rest is what
+// can't hold a literal or an expression (Lucy: home#24). The rest is what
 // isn't the cell's state: the compiler, the editor's keys and localStorage.
 import { encodeSource } from '../workbench/codec.ts';
 import { machineEvents } from '../workbench/events.ts';
@@ -99,6 +99,9 @@ export const originalOf: Fn<string> = (context) => context.original;
 export const unedited: Fn<boolean> = (context) => context.source === context.original;
 export const playgroundOf: Fn<string> = (context) => new URL(playground(context.source, context.host), document.baseURI).href;
 
+// The cell's class, its modifiers worked out here, as an attribute is a
+// key or text, not both (Lucy: home#29), and the flags are keys, not
+// states (Lucy: home#26).
 export const cellClassOf: Fn<string> = (context) =>
   ['cell', context.focused && 'cell--focused', context.failed && 'cell--error'].filter(Boolean).join(' ');
 
@@ -110,7 +113,7 @@ export const scrollEditorHome: Fn<void> = (context, event) => {
 };
 
 // After "reset", the editor. The event is the button's click, so the
-// editor is found from it (Lucy: home#N).
+// editor is found from it (Lucy: home#18).
 export const focusEditor: Fn<void> = (context, event) => {
   const button = event.data?.target as HTMLElement | undefined;
   button?.closest('.cell')?.querySelector<HTMLTextAreaElement>('.cell__input')?.focus();
@@ -233,7 +236,8 @@ export const notDoneOf: Fn<boolean> = (context, event) => !report(event).done;
 export const noViewOf: Fn<boolean> = (context, event) => !report(event).hasView;
 
 // A change of state flashes. Setting the same class again wouldn't restart
-// the animation, so it alternates between two that animate alike.
+// the animation, and there's no reaching the element (Lucy: home#18), so
+// it alternates between two that animate alike.
 export const flashClass: Fn<string> = (context) =>
   context.stateClass?.endsWith('--changed') ? 'cell__state cell__state--changed-again' : 'cell__state cell__state--changed';
 

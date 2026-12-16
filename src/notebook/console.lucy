@@ -5,9 +5,9 @@
 //
 // The console's modes are states (starting, ready, executing, printing,
 // applying, editing, sending); the machine that's running is in its
-// context, as it's orthogonal to them (Lucy: home#N). What it prints is a
+// context, as it's orthogonal to them (Lucy: home#26). What it prints is a
 // screen of lines, each a machine; `clear` replaces the screen, as a list
-// can't be emptied (Lucy: home#N). The keys under the prompt are a keypad,
+// can't be emptied (Lucy: home#19). The keys under the prompt are a keypad,
 // replaced when a machine starts or stops. What a command does is worked
 // out in console-host.ts, in plain JavaScript: the commands, completion,
 // the compiler.
@@ -87,6 +87,7 @@ machine screen {
     => send(parent, screenReady, self) => opening
   }
 
+  // A list from an array: one at a time, with an index (Lucy: home#25).
   state opening {
     => guard(openingIsIntro) => append(lines, spawn(introLine)) => assign(openingIndex, nextOpening) => opening
     => guard(openingIsEntry) => append(lines, spawn(entryLine) {
@@ -126,7 +127,7 @@ machine screen {
   }
 
   // In an element of its own: a view that's only a list loses what it
-  // appends before it's put on the page (Lucy: home#N).
+  // appends before it's put on the page (Lucy: home#20).
   view {
     <div class="console__session">{lines}</div>
   }
@@ -185,7 +186,7 @@ machine console {
   action echo = send(screen, print, echoLine)
 
   // As the server renders it: the session so far, and nothing works yet.
-  // In the browser it goes on at once (Lucy: home#N).
+  // In the browser it goes on at once (Lucy: home#23).
   initial state rendered {
     @entry => assign(status, needsScript) => assign(placeholder, needsScript) => assign(locked, yes) => assign(runningName, toggleName) => assign(runningState, toggleState) => assign(notRunning, no) => assign(machineHidden, yes) => assign(noGraph, yes) => assign(noView, yes) => append(screens, spawn(screen) {
       opening = openingLines

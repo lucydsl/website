@@ -1,5 +1,5 @@
 // Two custom elements the machines' views use for what a Lucy view can't
-// show itself: HTML made by code (Lucy: home#N). A machine binds their
+// show itself: HTML made by code (Lucy: home#18). A machine binds their
 // attributes to its context, as it would any element's, and they draw.
 //
 //   <lucy-code lang="lucy|js|ts" code={source} label="…" class="…">

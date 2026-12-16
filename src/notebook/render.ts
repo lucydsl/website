@@ -20,7 +20,7 @@ const attribute = (attributes: string, name: string) => {
 };
 
 // A view can only show text, so the code in each <lucy-code> a machine
-// rendered is highlighted here (Lucy: home#N), as the element would in
+// rendered is highlighted here (Lucy: home#18), as the element would in
 // the browser (elements.ts), into the <pre> the view gives or a new one,
 // marked data-highlighted, so the browser leaves it be. (A <pre>'s last
 // newline isn't shown, so the code's own is dropped, but under a
@@ -46,7 +46,7 @@ export const highlightCodes = (html: string) =>
 export function renderCell({ lucy, host = '' }: { lucy: string; host?: string }): string {
   const context = cellContext({ lucy, host });
   // On the server the machine has render(), but its declarations are the
-  // browser's, and they want every key in the context (Lucy: home#N).
+  // browser's, and they want every key in the context (Lucy: home#27).
   const machine = createCell({ context: context as unknown as Record<CellContextKey, unknown> } as never).start() as unknown as {
     render(): string;
     stop(): void;

@@ -6,7 +6,7 @@
 //
 // The cells are machines the page makes, one by one, where the server put
 // them, and not a list a notebook machine holds: a list's machines make
-// their own views, in one place (Lucy: home#N). So "Run all" sends each
+// their own views, in one place (Lucy: home#28). So "Run all" sends each
 // cell `run` from here.
 import { createCell, type CellContextKey } from './cell.lucy';
 import { cellContext } from './cell-host.ts';
@@ -15,7 +15,7 @@ import { decodeHash, type Source } from '../workbench/codec.ts';
 
 type Cell = ReturnType<typeof createCell>;
 // The declarations want a context with every key the machine assigns, not
-// the few it starts with (Lucy: home#N).
+// the few it starts with (Lucy: home#27).
 type Context = Record<CellContextKey, unknown>;
 
 export const cells: Cell[] = [];
