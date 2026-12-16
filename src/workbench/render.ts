@@ -18,7 +18,7 @@ export async function renderWorkbench({ example: id = 'toggle', full = false }: 
   const { ts } = liblucy.compile(example.lucy, 'machine.lucy', { print: false, format: 'ts' });
   const context = workbenchContext({ example: example.id, full }, { js, dts, ts: ts ?? '' });
   // On the server the machine has render(), but its declarations are the
-  // browser's, and they want every key in the context (Lucy: home#N).
+  // browser's, and they want every key in the context (Lucy: home#27).
   const machine = createWorkbench({ context: context as unknown as Record<WorkbenchContextKey, unknown> } as never).start() as unknown as {
     render(): string;
     stop(): void;
@@ -30,7 +30,7 @@ export async function renderWorkbench({ example: id = 'toggle', full = false }: 
     machine.stop();
   }
   // A textarea's value={…} is rendered as an attribute, which a textarea
-  // doesn't show: it's put inside, as its text (Lucy: home#N).
+  // doesn't show: it's put inside, as its text (Lucy: home#22).
   html = html.replace(/<textarea([^>]*?) value="([^"]*)"([^>]*)><\/textarea>/g, '<textarea$1$3>$2</textarea>');
   return `<lucy-workbench data-context="${escape(JSON.stringify(context))}">${highlightCodes(html)}</lucy-workbench>`;
 }

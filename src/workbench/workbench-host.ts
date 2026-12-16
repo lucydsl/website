@@ -1,7 +1,7 @@
 // What workbench.lucy's machines use, called with (context, event) as Lucy
 // calls them: the compiler, the address, the clipboard, the editor's keys,
 // and the many small functions that work out a value to assign, as a
-// Lucy assign can't hold a literal or an expression (Lucy: home#N).
+// Lucy assign can't hold a literal or an expression (Lucy: home#24).
 import { decodeHash, encodeSource } from './codec.ts';
 import { examples, exampleById, type Example } from './examples.ts';
 import { machineEvents } from './events.ts';
@@ -132,7 +132,7 @@ export function hashWatcher({ parent }: { parent: { send(event: { type: string }
 }
 
 // A link to an example elsewhere on the page scrolls to the workbench.
-// There's one workbench on a page, found there (Lucy: home#N).
+// There's one workbench on a page, found there (Lucy: home#18).
 export const showWorkbench: Fn<void> = () =>
   document.querySelector('.workbench')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
@@ -185,7 +185,7 @@ export const editorKey: Fn<void> = (context, event) => {
 };
 
 // A problem's place, in the source: the machine.lucy tab, and the caret
-// there. There's one workbench on a page, found there (Lucy: home#N).
+// there. There's one workbench on a page, found there (Lucy: home#18).
 export const goToSource: Fn<void> = (context, event) => {
   const { line, column } = event.data as { line: number; column: number };
   const input = document.querySelector<HTMLTextAreaElement>('.workbench .editor__input[data-file="lucy"]');
@@ -199,7 +199,7 @@ export const goToSource: Fn<void> = (context, event) => {
 // ----- Tabs ----------------------------------------------------------------------
 
 // Each tab's aria-selected, class and panel's hidden is a key of its own,
-// as a view's values are keys (Lucy: home#N).
+// as a view's values are keys (Lucy: home#24).
 export const sourceTabOf: Fn<string> = (context, event) => event.data?.target?.dataset.tab ?? context.sourceTab;
 export const outputTabOf: Fn<string> = (context, event) => event.data?.target?.dataset.tab ?? context.outputTab;
 const tab = (set: 'sourceTab' | 'outputTab', name: string) => ({
@@ -293,6 +293,7 @@ export const problemWhere: Fn<string> = (context) => {
   return problem && problem.line > 0 ? `${problem.line}:${problem.column + 1}` : 'file';
 };
 export const problemSeverity: Fn<string> = (context) => problemAtIndex(context)?.severity ?? '';
+// A modifier is a whole class (Lucy: home#29).
 export const severityClass: Fn<string> = (context) => {
   const severity = problemAtIndex(context)?.severity;
   return `problem__severity problem__severity--${severity}`;

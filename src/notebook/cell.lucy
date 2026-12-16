@@ -36,7 +36,7 @@ machine problem {
 }
 
 // The problems of one compile. A new report replaces the last, as a list
-// can't be emptied (Lucy: home#N).
+// can't be emptied (Lucy: home#19).
 machine report {
   input diagnostics
 
@@ -112,6 +112,7 @@ machine session {
     => send(parent, began, self) => assign(doc, stageDoc) => assign(stateText, dash) => assign(stateClass, stateClassOf) => assign(notDone, yes) => assign(noView, yes) => assign(noGraph, yes) => assign(noEvents, hasNoEvents) => assign(noEventsNote, noEventsText) => assign(single, isSingle) => buttons
   }
 
+  // A list from an array: one at a time, with an index (Lucy: home#25).
   state buttons {
     => guard(moreEvents) => append(buttons, spawn(eventButton) {
       name = eventName
@@ -207,7 +208,7 @@ machine cell {
   // As the server renders it. Starting the machine runs the entry of its
   // initial state on the server too, so the browser's own start (the kept
   // edit, the editor) waits for the page to say it has taken over
-  // (Lucy: home#N).
+  // (Lucy: home#23).
   initial state rendered {
     takeOver => live
   }
