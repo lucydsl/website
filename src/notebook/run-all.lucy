@@ -1,0 +1,17 @@
+// "Run all", in the top bar of a page with cells: an island (@lucy/astro),
+// rendered on the server and taken over in the browser. A click runs
+// every cell on the page (notebook.ts sends each one `run`).
+use './notebook.ts' { runAll }
+
+machine runAll {
+  initial state ready {
+    click => action(runAll)
+  }
+
+  view {
+    <button type="button" class="bar__button bar__button--primary" on:click={click}>
+      <svg class="bar__play" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M3 2l7 4-7 4z" /></svg>
+      Run all
+    </button>
+  }
+}

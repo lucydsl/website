@@ -5,6 +5,7 @@
 // into a menu here.
 import Sidebar from './Sidebar.astro';
 import { statePath } from '../site.ts';
+import { RunAll } from '../notebook/run-all.lucy';
 
 interface Props {
   runAll?: boolean;
@@ -35,12 +36,7 @@ const path = statePath(pathname).split('.');
     ))}
   </p>
   <div class="bar__actions">
-    {runAll && (
-      <button type="button" class="bar__button bar__button--primary" data-action="run-all">
-        <svg class="bar__play" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M3 2l7 4-7 4z" /></svg>
-        Run all
-      </button>
-    )}
+    {runAll && <RunAll client:load />}
     <a href="playground/" class="bar__button">Playground</a>
     <a href="https://github.com/lucydsl/liblucy" class="bar__button bar__button--quiet">GitHub</a>
   </div>
