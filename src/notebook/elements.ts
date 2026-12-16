@@ -4,8 +4,9 @@
 //
 //   <lucy-code lang="lucy|js|ts" code={source} label="…" class="…">
 //     Prism-highlighted code, in a <pre> of its own. The server may render
-//     the <pre> inside it already highlighted (src/notebook/render.ts); it's
-//     redrawn when `code` changes. In a closed <details> it waits until the
+//     the <pre> inside it already highlighted, marked data-highlighted
+//     (src/notebook/render.ts), or as plain text; it's redrawn when `code`
+//     changes. In a closed <details> it waits until the
 //     details is opened.
 //
 //   <lucy-diagram graph={json} current={state}>
@@ -16,7 +17,8 @@ import { highlight } from './kernel.ts';
 const languages = { lucy: 'lucy', js: 'javascript', ts: 'typescript' } as const;
 type Lang = keyof typeof languages;
 
-class LucyCode extends HTMLElement {
+// Made when defined, as the server, which imports this, has no HTMLElement.
+const lucyCode = () => class LucyCode extends HTMLElement {
   static observedAttributes = ['code'];
   private drawn: string | null = null;
   private waiting = false;
@@ -31,8 +33,8 @@ class LucyCode extends HTMLElement {
 
   private draw() {
     const code = this.getAttribute('code') ?? '';
-    // The first time, a <pre> from the server is the code as it is.
-    if (this.drawn === null && this.querySelector('pre')) this.drawn = code;
+    // The first time, a <pre> the server highlighted is the code as it is.
+    if (this.drawn === null && this.querySelector('pre[data-highlighted]')) this.drawn = code;
     if (code === this.drawn) return;
     const details = this.closest('details');
     if (details && !details.open) {
@@ -60,9 +62,9 @@ class LucyCode extends HTMLElement {
     if (!inner.parentNode) pre.append(inner);
     if (!pre.parentNode) this.append(pre);
   }
-}
+};
 
-class LucyDiagram extends HTMLElement {
+const lucyDiagram = () => class LucyDiagram extends HTMLElement {
   static observedAttributes = ['graph', 'current'];
   private diagram?: Diagram;
   private drawn: string | null = null;
@@ -84,9 +86,9 @@ class LucyDiagram extends HTMLElement {
     }
     this.diagram?.current(this.getAttribute('current') ?? undefined);
   }
-}
+};
 
 export function defineElements() {
-  if (!customElements.get('lucy-code')) customElements.define('lucy-code', LucyCode);
-  if (!customElements.get('lucy-diagram')) customElements.define('lucy-diagram', LucyDiagram);
+  if (!customElements.get('lucy-code')) customElements.define('lucy-code', lucyCode());
+  if (!customElements.get('lucy-diagram')) customElements.define('lucy-diagram', lucyDiagram());
 }

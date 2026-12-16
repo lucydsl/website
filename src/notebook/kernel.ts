@@ -85,23 +85,16 @@ export function parseData(text: string): unknown {
   }
 }
 
-// The page a machine runs in: the runner, and the site's styles for its view.
-export function stageDocument() {
+// The page a machine runs in: the runner, and the site's styles for its
+// view. `frame` names it in the messages it posts.
+export function stageDocument(frame = '') {
   const base = document.baseURI;
-  return `<!doctype html><html><head><meta charset="utf-8"><base href="${base}">
+  return `<!doctype html><html data-frame="${frame}"><head><meta charset="utf-8"><base href="${base}">
 <link rel="stylesheet" href="styles/tokens.css"><link rel="stylesheet" href="styles/fonts.css">
 <link rel="stylesheet" href="styles/base.css"><link rel="stylesheet" href="styles/stage.css"></head>
 <body class="stage-page"><div class="stage"></div><script type="module">${runnerSource.replace(/<\/script/gi, '<\\/script')}</script></body></html>`;
 }
 
-export function runnerFrame(title: string, className: string): HTMLIFrameElement {
-  const frame = document.createElement('iframe');
-  frame.className = className;
-  frame.title = title;
-  frame.setAttribute('sandbox', 'allow-scripts');
-  frame.srcdoc = stageDocument();
-  return frame;
-}
 
 export function el<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, text?: string): HTMLElementTagNameMap[K] {
   const node = document.createElement(tag);

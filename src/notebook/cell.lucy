@@ -107,10 +107,9 @@ machine session {
   input factories
   input events
   input frame
-  input doc
 
   initial state introducing {
-    => send(parent, began, self) => assign(stateText, dash) => assign(stateClass, stateClassOf) => assign(notDone, yes) => assign(noView, yes) => assign(noGraph, yes) => assign(noEvents, hasNoEvents) => assign(noEventsNote, noEventsText) => assign(single, isSingle) => buttons
+    => send(parent, began, self) => assign(doc, stageDoc) => assign(stateText, dash) => assign(stateClass, stateClassOf) => assign(notDone, yes) => assign(noView, yes) => assign(noGraph, yes) => assign(noEvents, hasNoEvents) => assign(noEventsNote, noEventsText) => assign(single, isSingle) => buttons
   }
 
   state buttons {
@@ -185,7 +184,7 @@ machine session {
       <lucy-diagram graph={graph} current={state}></lucy-diagram>
     </div>
     <div class="cell__stage" hidden={noView}>
-      <iframe class="cell__frame" title="The machine’s view" sandbox="allow-scripts" name={frame} srcdoc={doc} style={frameStyle}></iframe>
+      <iframe class="cell__frame" title="The machine’s view" sandbox="allow-scripts" srcdoc={doc} style={frameStyle}></iframe>
     </div>
     <ol class="cell__log" aria-label="What the machine did">{log}</ol>
   }
@@ -202,7 +201,6 @@ machine cell {
     factories = factoryListOf
     events = eventsOf
     frame = frameName
-    doc = stageDoc
   })
   action replaceReport = remove(reports, context.report)
 

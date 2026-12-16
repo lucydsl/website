@@ -1,54 +1,14 @@
 ---
-// The console at the top of the home page: a session already under way
-// (looking at the toggle, then running it), rendered here with the source
-// highlighted, and a prompt to carry on at. In the browser src/notebook/
-// console.ts makes it live, on the same kernel as the page's cells: the
-// toggle it ends on is running, its diagram above the prompt, and the keys
-// under the prompt send it events. Without JavaScript it's the session.
-import Prism from 'prismjs';
-import '../prism.ts';
+// The console at the top of the home page: a Lucy machine with a view
+// (src/notebook/console.lucy), as an island. The server renders it as a
+// session already under way (looking at the toggle, then running it); in
+// the browser it carries on, on the same kernel as the page's cells: the
+// toggle it ends on is running, its diagram above the prompt, and the
+// keys under the prompt send it events. Without JavaScript it's the
+// session.
+import { Console } from '../notebook/console.lucy';
 import { exampleById } from '../workbench/examples.ts';
 
 const toggle = exampleById('toggle')!.lucy;
-const html = Prism.highlight(toggle.replace(/\n$/, ''), Prism.languages.lucy, 'lucy');
-const keys = ['toggle', 'state', 'context', 'exit'];
 ---
-<lucy-console class="console">
-  <div class="console__bar">
-    <span class="console__lang">console</span>
-    <span class="console__status" aria-live="polite">needs JavaScript</span>
-    <button type="button" class="console__tool" data-console="help" disabled>help</button>
-    <button type="button" class="console__tool" data-console="clear" disabled>clear</button>
-  </div>
-  <div class="console__screen" role="log" aria-label="Console output" tabindex="0">
-    <p class="console__out console__out--muted">Lucy’s compiler, running in this page. Type <kbd class="console__kbd">help</kbd>, or tap a key below.</p>
-    <p class="console__entry"><span class="console__count">[1]</span><span class="console__prompt">›</span><span class="console__command">cat toggle</span></p>
-    <pre class="language-lucy console__code"><code class="language-lucy" set:html={html} /></pre>
-    <p class="console__entry"><span class="console__count">[2]</span><span class="console__prompt">›</span><span class="console__command">run toggle</span></p>
-    <p class="console__out console__out--live">toggle started in 'disabled'. Send it toggle: type it, or tap it. exit stops it.</p>
-  </div>
-  <div class="console__machine" hidden>
-    <div class="console__graph"></div>
-    <div class="console__view" hidden></div>
-  </div>
-  <form class="console__form">
-    <span class="console__count" aria-hidden="true">[ ]</span>
-    <span class="console__prompt"><span class="console__machine-name">toggle</span><span class="console__state">'disabled'</span>›</span>
-    <input
-      class="console__input"
-      type="text"
-      aria-label="Command"
-      placeholder="needs JavaScript"
-      autocomplete="off"
-      autocapitalize="off"
-      spellcheck="false"
-      enterkeyhint="send"
-      disabled
-    >
-  </form>
-  <div class="console__keys" role="group" aria-label="Commands to try">
-    {keys.map((key, i) => (
-      <button type="button" class:list={['console__key', { 'console__key--event': i === 0 }]} disabled>{key}</button>
-    ))}
-  </div>
-</lucy-console>
+<Console toggle={toggle} client:load />
