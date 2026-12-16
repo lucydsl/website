@@ -7,12 +7,13 @@
 //     the <pre> inside it already highlighted, marked data-highlighted
 //     (src/notebook/render.ts), or as plain text; it's redrawn when `code`
 //     changes. In a closed <details> it waits until the
-//     details is opened.
+//     details is opened. A <pre> the view gives keeps its classes, unless
+//     there's a pre-class; `editor` is for the code under a textarea.
 //
 //   <lucy-diagram graph={json} current={state}>
 //     A machine's state diagram (graph.ts), lit at its current state.
 import { Diagram, type Graph } from './graph.ts';
-import { highlight } from './kernel.ts';
+import { codeHtml } from './kernel.ts';
 
 const languages = { lucy: 'lucy', js: 'javascript', ts: 'typescript' } as const;
 type Lang = keyof typeof languages;
@@ -50,15 +51,16 @@ const lucyCode = () => class LucyCode extends HTMLElement {
     this.drawn = code;
     const lang = (this.getAttribute('lang') ?? 'lucy') as Lang;
     const name = languages[lang] ?? 'lucy';
-    const pre = this.querySelector('pre') ?? document.createElement('pre');
-    pre.className = `language-${name} ${this.getAttribute('pre-class') ?? ''}`.trim();
+    const preClass = this.getAttribute('pre-class');
+    const given = this.querySelector('pre');
+    const pre = given ?? document.createElement('pre');
+    // A <pre> the view gives keeps its classes, unless pre-class says them.
+    if (!given || preClass !== null) pre.className = `language-${name} ${preClass ?? ''}`.trim();
     const label = this.getAttribute('label');
     if (label) pre.dataset.label = label;
     const inner = pre.querySelector('code') ?? document.createElement('code');
-    inner.className = `language-${name}`;
-    // A Lucy source ends with its newline, which a <pre> needs to show its
-    // last line's height when the textarea over it ends with an empty line.
-    inner.innerHTML = highlight(lang === 'lucy' ? code : code.replace(/\n$/, ''), lang) + (lang === 'lucy' ? '\n' : '');
+    if (!given || preClass !== null) inner.className = `language-${name}`;
+    inner.innerHTML = codeHtml(code, lang, this.hasAttribute('editor'));
     if (!inner.parentNode) pre.append(inner);
     if (!pre.parentNode) this.append(pre);
   }
