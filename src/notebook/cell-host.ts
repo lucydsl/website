@@ -191,7 +191,7 @@ export const problemText: Fn<string> = (context) => problem(context).message;
 
 let frames = 0;
 export const frameName: Fn<string> = () => `lucy-runner-${++frames}`;
-export const stageDoc: Fn<string> = () => stageDocument();
+export const stageDoc: Fn<string> = (context) => stageDocument(context.frame);
 
 export const factoryListOf: Fn<string[]> = (context) => factoriesOf(context.js);
 export const eventsOf: Fn<string[]> = (context) => machineEvents(context.source, machineName(context.factory));

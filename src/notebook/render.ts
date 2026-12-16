@@ -29,7 +29,7 @@ export function renderCell({ lucy, host = '' }: { lucy: string; host?: string })
   }
   const code = Prism.highlight(context.original.replace(/\n$/, ''), Prism.languages.lucy, 'lucy');
   const at = html.indexOf(CODE_END);
-  html = `${html.slice(0, at)}<pre class="language-lucy cell__pre"><code class="language-lucy">${code}</code></pre>${html.slice(at)}`;
+  html = `${html.slice(0, at)}<pre class="language-lucy cell__pre" data-highlighted><code class="language-lucy">${code}</code></pre>${html.slice(at)}`;
   return `<lucy-cell data-cell="${encodeSource({ lucy: context.original, host })}">${html}</lucy-cell>`;
 }
 

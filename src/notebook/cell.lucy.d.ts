@@ -119,7 +119,7 @@ export function createFactoryOption<TContext extends Record<string, any> & Facto
 
 export type SessionState = 'introducing' | 'buttons' | 'options' | 'linking' | 'running';
 export type SessionEventName = 'started' | 'graph' | 'reacted' | 'update' | 'log' | 'crashed' | 'resized' | 'typed' | 'fire' | 'restart' | 'pick';
-export type SessionContextKey = 'stateText' | 'stateClass' | 'notDone' | 'noView' | 'noGraph' | 'noEvents' | 'noEventsNote' | 'single' | 'buttons' | 'eventIndex' | 'options' | 'optionIndex' | 'link' | 'state' | 'log' | 'graph' | 'frameStyle' | 'dataText';
+export type SessionContextKey = 'doc' | 'stateText' | 'stateClass' | 'notDone' | 'noView' | 'noGraph' | 'noEvents' | 'noEventsNote' | 'single' | 'buttons' | 'eventIndex' | 'options' | 'optionIndex' | 'link' | 'state' | 'log' | 'graph' | 'frameStyle' | 'dataText';
 export interface SessionInput {
   js: unknown;
   host: unknown;
@@ -127,7 +127,6 @@ export interface SessionInput {
   factories: unknown;
   events: unknown;
   frame: unknown;
-  doc: unknown;
 }
 
 export interface CreateSessionOptions<TContext extends Record<SessionContextKey, any> & SessionInput, TEvent extends { type: SessionEventName }> {
