@@ -505,9 +505,21 @@
   color: var(--code-text);
 }
 
+/*
+ * The log keeps its last entry in sight: reversed, a scrolled box starts
+ * at its end and stays there as entries come, and the list, pushed to the
+ * top while it's short, reads in order.
+ */
 .run__log {
-  list-style: none;
+  display: flex;
+  flex-direction: column-reverse;
   min-height: var(--space-16);
+}
+
+.run__entries {
+  margin: var(--space-0) var(--space-0) auto;
+  padding: var(--space-0);
+  list-style: none;
 }
 
 .run__entry--start,
