@@ -1,0 +1,308 @@
+// A notebook cell, as Lucy machines with views. The server renders a cell
+// (src/notebook/render.ts) and the browser takes it over (notebook.ts):
+// the code, editable, its bar, the compiler's problems, and the machine it
+// compiles to, running in a sandboxed iframe.
+//
+// What isn't the cell's state is plain JavaScript in cell-host.ts: the
+// compiler, the editor's keys, localStorage, and the words it shows. The
+// highlighted code and the state diagram are custom elements
+// (elements.ts), as a view can only show text.
+use './cell-host.ts' {
+  yes, no, keptSource, textOf, originalOf, keep, unedited, playgroundOf, cellClassOf,
+  isRunKey, preventDefault, editorKey, writingAfterKey, focusEditor, scrollEditorHome,
+  compileCell, compilingStatus, star, bang, countText, compiledStatus, failedStatus,
+  diagnosticsOf, warningsOf, shouldRun, jsOf, dtsOf, summaryOf, resultHasNoFactory, hasWarnings, factoryOf,
+  factoryListOf, eventsOf, frameName, stageDoc, pickedFactory, notRunYet, nothingToRun,
+  moreProblems, problemClass, problemWhere, problemText, nextProblem,
+  moreEvents, eventName, nextEvent, noEventsText, hasNoEvents,
+  moreOptions, optionValue, optionLabel, optionSelected, nextOption, isSingle,
+  quotedState, stateOf, dash, stateClassOf, notDoneOf, noViewOf, flashClass, graphOf, noGraphOf, frameStyleOf,
+  startEntryClass, startEntryText, reactedClass, reactedText, updateClass, updateText,
+  logClass, logText, crashClass, crashText, outgoing, hasNoState
+}
+use './runner-link.ts' { runnerLink }
+
+// One of the compiler's errors or warnings.
+machine problem {
+  input className
+  input where
+  input text
+
+  initial state shown {}
+
+  view {
+    <li class={className}><span class="cell__where">{where}</span> {text}</li>
+  }
+}
+
+// The problems of one compile. A new report replaces the last, as a list
+// can't be emptied (Lucy: home#N).
+machine report {
+  input diagnostics
+
+  initial state introducing {
+    => send(parent, reported, self) => filling
+  }
+
+  state filling {
+    => guard(moreProblems) => append(problems, spawn(problem) {
+      className = problemClass
+      where = problemWhere
+      text = problemText
+    }) => assign(index, nextProblem) => filling
+    => shown
+  }
+
+  state shown {}
+
+  view {
+    <ol class="cell__problems">{problems}</ol>
+  }
+}
+
+// A line of the log.
+machine entry {
+  input className
+  input text
+
+  initial state shown {}
+
+  view {
+    <li class={className}>{text}</li>
+  }
+}
+
+// A button for one of the running machine's events.
+machine eventButton {
+  input name
+
+  initial state ready {
+    click => send(parent, fire, context.name)
+  }
+
+  view {
+    <button type="button" class="cell__event" on:click={click}>{name}</button>
+  }
+}
+
+// A machine to pick, when the file has more than one.
+machine factoryOption {
+  input value
+  input label
+  input selected
+
+  initial state shown {}
+
+  view {
+    <option value={value} selected={selected}>{label}</option>
+  }
+}
+
+// One run of the machine: a fresh iframe, its state, its events as buttons,
+// its diagram, its view and its log. Restarting makes a new session.
+machine session {
+  input js
+  input host
+  input factory
+  input factories
+  input events
+  input frame
+  input doc
+
+  initial state introducing {
+    => send(parent, began, self) => assign(stateText, dash) => assign(stateClass, stateClassOf) => assign(notDone, yes) => assign(noView, yes) => assign(noGraph, yes) => assign(noEvents, hasNoEvents) => assign(noEventsNote, noEventsText) => assign(single, isSingle) => buttons
+  }
+
+  state buttons {
+    => guard(moreEvents) => append(buttons, spawn(eventButton) {
+      name = eventName
+    }) => assign(eventIndex, nextEvent) => buttons
+    => options
+  }
+
+  state options {
+    => guard(moreOptions) => append(options, spawn(factoryOption) {
+      value = optionValue
+      label = optionLabel
+      selected = optionSelected
+    }) => assign(optionIndex, nextOption) => options
+    => linking
+  }
+
+  state linking {
+    => assign(link, spawn(runnerLink) {
+      frame = context.frame
+      js = context.js
+      host = context.host
+      factory = context.factory
+    }) => running
+  }
+
+  state running {
+    started => guard(hasNoState) => send(parent, nothing)
+    started => assign(stateText, quotedState) => assign(notDone, notDoneOf) => assign(stateClass, flashClass) => assign(state, stateOf) => assign(noView, noViewOf) => append(log, spawn(entry) {
+      className = startEntryClass
+      text = startEntryText
+    })
+    graph => assign(graph, graphOf) => assign(noGraph, noGraphOf)
+    reacted => assign(stateText, quotedState) => assign(state, stateOf) => assign(notDone, notDoneOf) => assign(stateClass, flashClass) => append(log, spawn(entry) {
+      className = reactedClass
+      text = reactedText
+    })
+    update => assign(stateText, quotedState) => assign(state, stateOf) => assign(notDone, notDoneOf) => assign(stateClass, flashClass) => append(log, spawn(entry) {
+      className = updateClass
+      text = updateText
+    })
+    log => append(log, spawn(entry) {
+      className = logClass
+      text = logText
+    })
+    crashed => append(log, spawn(entry) {
+      className = crashClass
+      text = crashText
+    })
+    resized => assign(frameStyle, frameStyleOf)
+    typed => assign(dataText, textOf)
+    fire => send(link, post, outgoing)
+    restart => send(parent, restart)
+    pick => send(parent, pick)
+  }
+
+  view {
+    <div class="cell__row">
+      <span class="cell__key">state</span>
+      <output class={stateClass}>{stateText}</output>
+      <span class="cell__done" hidden={notDone}>final</span>
+      <select class="cell__select" aria-label="Machine to run" hidden={single} on:change={pick}>{options}</select>
+      <button type="button" class="cell__button" on:click={restart}>restart</button>
+    </div>
+    <div class="cell__row">
+      <span class="cell__key">send</span>
+      <span class="cell__events">{buttons}{noEventsNote}</span>
+      <input class="cell__data" type="text" placeholder="data (text or JSON)" spellcheck="false" aria-label="Data to send with the event" hidden={noEvents} on:input={typed}>
+    </div>
+    <div class="cell__graph" hidden={noGraph}>
+      <lucy-diagram graph={graph} current={state}></lucy-diagram>
+    </div>
+    <div class="cell__stage" hidden={noView}>
+      <iframe class="cell__frame" title="The machine’s view" sandbox="allow-scripts" name={frame} srcdoc={doc} style={frameStyle}></iframe>
+    </div>
+    <ol class="cell__log" aria-label="What the machine did">{log}</ol>
+  }
+}
+
+machine cell {
+  // Starting again: a new session, with the compiled machine and the one
+  // picked to run.
+  action restartSession = remove(sessions, context.session)
+  action startSession = append(sessions, spawn(session) {
+    js = context.js
+    host = context.host
+    factory = context.factory
+    factories = factoryListOf
+    events = eventsOf
+    frame = frameName
+    doc = stageDoc
+  })
+  action replaceReport = remove(reports, context.report)
+
+  // As the server renders it. Starting the machine runs the entry of its
+  // initial state on the server too, so the browser's own start (the kept
+  // edit, the editor) waits for the page to say it has taken over
+  // (Lucy: home#N).
+  initial state rendered {
+    takeOver => live
+  }
+
+  state live {
+    // Wherever the cell is, it can be edited, rerun and reset.
+    edit => assign(source, textOf) => action(keep) => assign(resetHidden, unedited) => assign(playground, playgroundOf) => action(scrollEditorHome) => live.waiting
+    key => guard(isRunKey) => action(preventDefault) => assign(force, yes) => live.compiling
+    key => assign(writing, writingAfterKey) => action(editorKey)
+    pointer => assign(writing, yes)
+    focus => assign(focused, yes) => assign(cellClass, cellClassOf)
+    blur => assign(focused, no) => assign(writing, no) => assign(cellClass, cellClassOf)
+    reset => assign(source, originalOf) => action(keep) => assign(resetHidden, unedited) => assign(playground, playgroundOf) => action(focusEditor) => assign(force, yes) => live.compiling
+    run => assign(force, yes) => live.compiling
+
+    // The session and the report say who they are, so they can be removed.
+    began => assign(session)
+    reported => assign(report)
+    nothing => assign(outHidden, yes) => assign(status, nothingToRun)
+    restart => restartSession => startSession
+    pick => assign(factory, pickedFactory) => restartSession => startSession
+
+    machine run {
+      // Taken over: the edit kept in this browser, if any.
+      initial state idle {
+        @entry => assign(source, keptSource) => assign(resetHidden, unedited) => assign(playground, playgroundOf) => assign(locked, no) => assign(status, notRunYet)
+        near => assign(force, yes) => compiling
+      }
+
+      // Typing: compile once it stops for a moment.
+      state waiting {
+        delay(300) => compiling
+      }
+
+      state compiling {
+        @entry => assign(count, star) => assign(status, compilingStatus)
+        invoke(compileCell) {
+          done => assign(result) => compiled
+          error => assign(count, bang) => assign(status, failedStatus) => assign(failed, yes) => assign(cellClass, cellClassOf) => replaceReport => append(reports, spawn(report) {
+            diagnostics = diagnosticsOf
+          }) => failed
+        }
+      }
+
+      state compiled {
+        @entry => assign(status, compiledStatus) => assign(failed, no) => assign(cellClass, cellClassOf) => assign(dts, dtsOf) => replaceReport
+        => guard(hasWarnings) => append(reports, spawn(report) {
+          diagnostics = warningsOf
+        }) => checked
+        => checked
+      }
+
+      // Run it again if it compiled to something new, or was asked to.
+      state checked {
+        => guard(shouldRun) => guard(resultHasNoFactory) => assign(js, jsOf) => assign(summary, summaryOf) => assign(force, no) => assign(count, countText) => assign(outHidden, yes) => restartSession => running
+        => guard(shouldRun) => assign(js, jsOf) => assign(summary, summaryOf) => assign(factory, factoryOf) => assign(force, no) => assign(count, countText) => assign(outHidden, no) => restartSession => startSession => running
+        => assign(count, countText) => running
+      }
+
+      state running {}
+
+      state failed {}
+    }
+  }
+
+  view {
+    <div class={cellClass}>
+      <div class="cell__code">
+        <div class="cell__layers">
+          <lucy-code class="cell__highlight" lang="lucy" pre-class="cell__pre" code={source}></lucy-code>
+          <textarea class="cell__input" value={source} spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Lucy source, editable. Shift+Enter runs it. Once you type, Tab indents; Escape, then Tab, moves on." hidden={locked} on:input={edit} on:keydown={key} on:pointerdown={pointer} on:focus={focus} on:blur={blur}></textarea>
+        </div>
+      </div>
+      <div class="cell__bar">
+        <span class="cell__count" aria-hidden="true">{count}</span>
+        <span class="cell__lang">lucy</span>
+        <span class="cell__status" aria-live="polite">{status}</span>
+        <button type="button" class="cell__reset" title="Put the cell back as it was" hidden={resetHidden} on:click={reset}>reset</button>
+        <a class="cell__open" href={playground}>playground ↗</a>
+      </div>
+      {reports}
+      <div class="cell__out" hidden={outHidden}>
+        {sessions}
+        <details class="cell__compiled" hidden={noHost}>
+          <summary class="cell__summary">{hostSummary}</summary>
+          <lucy-code lang="js" label="host.js" pre-class="cell__output" code={host}></lucy-code>
+        </details>
+        <details class="cell__compiled">
+          <summary class="cell__summary">{summary}</summary>
+          <lucy-code lang="js" label="JavaScript" pre-class="cell__output" code={js}></lucy-code>
+          <lucy-code lang="ts" label=".d.ts" pre-class="cell__output" code={dts}></lucy-code>
+        </details>
+      </div>
+    </div>
+  }
+}

@@ -11,7 +11,9 @@
 
 // While explore tries the machine out, what it does isn't reported.
 let quiet = false;
-const post = (message) => parent.postMessage({ lucyRunner: true, ...message }, '*');
+// `frame` is the iframe's name, so a page with many runners can tell them
+// apart (src/notebook/runner-link.ts).
+const post = (message) => parent.postMessage({ lucyRunner: true, frame: name, ...message }, '*');
 const log = (kind, text) => quiet || post({ type: 'log', kind, text });
 
 // A value as text for the context pane: machines and DOM events by name,

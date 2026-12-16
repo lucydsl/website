@@ -1,11 +1,9 @@
 ---
 // A notebook cell on a hand-written page: a Lucy machine (and what its
-// `use` imports and :symbols name, as host.js), highlighted here, with the
-// same markup the docs' cells get (src/notebook/chrome.ts). In the browser
-// src/notebook/cell.ts makes it editable and runs it.
-import Prism from 'prismjs';
-import '../prism.ts';
-import { encodeSource } from '../workbench/codec.ts';
+// `use` imports and :symbols name, as host.js). The cell is itself a Lucy
+// machine with a view (src/notebook/cell.lucy), rendered here as it
+// starts, and taken over in the browser by src/notebook/notebook.ts.
+import { renderCell } from '../notebook/render.ts';
 
 interface Props {
   lucy: string;
@@ -13,15 +11,5 @@ interface Props {
 }
 
 const { lucy, host = '' } = Astro.props;
-const source = lucy.replace(/\n*$/, '\n');
-const html = Prism.highlight(source, Prism.languages.lucy, 'lucy');
 ---
-<lucy-cell class="cell" data-host={host || undefined}>
-  <pre class="language-lucy"><code class="language-lucy" set:html={html} /></pre>
-  <div class="cell__bar">
-    <span class="cell__count" aria-hidden="true">[ ]</span>
-    <span class="cell__lang">lucy</span>
-    <span class="cell__status" aria-live="polite"></span>
-    <a class="cell__open" href={`playground/#${encodeSource({ lucy: source, host })}`}>playground ↗</a>
-  </div>
-</lucy-cell>
+<Fragment set:html={renderCell({ lucy, host })} />

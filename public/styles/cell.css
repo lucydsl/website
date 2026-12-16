@@ -222,7 +222,17 @@
   animation: cell-changed var(--duration-300) var(--ease-in-out);
 }
 
+/* The next change: the same flash under another name, so it plays again */
+.cell__state--changed-again {
+  animation: cell-changed-again var(--duration-300) var(--ease-in-out);
+}
+
 @keyframes cell-changed {
+  from { box-shadow: 0 0 0 var(--space-1) var(--surface-accent-soft); }
+  to { box-shadow: 0 0 0 var(--space-0) transparent; }
+}
+
+@keyframes cell-changed-again {
   from { box-shadow: 0 0 0 var(--space-1) var(--surface-accent-soft); }
   to { box-shadow: 0 0 0 var(--space-0) transparent; }
 }
