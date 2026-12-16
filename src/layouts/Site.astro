@@ -8,6 +8,7 @@ import Footer from '../components/Footer.astro';
 import Icons from '../components/Icons.astro';
 import Nav from '../components/Nav.astro';
 import Sidebar from '../components/Sidebar.astro';
+import { renderCells } from '../notebook/render.ts';
 
 interface Props {
   title: string;
@@ -18,7 +19,7 @@ interface Props {
 
 const { title, description, base, styles = [] } = Astro.props;
 // The page, rendered first: the bar offers "Run all" if it has cells.
-const page = await Astro.slots.render('default');
+const page = renderCells(await Astro.slots.render('default'));
 const cells = page.match(/<lucy-cell\b/g)?.length ?? 0;
 ---
 <!doctype html>
@@ -49,9 +50,8 @@ const cells = page.match(/<lucy-cell\b/g)?.length ?? 0;
 </div>
 <Footer />
 <script>
-  import { defineCell, runAll } from '../notebook/cell.ts';
-  defineCell();
-  document.querySelector('[data-action="run-all"]')?.addEventListener('click', runAll);
+  import { startNotebook } from '../notebook/notebook.ts';
+  startNotebook();
 </script>
 </body>
 </html>

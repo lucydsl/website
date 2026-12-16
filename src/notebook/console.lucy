@@ -1,0 +1,334 @@
+// The console at the top of the home page, as Lucy machines with views:
+// an island (@lucy/astro), rendered on the server as a session already
+// under way (looking at the toggle, then running it) and taken over in the
+// browser, where the toggle it ends on is running.
+//
+// The console's modes are states (starting, ready, executing, printing,
+// applying, editing, sending); the machine that's running is in its
+// context, as it's orthogonal to them (Lucy: home#26). What it prints is a
+// screen of lines, each a machine; `clear` replaces the screen, as a list
+// can't be emptied (Lucy: home#19). The keys under the prompt are a keypad,
+// replaced when a machine starts or stops. What a command does is worked
+// out in console-host.ts, in plain JavaScript: the commands, completion,
+// the compiler.
+use './console-host.ts' {
+  yes, no, none, noLines, needsScript, toggleName, toggleState, onServer, inBrowser, advanceCount, livePlaceholder, loadingStatus, readyStatus, compilerLoader,
+  shellKeys, runningKeys, moreKeys, keyLabel, keyClass, nextKey,
+  openingLines, moreOpening, openingIsIntro, openingIsEntry, openingIsCode, nextOpening,
+  isCodeLine, isEntryLine, itemText, itemClass, itemLang, itemCount, itemName, itemState, itemPlain,
+  openingText, openingClass, openingLang, openingCount, openingName, openingState, openingPlain,
+  preventDefault, isBlank, typedCommand, pressedCommand, toolCommand, empty, echoLine, withCommand, zero,
+  isHistoryKey, backAfterKey, recalled, completesOne, completed, completesMany, matchesLine, isClearKey,
+  executeCommand, startToggle, failedResult, moreLines, nextLine, nextLineIndex,
+  isRunEffect, isStopEffect, isEditEffect, isClearEffect, isSendEffect, isGoEffect, navigate,
+  effectName, effectState, effectEvents, effectQuiet, frameName, stageDoc, effectJs, effectHost, effectFactory, frameTitleOf,
+  draftOf, draftRowsOf, draftLabelOf, editHostOf, textOf, isRunDraftKey, isCancelDraftKey, isIndentKey, indent, scratchRun, draftText, draftHostOf, draftCode,
+  focusDraft, focusPrompt, effectEvent,
+  isQuiet, quotedState, stateOf, contextOf, doneOf, noViewOf, startedLine, graphOf, noGraphOf,
+  reactedLine, updateLine, logLine, crashLine, frameStyleOf
+}
+use './runner-link.ts' { runnerLink }
+
+// A line of output.
+machine outLine {
+  input className
+  input text
+
+  initial state shown {}
+
+  view {
+    <p class={className}>{text}</p>
+  }
+}
+
+// A command, as it was typed: its count and the prompt it was typed at.
+machine entryLine {
+  input count
+  input name
+  input state
+  input plain
+  input text
+
+  initial state shown {}
+
+  view {
+    <p class="console__entry"><span class="console__count">{count}</span><span class="console__prompt"><span class="console__machine-name" hidden={plain}>{name}</span><span class="console__state" hidden={plain}>{state}</span>›</span><span class="console__command">{text}</span></p>
+  }
+}
+
+// Code, highlighted (elements.ts). Until the page's script runs, it's the
+// code as text.
+machine codeLine {
+  input lang
+  input text
+
+  initial state shown {}
+
+  view {
+    <lucy-code lang={lang} pre-class="console__code" code={text}><pre class="console__code"><code>{text}</code></pre></lucy-code>
+  }
+}
+
+// What the console says first.
+machine introLine {
+  initial state shown {}
+
+  view {
+    <p class="console__out console__out--muted">Lucy’s compiler, running in this page. Type <kbd class="console__kbd">help</kbd>, or tap a key below.</p>
+  }
+}
+
+// Everything printed since the last `clear`. The first screen starts with
+// the session so far.
+machine screen {
+  input opening
+
+  initial state introducing {
+    => send(parent, screenReady, self) => opening
+  }
+
+  // A list from an array: one at a time, with an index (Lucy: home#25).
+  state opening {
+    => guard(openingIsIntro) => append(lines, spawn(introLine)) => assign(openingIndex, nextOpening) => opening
+    => guard(openingIsEntry) => append(lines, spawn(entryLine) {
+      count = openingCount
+      name = openingName
+      state = openingState
+      plain = openingPlain
+      text = openingText
+    }) => assign(openingIndex, nextOpening) => opening
+    => guard(openingIsCode) => append(lines, spawn(codeLine) {
+      lang = openingLang
+      text = openingText
+    }) => assign(openingIndex, nextOpening) => opening
+    => guard(moreOpening) => append(lines, spawn(outLine) {
+      className = openingClass
+      text = openingText
+    }) => assign(openingIndex, nextOpening) => opening
+    => ready
+  }
+
+  state ready {
+    print => guard(isCodeLine) => append(lines, spawn(codeLine) {
+      lang = itemLang
+      text = itemText
+    })
+    print => guard(isEntryLine) => append(lines, spawn(entryLine) {
+      count = itemCount
+      name = itemName
+      state = itemState
+      plain = itemPlain
+      text = itemText
+    })
+    print => append(lines, spawn(outLine) {
+      className = itemClass
+      text = itemText
+    })
+  }
+
+  // In an element of its own: a view that's only a list loses what it
+  // appends before it's put on the page (Lucy: home#20).
+  view {
+    <div class="console__session">{lines}</div>
+  }
+}
+
+// One of the keys under the prompt.
+machine keyButton {
+  input label
+  input className
+  input locked
+
+  initial state ready {
+    click => send(parent, pressed, context.label)
+  }
+
+  view {
+    <button type="button" class={className} disabled={locked} on:click={click}>{label}</button>
+  }
+}
+
+// The keys under the prompt: what you'd likely type next.
+machine keypad {
+  input keys
+  input locked
+
+  initial state introducing {
+    => send(parent, keypadReady, self) => filling
+  }
+
+  state filling {
+    => guard(moreKeys) => append(buttons, spawn(keyButton) {
+      label = keyLabel
+      className = keyClass
+      locked = context.locked
+    }) => assign(keyIndex, nextKey) => filling
+    => ready
+  }
+
+  state ready {
+    pressed => send(parent, pressed)
+  }
+
+  view {
+    <div class="console__keys" role="group" aria-label="Commands to try">{buttons}</div>
+  }
+}
+
+machine console {
+  input toggle
+
+  action dropScreen = remove(screens, context.screen)
+  action freshScreen = append(screens, spawn(screen) {
+    opening = noLines
+  })
+  action dropKeypad = remove(keypads, context.keypad)
+  action echo = send(screen, print, echoLine)
+
+  // As the server renders it: the session so far, and nothing works yet.
+  // In the browser it goes on at once (Lucy: home#23).
+  initial state rendered {
+    @entry => assign(status, needsScript) => assign(placeholder, needsScript) => assign(locked, yes) => assign(runningName, toggleName) => assign(runningState, toggleState) => assign(notRunning, no) => assign(machineHidden, yes) => assign(noGraph, yes) => assign(noView, yes) => append(screens, spawn(screen) {
+      opening = openingLines
+    }) => append(keypads, spawn(keypad) {
+      keys = runningKeys
+      locked = onServer
+    })
+    => guard(inBrowser) => live
+    screenReady => assign(screen)
+    keypadReady => assign(keypad)
+  }
+
+  state live {
+    @entry => action(advanceCount) => assign(locked, no) => assign(placeholder, livePlaceholder) => assign(status, loadingStatus) => assign(loader, spawn(compilerLoader))
+    compilerReady => assign(status, readyStatus)
+    screenReady => assign(screen)
+    keypadReady => assign(keypad)
+    clear => dropScreen => freshScreen => action(focusPrompt)
+
+    // What the running machine does, from its runner.
+    started => guard(isQuiet) => assign(quiet, no) => assign(runningState, quotedState) => assign(machineState, stateOf) => assign(machineContext, contextOf) => assign(machineDone, doneOf) => assign(machineHidden, no) => assign(noView, noViewOf)
+    started => assign(runningState, quotedState) => assign(machineState, stateOf) => assign(machineContext, contextOf) => assign(machineDone, doneOf) => assign(machineHidden, no) => assign(noView, noViewOf) => send(screen, print, startedLine)
+    graph => assign(graph, graphOf) => assign(noGraph, noGraphOf)
+    reacted => assign(runningState, quotedState) => assign(machineState, stateOf) => assign(machineContext, contextOf) => assign(machineDone, doneOf) => send(screen, print, reactedLine)
+    update => assign(runningState, quotedState) => assign(machineState, stateOf) => assign(machineContext, contextOf) => assign(machineDone, doneOf) => send(screen, print, updateLine)
+    log => send(screen, print, logLine)
+    crashed => send(screen, print, crashLine)
+    resized => assign(frameStyle, frameStyleOf)
+
+    machine mode {
+      // Carry on the session: the toggle, running, as it says.
+      initial state starting {
+        invoke(startToggle) {
+          done => assign(result) => applying
+          error => ready
+        }
+      }
+
+      state ready {
+        submit => guard(isBlank) => action(preventDefault)
+        submit => action(preventDefault) => assign(command, typedCommand) => assign(inputValue, empty) => echo => assign(history, withCommand) => assign(back, zero) => executing
+        pressed => assign(command, pressedCommand) => echo => assign(history, withCommand) => assign(back, zero) => executing
+        help => assign(command, toolCommand) => echo => assign(history, withCommand) => assign(back, zero) => executing
+        key => guard(isHistoryKey) => action(preventDefault) => assign(back, backAfterKey) => assign(inputValue, recalled)
+        key => guard(completesOne) => action(preventDefault) => assign(inputValue, completed)
+        key => guard(completesMany) => action(preventDefault) => send(screen, print, matchesLine)
+        key => guard(isClearKey) => action(preventDefault) => dropScreen => freshScreen
+      }
+
+      state executing {
+        invoke(executeCommand) {
+          done => assign(result) => printing
+          error => assign(result, failedResult) => printing
+        }
+      }
+
+      state printing {
+        => guard(moreLines) => send(screen, print, nextLine) => assign(lineIndex, nextLineIndex) => printing
+        => assign(lineIndex, zero) => applying
+      }
+
+      // What the command does to the console.
+      state applying {
+        => guard(isRunEffect) => assign(notRunning, no) => assign(runningName, effectName) => assign(runningState, effectState) => assign(events, effectEvents) => assign(quiet, effectQuiet) => assign(machineHidden, yes) => assign(noView, yes) => assign(noGraph, yes) => assign(frame, frameName) => assign(frameTitle, frameTitleOf) => assign(doc, stageDoc) => assign(link, spawn(runnerLink) {
+          frame = context.frame
+          js = effectJs
+          host = effectHost
+          factory = effectFactory
+        }) => dropKeypad => append(keypads, spawn(keypad) {
+          keys = runningKeys
+          locked = no
+        }) => ready
+        => guard(isStopEffect) => send(link, halt) => assign(notRunning, yes) => assign(machineHidden, yes) => assign(doc, none) => assign(graph, none) => assign(noGraph, yes) => dropKeypad => append(keypads, spawn(keypad) {
+          keys = shellKeys
+          locked = no
+        }) => ready
+        => guard(isEditEffect) => assign(draft, draftOf) => assign(draftRows, draftRowsOf) => assign(draftLabel, draftLabelOf) => assign(draftHost, editHostOf) => editing
+        => guard(isClearEffect) => dropScreen => freshScreen => ready
+        => guard(isSendEffect) => send(link, post, effectEvent) => sending
+        => guard(isGoEffect) => action(navigate) => ready
+        => ready
+      }
+
+      // Writing a machine, in the screen; the prompt waits.
+      state editing {
+        @entry => assign(editing, yes) => action(focusDraft)
+        @exit => assign(editing, no) => action(focusPrompt)
+        drafting => assign(draft, textOf)
+        draftKey => guard(isRunDraftKey) => action(preventDefault) => assign(scratch, draftText) => assign(scratchHost, draftHostOf) => assign(command, scratchRun) => echo => send(screen, print, draftCode) => executing
+        draftKey => guard(isCancelDraftKey) => ready
+        draftKey => guard(isIndentKey) => action(preventDefault) => action(indent)
+        runDraft => assign(scratch, draftText) => assign(scratchHost, draftHostOf) => assign(command, scratchRun) => echo => send(screen, print, draftCode) => executing
+        cancelDraft => ready
+
+        view(editor) {
+          <div class="console__editor">
+            <textarea class="console__textarea" rows={draftRows} spellcheck="false" autocapitalize="off" aria-label={draftLabel} value={draft} on:input={drafting} on:keydown={draftKey}></textarea>
+            <p class="console__actions">
+              <button type="button" class="console__key console__key--event" on:click={runDraft}>run it</button>
+              <button type="button" class="console__key" on:click={cancelDraft}>cancel</button>
+              <span class="console__hint">Ctrl+Enter runs it · Esc cancels</span>
+            </p>
+          </div>
+        }
+      }
+
+      // An event sent to the machine: a moment for it to answer before the
+      // prompt comes back.
+      state sending {
+        delay(60) => ready
+      }
+    }
+  }
+
+  view {
+    <div class="console">
+      <div class="console__bar">
+        <span class="console__lang">console</span>
+        <span class="console__status" aria-live="polite">{status}</span>
+        <button type="button" class="console__tool" disabled={locked} on:click={help}>help</button>
+        <button type="button" class="console__tool" disabled={locked} on:click={clear}>clear</button>
+      </div>
+      <div class="console__screen" role="log" aria-label="Console output" tabindex="0">
+        <div class="console__lines">
+          {screens}
+          {part(editor)}
+        </div>
+      </div>
+      <div class="console__machine" hidden={machineHidden}>
+        <div class="console__graph" hidden={noGraph}>
+          <lucy-diagram graph={graph} current={machineState}></lucy-diagram>
+        </div>
+        <div class="console__view" hidden={noView}>
+          <iframe class="console__frame" title={frameTitle} sandbox="allow-scripts" srcdoc={doc} style={frameStyle}></iframe>
+        </div>
+      </div>
+      <form class="console__form" hidden={editing} on:submit={submit}>
+        <span class="console__count" aria-hidden="true">[ ]</span>
+        <span class="console__prompt"><span class="console__machine-name" hidden={notRunning}>{runningName}</span><span class="console__state" hidden={notRunning}>{runningState}</span>›</span>
+        <input class="console__input" type="text" aria-label="Command" placeholder={placeholder} autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="send" disabled={locked} value={inputValue} on:keydown={key}>
+      </form>
+      {keypads}
+    </div>
+  }
+}

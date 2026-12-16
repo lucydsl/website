@@ -66,6 +66,16 @@ const grammar = (lang: string) =>
   lang === 'lucy' ? Prism.languages.lucy : lang === 'ts' ? Prism.languages.typescript : Prism.languages.javascript;
 export const highlight = (code: string, lang: 'lucy' | 'js' | 'ts') => Prism.highlight(code, grammar(lang), lang);
 
+// Code as <lucy-code> shows it (elements.ts), and the server too
+// (render.ts). Under a textarea (`editor`), it ends with a newline, which
+// a <pre> needs to show its last line's height when the textarea's code
+// ends with an empty line; a Lucy source in a cell, which is also under a
+// textarea, ends with its own.
+export const codeHtml = (code: string, lang: 'lucy' | 'js' | 'ts', editor = false) =>
+  editor
+    ? highlight(code, lang) + '\n'
+    : highlight(lang === 'lucy' ? code : code.replace(/\n$/, ''), lang) + (lang === 'lucy' ? '\n' : '');
+
 // "createTodoList" -> "todoList"; the default export is the file's own machine.
 export const machineName = (factory: string) =>
   factory === 'default' ? undefined : factory.replace(/^create/, '').replace(/^./, (c) => c.toLowerCase());
@@ -85,27 +95,13 @@ export function parseData(text: string): unknown {
   }
 }
 
-// The page a machine runs in: the runner, and the site's styles for its view.
-export function stageDocument() {
+// The page a machine runs in: the runner, and the site's styles for its
+// view. `frame` names it in the messages it posts.
+export function stageDocument(frame = '') {
   const base = document.baseURI;
-  return `<!doctype html><html><head><meta charset="utf-8"><base href="${base}">
+  return `<!doctype html><html data-frame="${frame}"><head><meta charset="utf-8"><base href="${base}">
 <link rel="stylesheet" href="styles/tokens.css"><link rel="stylesheet" href="styles/fonts.css">
 <link rel="stylesheet" href="styles/base.css"><link rel="stylesheet" href="styles/stage.css"></head>
 <body class="stage-page"><div class="stage"></div><script type="module">${runnerSource.replace(/<\/script/gi, '<\\/script')}</script></body></html>`;
 }
 
-export function runnerFrame(title: string, className: string): HTMLIFrameElement {
-  const frame = document.createElement('iframe');
-  frame.className = className;
-  frame.title = title;
-  frame.setAttribute('sandbox', 'allow-scripts');
-  frame.srcdoc = stageDocument();
-  return frame;
-}
-
-export function el<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, text?: string): HTMLElementTagNameMap[K] {
-  const node = document.createElement(tag);
-  node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-}

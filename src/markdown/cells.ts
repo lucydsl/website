@@ -1,9 +1,13 @@
 // Cells: every `lucy` code block in the docs that compiles as it is (some
-// are fragments of a file) becomes a notebook cell, <lucy-cell>, which the
-// browser makes editable and runs (src/notebook/cell.ts). The compiler
-// checks each one here, when the site is built, so only blocks that
-// compile become cells; the rest stay plain code, labelled as fragments.
-// Without JavaScript a cell is its code and a link to the playground.
+// are fragments of a file) becomes a notebook cell. The compiler checks
+// each one here, when the site is built, so only blocks that compile become
+// cells; the rest stay plain code, labelled as fragments.
+//
+// A cell is a Lucy machine with a view (src/notebook/cell.lucy), which
+// this plugin can't render, as it runs outside Vite: it leaves
+// <lucy-cell data-cell="…"></lucy-cell> with the source, and the layout
+// renders the machine there (src/notebook/render.ts). Without JavaScript a
+// cell is its code and a link to the playground.
 //
 // A ```host block right after a cell is what the page supplies its machine
 // (host.js: the guards, actions and imports a stand-in would make
@@ -13,7 +17,6 @@ import type { HastPluginDefinition } from 'satteri';
 import type { Element, ElementContent, Root, RootContent } from 'hast';
 import * as liblucy from '@lucy/liblucy';
 import { encodeSource } from '../workbench/codec.ts';
-import { cellElement } from '../notebook/chrome.ts';
 
 await liblucy.ready;
 
@@ -70,7 +73,12 @@ export const cells: HastPluginDefinition = {
         continue;
       }
       if (host) ctx.removeNode(next as Element);
-      ctx.wrapNode(node, cellElement(`playground/#${encodeSource({ lucy: source, host })}`, host));
+      ctx.replaceNode(node, {
+        type: 'element',
+        tagName: 'lucy-cell',
+        properties: { dataCell: encodeSource({ lucy: source, host }) },
+        children: [],
+      });
     }
   },
 };

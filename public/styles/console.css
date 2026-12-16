@@ -1,6 +1,6 @@
 /*
- * The console on the home page (src/components/Console.astro, made live by
- * src/notebook/console.ts): a cell's kin, on the same kernel. Its bar; the
+ * The console on the home page (src/notebook/console.lucy, an island in
+ * src/components/Console.astro): a cell's kin, on the same kernel. Its bar; the
  * session, which scrolls inside a box of fixed height, so nothing it
  * prints moves the page; the machine that's running, its diagram and view,
  * above the prompt; the prompt; and the keys under it, one row that
@@ -67,9 +67,12 @@
   background: var(--surface-sunken);
 }
 
-/* The session */
+/* The session. It scrolls from the bottom (column-reverse), so it shows
+   the end, where it's got to, and stays there as lines are printed. */
 .console__screen {
   flex: 1;
+  display: flex;
+  flex-direction: column-reverse;
   min-height: 0;
   padding: var(--space-3) var(--space-4);
   overflow-y: auto;
@@ -77,6 +80,11 @@
   font-family: var(--font-lucy-code);
   font-size: var(--text-lucy-code);
   line-height: var(--leading-relaxed);
+}
+
+/* The lines, at the top while there are few */
+.console__lines {
+  margin-block-end: auto;
 }
 
 .console__entry {
