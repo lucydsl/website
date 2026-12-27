@@ -16,7 +16,7 @@ import { decodeHash, type Source } from '../workbench/codec.ts';
 type Cell = ReturnType<typeof createCell>;
 // The declarations want a context with every key the machine assigns, not
 // the few it starts with (Lucy: home#27).
-type Context = Record<CellContextKey, unknown>;
+type Context = Record<CellContextKey, any>;
 
 export const cells: Cell[] = [];
 

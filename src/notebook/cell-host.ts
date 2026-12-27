@@ -1,8 +1,8 @@
 // What cell.lucy's machines use: every function is called with the
-// machine's context and the event, as Lucy calls them. Most only work out
-// a value to assign or show, since a Lucy view shows keys and an assign
-// can't hold a literal or an expression (Lucy: home#24). The rest is what
-// isn't the cell's state: the compiler, the editor's keys and localStorage.
+// machine's context and the event, as Lucy calls them. Some work out a
+// value to assign or show, as Lucy names values but never computes them;
+// the rest is what isn't the cell's state: the compiler, the editor's keys
+// and localStorage.
 import { encodeSource } from '../workbench/codec.ts';
 import { machineEvents } from '../workbench/events.ts';
 import type { Graph } from './graph.ts';
@@ -17,18 +17,6 @@ interface Event {
 }
 type Fn<T> = (context: Context, event: Event) => T;
 
-// ----- Constants -------------------------------------------------------------
-// An assign takes a function, so a constant is one too.
-
-export const yes: Fn<boolean> = () => true;
-export const no: Fn<boolean> = () => false;
-export const dash: Fn<string> = () => '–';
-export const star: Fn<string> = () => '[*]';
-export const bang: Fn<string> = () => '[!]';
-export const notRunYet: Fn<string> = () => 'not run yet';
-export const failedStatus: Fn<string> = () => 'didn’t compile';
-export const stateClassOf: Fn<string> = () => 'cell__state';
-
 // ----- The cell, as the server renders it ------------------------------------
 
 // The names host.js exports, for its summary.
@@ -38,7 +26,8 @@ const exportsOf = (host: string) =>
 const playground = (lucy: string, host: string) => `playground/#${encodeSource({ lucy, host })}`;
 
 // The context a cell starts with, on the server and again in the browser,
-// which has to start where the server's HTML is.
+// which has to start where the server's HTML is: what comes from its code
+// (the constants are its inputs' defaults, in cell.lucy).
 export function cellContext({ lucy, host = '' }: { lucy: string; host?: string }) {
   const original = lucy.replace(/\n*$/, '\n');
   const names = exportsOf(host);
@@ -49,15 +38,6 @@ export function cellContext({ lucy, host = '' }: { lucy: string; host?: string }
     noHost: names.length === 0,
     hostSummary: `host.js · ${names.join(', ')}`,
     playground: playground(original, host),
-    cellClass: 'cell',
-    count: '[ ]',
-    status: '',
-    resetHidden: true,
-    locked: true,
-    outHidden: true,
-    summary: 'compiled output',
-    js: '',
-    dts: '',
   };
 }
 
@@ -93,9 +73,6 @@ export const keep: Fn<void> = (context) => {
   }
 };
 
-// The text of the element a DOM event came from: the editor, a data field.
-export const textOf: Fn<string> = (context, event) => event.data?.target?.value ?? '';
-export const originalOf: Fn<string> = (context) => context.original;
 export const unedited: Fn<boolean> = (context) => context.source === context.original;
 export const playgroundOf: Fn<string> = (context) => new URL(playground(context.source, context.host), document.baseURI).href;
 
@@ -160,13 +137,10 @@ export const compiledStatus: Fn<string> = (context) =>
 export const nothingToRun: Fn<string> = (context) => `${context.status} · no states to run`;
 
 // The result of a compile is the invoke's data; its problems are what it threw.
-export const diagnosticsOf: Fn<Diagnostic[]> = (context, event) => event.data;
-export const warningsOf: Fn<Diagnostic[]> = (context) => context.result.warnings;
-export const hasWarnings: Fn<boolean> = (context) => context.result.warnings.length > 0;
+export const diagnosticsOf: Fn<Problem[]> = (context, event) => problems(event.data);
+export const warningsOf: Fn<Problem[]> = (context) => problems(context.result.warnings);
 export const shouldRun: Fn<boolean> = (context) => Boolean(context.force) || context.result.js !== context.js;
 export const resultHasNoFactory: Fn<boolean> = (context) => factoriesOf(context.result.js).length === 0;
-export const jsOf: Fn<string> = (context) => context.result.js;
-export const dtsOf: Fn<string> = (context) => context.result.dts;
 export const summaryOf: Fn<string> = (context) => `compiled output · ${context.js.split('\n').length} lines of JavaScript`;
 
 // The machine to run: the one picked, while it's still there, or the last.
@@ -178,17 +152,18 @@ export const pickedFactory: Fn<string> = (context, event) => event.data?.target?
 
 // ----- The report: the compiler's problems ------------------------------------
 
-const index = (context: Context, key: string): number => context[key] ?? 0;
-const problem = (context: Context): Diagnostic => context.diagnostics[index(context, 'index')];
-
-export const moreProblems: Fn<boolean> = (context) => index(context, 'index') < context.diagnostics.length;
-export const nextProblem: Fn<number> = (context) => index(context, 'index') + 1;
-export const problemClass: Fn<string> = (context) => `cell__problem cell__problem--${problem(context).severity}`;
-export const problemWhere: Fn<string> = (context) => {
-  const { line, column, severity } = problem(context);
-  return (line > 0 ? `${line}:${column + 1} ` : '') + severity;
-};
-export const problemText: Fn<string> = (context) => problem(context).message;
+// A problem as a problem machine (cell.lucy) shows it.
+interface Problem {
+  className: string;
+  where: string;
+  text: string;
+}
+const problems = (diagnostics: Diagnostic[]): Problem[] =>
+  diagnostics.map(({ line, column, severity, message }) => ({
+    className: `cell__problem cell__problem--${severity}`,
+    where: (line > 0 ? `${line}:${column + 1} ` : '') + severity,
+    text: message,
+  }));
 
 // ----- A session: the machine, running ------------------------------------------
 
@@ -199,19 +174,14 @@ export const stageDoc: Fn<string> = (context) => stageDocument(context.frame);
 export const factoryListOf: Fn<string[]> = (context) => factoriesOf(context.js);
 export const eventsOf: Fn<string[]> = (context) => machineEvents(context.source, machineName(context.factory));
 
-export const hasNoEvents: Fn<boolean> = (context) => context.events.length === 0;
 export const noEventsText: Fn<string> = (context) => (context.events.length ? '' : 'no events');
-export const moreEvents: Fn<boolean> = (context) => index(context, 'eventIndex') < context.events.length;
-export const eventName: Fn<string> = (context) => context.events[index(context, 'eventIndex')];
-export const nextEvent: Fn<number> = (context) => index(context, 'eventIndex') + 1;
 
 export const isSingle: Fn<boolean> = (context) => context.factories.length < 2;
-export const moreOptions: Fn<boolean> = (context) => !isSingle(context, { type: '' }) && index(context, 'optionIndex') < context.factories.length;
-const option = (context: Context): string => context.factories[index(context, 'optionIndex')];
-export const optionValue: Fn<string> = (context) => option(context);
-export const optionLabel: Fn<string> = (context) => machineName(option(context)) ?? 'the file’s machine';
-export const optionSelected: Fn<boolean> = (context) => option(context) === context.factory;
-export const nextOption: Fn<number> = (context) => index(context, 'optionIndex') + 1;
+// The machines to pick from, when there's more than one.
+export const optionsOf: Fn<{ value: string; label: string; selected: boolean }[]> = (context) =>
+  isSingle(context, { type: '' })
+    ? []
+    : context.factories.map((value: string) => ({ value, label: machineName(value) ?? 'the file’s machine', selected: value === context.factory }));
 
 // What the runner says: the event's data is its message.
 interface Report {
@@ -229,11 +199,7 @@ interface Report {
 }
 const report = (event: Event): Report => event.data ?? {};
 
-export const hasNoState: Fn<boolean> = (context, event) => report(event).state === undefined;
-export const stateOf: Fn<string> = (context, event) => report(event).state ?? '';
 export const quotedState: Fn<string> = (context, event) => `'${report(event).state}'`;
-export const notDoneOf: Fn<boolean> = (context, event) => !report(event).done;
-export const noViewOf: Fn<boolean> = (context, event) => !report(event).hasView;
 
 // A change of state flashes. Setting the same class again wouldn't restart
 // the animation, and there's no reaching the element (Lucy: home#18), so
@@ -248,19 +214,14 @@ export const noGraphOf: Fn<boolean> = (context, event) => !moves(report(event).g
 export const frameStyleOf: Fn<string> = (context, event) => `height: ${Math.min(report(event).height ?? 0, 360)}px`;
 
 const entryClass = (kind: string) => `cell__entry cell__entry--${kind}`;
-export const startEntryClass: Fn<string> = () => entryClass('start');
 export const startEntryText: Fn<string> = (context, event) => `starts in '${report(event).state}'`;
 export const reactedClass: Fn<string> = (context, event) => entryClass(report(event).handled ? 'event' : 'ignored');
 export const reactedText: Fn<string> = (context, event) => {
   const { handled, changed, state, event: name } = report(event);
   return `${name} ${!handled ? 'isn’t handled here' : changed ? `→ '${state}'` : 'changed nothing'}`;
 };
-export const updateClass: Fn<string> = () => entryClass('self');
 export const updateText: Fn<string> = (context, event) => `on its own → '${report(event).state}'`;
 export const logClass: Fn<string> = (context, event) => entryClass(report(event).kind ?? 'note');
-export const logText: Fn<string> = (context, event) => report(event).text ?? '';
-export const crashClass: Fn<string> = () => entryClass('error');
-export const crashText: Fn<string> = (context, event) => report(event).message ?? '';
 
 // An event button's click: its name, with what's in the data field.
 export const outgoing: Fn<{ type: string; data?: unknown }> = (context, event) => {

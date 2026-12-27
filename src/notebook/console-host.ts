@@ -2,8 +2,9 @@
 // calls them. The commands themselves are here, in plain JavaScript:
 // `execute` works out what a line prints and what it does to the console
 // (an effect: run a machine, stop it, edit, clear, send it an event, go to
-// a page), and the machine prints it and does it. The rest are the small
-// functions a Lucy assign or guard needs for each value (Lucy: home#24).
+// a page), and the machine prints it and does it. The rest work out what
+// a Lucy assign or guard needs, as Lucy names values but never computes
+// them.
 import { encodeSource } from '../workbench/codec.ts';
 import { examples, exampleById } from '../workbench/examples.ts';
 import { machineEvents } from '../workbench/events.ts';
@@ -34,22 +35,6 @@ interface Event {
 }
 type Fn<T> = (context: Context, event: Event) => T;
 
-// ----- Constants -------------------------------------------------------------
-
-export const yes: Fn<boolean> = () => true;
-export const no: Fn<boolean> = () => false;
-export const none: Fn<null> = () => null;
-export const empty: Fn<string> = () => '';
-export const zero: Fn<number> = () => 0;
-export const noLines: Fn<Line[]> = () => [];
-export const needsScript: Fn<string> = () => 'needs JavaScript';
-export const toggleName: Fn<string> = () => 'toggle';
-export const toggleState: Fn<string> = () => "'disabled'";
-export const livePlaceholder: Fn<string> = () => 'type a command, or tap one below';
-export const loadingStatus: Fn<string> = () => 'loading the compiler';
-export const readyStatus: Fn<string> = () => 'ready';
-export const toolCommand: Fn<string> = () => 'help';
-export const scratchRun: Fn<string> = () => 'run scratch';
 
 // Where the machine is: the server renders it, the browser runs it.
 export const onServer: Fn<boolean> = () => typeof document === 'undefined';
@@ -76,56 +61,34 @@ export function compilerLoader({ parent }: { parent: { send(event: { type: strin
 // ----- Lines -----------------------------------------------------------------
 
 type Tone = 'plain' | 'muted' | 'live' | 'error' | 'warning';
+// A line machine (console.lucy) shows its kind by the flag that's set.
 export type Line =
-  | { kind: 'out'; tone: Tone; text: string }
-  | { kind: 'code'; lang: 'lucy' | 'js' | 'ts'; text: string }
-  | { kind: 'entry'; count: string; name: string; state: string; plain: boolean; text: string }
-  | { kind: 'intro' };
+  | { kind: 'out'; tone: Tone; text: string; className: string }
+  | { kind: 'code'; isCode: true; lang: 'lucy' | 'js' | 'ts'; text: string }
+  | { kind: 'entry'; isEntry: true; count: string; name: string; state: string; plain: boolean; text: string }
+  | { kind: 'intro'; isIntro: true };
 
-const out = (text: string, tone: Tone = 'plain'): Line => ({ kind: 'out', tone, text });
-const code = (text: string, lang: 'lucy' | 'js' | 'ts'): Line => ({ kind: 'code', lang, text: text.replace(/\n$/, '') });
-const lineClass = (line: Line) => (line.kind === 'out' && line.tone !== 'plain' ? `console__out console__out--${line.tone}` : 'console__out');
-
-// What's printed is the event's data.
-const item = (event: Event): Line => event.data;
-export const isCodeLine: Fn<boolean> = (context, event) => item(event).kind === 'code';
-export const isEntryLine: Fn<boolean> = (context, event) => item(event).kind === 'entry';
-export const itemText: Fn<string> = (context, event) => (item(event) as { text: string }).text;
-export const itemClass: Fn<string> = (context, event) => lineClass(item(event));
-export const itemLang: Fn<string> = (context, event) => (item(event) as { lang: string }).lang;
-export const itemCount: Fn<string> = (context, event) => (item(event) as { count: string }).count;
-export const itemName: Fn<string> = (context, event) => (item(event) as { name: string }).name;
-export const itemState: Fn<string> = (context, event) => (item(event) as { state: string }).state;
-export const itemPlain: Fn<boolean> = (context, event) => (item(event) as { plain: boolean }).plain;
+const out = (text: string, tone: Tone = 'plain'): Line => ({
+  kind: 'out', tone, text, className: tone !== 'plain' ? `console__out console__out--${tone}` : 'console__out',
+});
+const code = (text: string, lang: 'lucy' | 'js' | 'ts'): Line => ({ kind: 'code', isCode: true, lang, text: text.replace(/\n$/, '') });
 
 // The first screen's lines: looking at the toggle, then running it.
 export const openingLines: Fn<Line[]> = (context) => {
   const toggle = { name: '', state: '', plain: true };
   return [
-    { kind: 'intro' },
-    { kind: 'entry', count: '[1]', ...toggle, text: 'cat toggle' },
+    { kind: 'intro', isIntro: true },
+    { kind: 'entry', isEntry: true, count: '[1]', ...toggle, text: 'cat toggle' },
     code(context.toggle, 'lucy'),
-    { kind: 'entry', count: '[2]', ...toggle, text: 'run toggle' },
+    { kind: 'entry', isEntry: true, count: '[2]', ...toggle, text: 'run toggle' },
     out("toggle started in 'disabled'. Send it toggle: type it, or tap it. exit stops it.", 'live'),
   ];
 };
-const opening = (context: Context): Line => context.opening[context.openingIndex ?? 0];
-export const moreOpening: Fn<boolean> = (context) => (context.openingIndex ?? 0) < context.opening.length;
-export const nextOpening: Fn<number> = (context) => (context.openingIndex ?? 0) + 1;
-export const openingIsIntro: Fn<boolean> = (context) => moreOpening(context, { type: '' }) && opening(context).kind === 'intro';
-export const openingIsEntry: Fn<boolean> = (context) => moreOpening(context, { type: '' }) && opening(context).kind === 'entry';
-export const openingIsCode: Fn<boolean> = (context) => moreOpening(context, { type: '' }) && opening(context).kind === 'code';
-export const openingText: Fn<string> = (context) => (opening(context) as { text: string }).text;
-export const openingClass: Fn<string> = (context) => lineClass(opening(context));
-export const openingLang: Fn<string> = (context) => (opening(context) as { lang: string }).lang;
-export const openingCount: Fn<string> = (context) => (opening(context) as { count: string }).count;
-export const openingName: Fn<string> = (context) => (opening(context) as { name: string }).name;
-export const openingState: Fn<string> = (context) => (opening(context) as { state: string }).state;
-export const openingPlain: Fn<boolean> = (context) => (opening(context) as { plain: boolean }).plain;
 
 // A command, as typed, at the prompt as it is.
 export const echoLine: Fn<Line> = (context) => ({
   kind: 'entry',
+  isEntry: true,
   count: `[${nextCount()}]`,
   name: context.runningName ?? '',
   state: context.runningState ?? '',
@@ -148,11 +111,6 @@ export const runningKeys: Fn<Key[]> = (context) => [
   key('context'),
   key('exit'),
 ];
-const keyAt = (context: Context): Key => context.keys[context.keyIndex ?? 0];
-export const moreKeys: Fn<boolean> = (context) => (context.keyIndex ?? 0) < context.keys.length;
-export const keyLabel: Fn<string> = (context) => keyAt(context).label;
-export const keyClass: Fn<string> = (context) => keyAt(context).className;
-export const nextKey: Fn<number> = (context) => (context.keyIndex ?? 0) + 1;
 
 // ----- The prompt ----------------------------------------------------------------
 
@@ -444,9 +402,6 @@ export const startToggle: Fn<Promise<Result>> = async (context) => {
 export const failedResult: Fn<Result> = (context, event) => ({ lines: [out(String(event.data?.message ?? event.data), 'error')] });
 
 const result = (context: Context): Result => context.result;
-export const moreLines: Fn<boolean> = (context) => (context.lineIndex ?? 0) < result(context).lines.length;
-export const nextLine: Fn<Line> = (context) => result(context).lines[context.lineIndex ?? 0];
-export const nextLineIndex: Fn<number> = (context) => (context.lineIndex ?? 0) + 1;
 
 const effect = (context: Context) => result(context).effect;
 export const isRunEffect: Fn<boolean> = (context) => effect(context)?.type === 'run';
@@ -458,15 +413,8 @@ export const isGoEffect: Fn<boolean> = (context) => effect(context)?.type === 'g
 
 type Of<T extends Effect['type']> = Extract<Effect, { type: T }>;
 const run = (context: Context) => effect(context) as Of<'run'>;
-export const effectName: Fn<string> = (context) => run(context).name;
-export const effectEvents: Fn<string[]> = (context) => run(context).events;
-export const effectQuiet: Fn<boolean> = (context) => run(context).quiet;
 // Until it starts: '…', or, carrying on the session, what the prompt says.
 export const effectState: Fn<string> = (context) => (run(context).quiet ? context.runningState : '…');
-export const effectJs: Fn<string> = (context) => run(context).js;
-export const effectHost: Fn<string> = (context) => run(context).host;
-export const effectFactory: Fn<string> = (context) => run(context).factory;
-export const effectEvent: Fn<unknown> = (context) => (effect(context) as Of<'send'>).event;
 export const navigate: Fn<void> = (context) => {
   location.href = new URL((effect(context) as Of<'go'>).href, document.baseURI).href;
 };
@@ -479,13 +427,8 @@ export const frameTitleOf: Fn<string> = (context) => `${context.runningName}’s
 // ----- The editor ------------------------------------------------------------------
 
 const edit = (context: Context) => effect(context) as Of<'edit'>;
-export const draftOf: Fn<string> = (context) => edit(context).lucy;
 export const draftRowsOf: Fn<number> = (context) => Math.min(14, Math.max(6, edit(context).lucy.split('\n').length + 1));
 export const draftLabelOf: Fn<string> = (context) => `Lucy source of ${edit(context).name}. Ctrl+Enter runs it; Escape cancels.`;
-export const editHostOf: Fn<string> = (context) => edit(context).host;
-export const textOf: Fn<string> = (context, event) => event.data?.target?.value ?? '';
-export const draftText: Fn<string> = (context) => context.draft;
-export const draftHostOf: Fn<string> = (context) => context.draftHost ?? '';
 export const draftCode: Fn<Line> = (context) => code(context.draft, 'lucy');
 
 export const isRunDraftKey: Fn<boolean> = (context, event) => event.data?.key === 'Enter' && (event.data.ctrlKey || event.data.metaKey);
@@ -520,12 +463,8 @@ interface Report {
 }
 const report = (event: Event): Report => event.data ?? {};
 
-export const isQuiet: Fn<boolean> = (context) => Boolean(context.quiet);
 export const quotedState: Fn<string> = (context, event) => `'${report(event).state}'`;
-export const stateOf: Fn<string> = (context, event) => report(event).state ?? '';
 export const contextOf: Fn<string> = (context, event) => report(event).context ?? '{}';
-export const doneOf: Fn<boolean> = (context, event) => Boolean(report(event).done);
-export const noViewOf: Fn<boolean> = (context, event) => !report(event).hasView;
 const moves = (graph?: Graph) => Boolean(graph && graph.states.length >= 2 && graph.edges.some((edge) => edge.from !== edge.to));
 export const graphOf: Fn<string | null> = (context, event) => (moves(report(event).graph) ? JSON.stringify(report(event).graph) : null);
 export const noGraphOf: Fn<boolean> = (context, event) => !moves(report(event).graph);

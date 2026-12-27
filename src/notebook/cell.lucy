@@ -8,17 +8,14 @@
 // highlighted code and the state diagram are custom elements
 // (elements.ts), as a view can only show text.
 use './cell-host.ts' {
-  yes, no, keptSource, textOf, originalOf, keep, unedited, playgroundOf, cellClassOf,
+  keptSource, keep, unedited, playgroundOf, cellClassOf,
   isRunKey, preventDefault, editorKey, writingAfterKey, focusEditor, scrollEditorHome,
-  compileCell, compilingStatus, star, bang, countText, compiledStatus, failedStatus,
-  diagnosticsOf, warningsOf, shouldRun, jsOf, dtsOf, summaryOf, resultHasNoFactory, hasWarnings, factoryOf,
-  factoryListOf, eventsOf, frameName, stageDoc, pickedFactory, notRunYet, nothingToRun,
-  moreProblems, problemClass, problemWhere, problemText, nextProblem,
-  moreEvents, eventName, nextEvent, noEventsText, hasNoEvents,
-  moreOptions, optionValue, optionLabel, optionSelected, nextOption, isSingle,
-  quotedState, stateOf, dash, stateClassOf, notDoneOf, noViewOf, flashClass, graphOf, noGraphOf, frameStyleOf,
-  startEntryClass, startEntryText, reactedClass, reactedText, updateClass, updateText,
-  logClass, logText, crashClass, crashText, outgoing, hasNoState
+  compileCell, compilingStatus, countText, compiledStatus, diagnosticsOf, warningsOf, shouldRun, summaryOf, resultHasNoFactory, factoryOf,
+  factoryListOf, eventsOf, frameName, stageDoc, pickedFactory, nothingToRun,
+  noEventsText, optionsOf, isSingle,
+  quotedState, flashClass, graphOf, noGraphOf, frameStyleOf,
+  startEntryText, reactedClass, reactedText, updateText,
+  logClass, outgoing
 }
 use './runner-link.ts' { runnerLink }
 
@@ -32,31 +29,6 @@ machine problem {
 
   view {
     <li class={className}><span class="cell__where">{where}</span> {text}</li>
-  }
-}
-
-// The problems of one compile. A new report replaces the last, as a list
-// can't be emptied (Lucy: home#19).
-machine report {
-  input diagnostics
-
-  initial state introducing {
-    => send(parent, reported, self) => filling
-  }
-
-  state filling {
-    => guard(moreProblems) => append(problems, spawn(problem) {
-      className = problemClass
-      where = problemWhere
-      text = problemText
-    }) => assign(index, nextProblem) => filling
-    => shown
-  }
-
-  state shown {}
-
-  view {
-    <ol class="cell__problems">{problems}</ol>
   }
 }
 
@@ -108,29 +80,15 @@ machine session {
   input events
   input frame
 
+  // The log keeps the newest 100 entries.
+  action capLog = trim(log, 100)
+
   initial state introducing {
-    => send(parent, began, self) => assign(doc, stageDoc) => assign(stateText, dash) => assign(stateClass, stateClassOf) => assign(notDone, yes) => assign(noView, yes) => assign(noGraph, yes) => assign(noEvents, hasNoEvents) => assign(noEventsNote, noEventsText) => assign(single, isSingle) => buttons
-  }
-
-  // A list from an array: one at a time, with an index (Lucy: home#25).
-  state buttons {
-    => guard(moreEvents) => append(buttons, spawn(eventButton) {
-      name = eventName
-    }) => assign(eventIndex, nextEvent) => buttons
-    => options
-  }
-
-  state options {
-    => guard(moreOptions) => append(options, spawn(factoryOption) {
-      value = optionValue
-      label = optionLabel
-      selected = optionSelected
-    }) => assign(optionIndex, nextOption) => options
-    => linking
-  }
-
-  state linking {
-    => assign(link, spawn(runnerLink) {
+    => assign(doc, stageDoc) => assign(stateText, '–') => assign(stateClass, 'cell__state') => assign(finished, false) => assign(hasView, false) => assign(noGraph, true) => assign(noEventsNote, noEventsText) => assign(single, isSingle) => append(buttons, each(context.events, spawn(eventButton) { name = item })) => append(options, each(optionsOf, spawn(factoryOption) {
+      value = item.value
+      label = item.label
+      selected = item.selected
+    })) => assign(link, spawn(runnerLink) {
       frame = context.frame
       js = context.js
       host = context.host
@@ -139,30 +97,30 @@ machine session {
   }
 
   state running {
-    started => guard(hasNoState) => send(parent, nothing)
-    started => assign(stateText, quotedState) => assign(notDone, notDoneOf) => assign(stateClass, flashClass) => assign(state, stateOf) => assign(noView, noViewOf) => append(log, spawn(entry) {
-      className = startEntryClass
+    started => guard(!event.data.state) => send(parent, nothing)
+    started => assign(stateText, quotedState) => assign(finished, event.data.done) => assign(stateClass, flashClass) => assign(state, event.data.state) => assign(hasView, event.data.hasView) => append(log, spawn(entry) {
+      className = 'cell__entry cell__entry--start'
       text = startEntryText
-    })
+    }) => capLog
     graph => assign(graph, graphOf) => assign(noGraph, noGraphOf)
-    reacted => assign(stateText, quotedState) => assign(state, stateOf) => assign(notDone, notDoneOf) => assign(stateClass, flashClass) => append(log, spawn(entry) {
+    reacted => assign(stateText, quotedState) => assign(state, event.data.state) => assign(finished, event.data.done) => assign(stateClass, flashClass) => append(log, spawn(entry) {
       className = reactedClass
       text = reactedText
-    })
-    update => assign(stateText, quotedState) => assign(state, stateOf) => assign(notDone, notDoneOf) => assign(stateClass, flashClass) => append(log, spawn(entry) {
-      className = updateClass
+    }) => capLog
+    update => assign(stateText, quotedState) => assign(state, event.data.state) => assign(finished, event.data.done) => assign(stateClass, flashClass) => append(log, spawn(entry) {
+      className = 'cell__entry cell__entry--self'
       text = updateText
-    })
+    }) => capLog
     log => append(log, spawn(entry) {
       className = logClass
-      text = logText
-    })
+      text = event.data.text
+    }) => capLog
     crashed => append(log, spawn(entry) {
-      className = crashClass
-      text = crashText
-    })
+      className = 'cell__entry cell__entry--error'
+      text = event.data.message
+    }) => capLog
     resized => assign(frameStyle, frameStyleOf)
-    typed => assign(dataText, textOf)
+    typed => assign(dataText, event.data.target.value)
     fire => send(link, post, outgoing)
     restart => send(parent, restart)
     pick => send(parent, pick)
@@ -172,19 +130,19 @@ machine session {
     <div class="cell__row">
       <span class="cell__key">state</span>
       <output class={stateClass}>{stateText}</output>
-      <span class="cell__done" hidden={notDone}>final</span>
+      <span class="cell__done" hidden={!finished}>final</span>
       <select class="cell__select" aria-label="Machine to run" hidden={single} on:change={pick}>{options}</select>
       <button type="button" class="cell__button" on:click={restart}>restart</button>
     </div>
     <div class="cell__row">
       <span class="cell__key">send</span>
       <span class="cell__events">{buttons}{noEventsNote}</span>
-      <input class="cell__data" type="text" placeholder="data (text or JSON)" spellcheck="false" aria-label="Data to send with the event" hidden={noEvents} on:input={typed}>
+      <input class="cell__data" type="text" placeholder="data (text or JSON)" spellcheck="false" aria-label="Data to send with the event" hidden={!buttons.length} on:input={typed}>
     </div>
     <div class="cell__graph" hidden={noGraph}>
       <lucy-diagram graph={graph} current={state}></lucy-diagram>
     </div>
-    <div class="cell__stage" hidden={noView}>
+    <div class="cell__stage" hidden={!hasView}>
       <iframe class="cell__frame" title="The machine’s view" sandbox="allow-scripts" srcdoc={doc} style={frameStyle}></iframe>
     </div>
     <ol class="cell__log" aria-label="What the machine did">{log}</ol>
@@ -192,9 +150,21 @@ machine session {
 }
 
 machine cell {
+  // How a cell starts, on the server and again in the browser. The rest of
+  // its starting context, worked out from its code, is cellContext's.
+  input cellClass = 'cell'
+  input count = '[ ]'
+  input status = ''
+  input resetHidden = true
+  input locked = true
+  input outHidden = true
+  input summary = 'compiled output'
+  input js = ''
+  input dts = ''
+
   // Starting again: a new session, with the compiled machine and the one
   // picked to run.
-  action restartSession = remove(sessions, context.session)
+  action restartSession = clear(sessions)
   action startSession = append(sessions, spawn(session) {
     js = context.js
     host = context.host
@@ -203,7 +173,7 @@ machine cell {
     events = eventsOf
     frame = frameName
   })
-  action replaceReport = remove(reports, context.report)
+  action replaceReport = clear(problems)
 
   // As the server renders it. Starting the machine runs the entry of its
   // initial state on the server too, so the browser's own start (the kept
@@ -215,27 +185,24 @@ machine cell {
 
   state live {
     // Wherever the cell is, it can be edited, rerun and reset.
-    edit => assign(source, textOf) => action(keep) => assign(resetHidden, unedited) => assign(playground, playgroundOf) => action(scrollEditorHome) => live.waiting
-    key => guard(isRunKey) => action(preventDefault) => assign(force, yes) => live.compiling
+    edit => assign(source, event.data.target.value) => action(keep) => assign(resetHidden, unedited) => assign(playground, playgroundOf) => action(scrollEditorHome) => live.waiting
+    key => guard(isRunKey) => action(preventDefault) => assign(force, true) => live.compiling
     key => assign(writing, writingAfterKey) => action(editorKey)
-    pointer => assign(writing, yes)
-    focus => assign(focused, yes) => assign(cellClass, cellClassOf)
-    blur => assign(focused, no) => assign(writing, no) => assign(cellClass, cellClassOf)
-    reset => assign(source, originalOf) => action(keep) => assign(resetHidden, unedited) => assign(playground, playgroundOf) => action(focusEditor) => assign(force, yes) => live.compiling
-    run => assign(force, yes) => live.compiling
+    pointer => assign(writing, true)
+    focus => assign(focused, true) => assign(cellClass, cellClassOf)
+    blur => assign(focused, false) => assign(writing, false) => assign(cellClass, cellClassOf)
+    reset => assign(source, context.original) => action(keep) => assign(resetHidden, unedited) => assign(playground, playgroundOf) => action(focusEditor) => assign(force, true) => live.compiling
+    run => assign(force, true) => live.compiling
 
-    // The session and the report say who they are, so they can be removed.
-    began => assign(session)
-    reported => assign(report)
-    nothing => assign(outHidden, yes) => assign(status, nothingToRun)
+    nothing => assign(outHidden, true) => assign(status, nothingToRun)
     restart => restartSession => startSession
     pick => assign(factory, pickedFactory) => restartSession => startSession
 
     machine run {
       // Taken over: the edit kept in this browser, if any.
       initial state idle {
-        @entry => assign(source, keptSource) => assign(resetHidden, unedited) => assign(playground, playgroundOf) => assign(locked, no) => assign(status, notRunYet)
-        near => assign(force, yes) => compiling
+        @entry => assign(source, keptSource) => assign(resetHidden, unedited) => assign(playground, playgroundOf) => assign(locked, false) => assign(status, 'not run yet')
+        near => assign(force, true) => compiling
       }
 
       // Typing: compile once it stops for a moment.
@@ -244,27 +211,31 @@ machine cell {
       }
 
       state compiling {
-        @entry => assign(count, star) => assign(status, compilingStatus)
+        @entry => assign(count, '[*]') => assign(status, compilingStatus)
         invoke(compileCell) {
           done => assign(result) => compiled
-          error => assign(count, bang) => assign(status, failedStatus) => assign(failed, yes) => assign(cellClass, cellClassOf) => replaceReport => append(reports, spawn(report) {
-            diagnostics = diagnosticsOf
-          }) => failed
+          error => assign(count, '[!]') => assign(status, 'didn’t compile') => assign(failed, true) => assign(cellClass, cellClassOf) => replaceReport => append(problems, each(diagnosticsOf, spawn(problem) {
+            className = item.className
+            where = item.where
+            text = item.text
+          })) => failed
         }
       }
 
       state compiled {
-        @entry => assign(status, compiledStatus) => assign(failed, no) => assign(cellClass, cellClassOf) => assign(dts, dtsOf) => replaceReport
-        => guard(hasWarnings) => append(reports, spawn(report) {
-          diagnostics = warningsOf
-        }) => checked
+        @entry => assign(status, compiledStatus) => assign(failed, false) => assign(cellClass, cellClassOf) => assign(dts, context.result.dts) => replaceReport
+        => guard(context.result.warnings.length) => append(problems, each(warningsOf, spawn(problem) {
+          className = item.className
+          where = item.where
+          text = item.text
+        })) => checked
         => checked
       }
 
       // Run it again if it compiled to something new, or was asked to.
       state checked {
-        => guard(shouldRun) => guard(resultHasNoFactory) => assign(js, jsOf) => assign(summary, summaryOf) => assign(force, no) => assign(count, countText) => assign(outHidden, yes) => restartSession => running
-        => guard(shouldRun) => assign(js, jsOf) => assign(summary, summaryOf) => assign(factory, factoryOf) => assign(force, no) => assign(count, countText) => assign(outHidden, no) => restartSession => startSession => running
+        => guard(shouldRun) => guard(resultHasNoFactory) => assign(js, context.result.js) => assign(summary, summaryOf) => assign(force, false) => assign(count, countText) => assign(outHidden, true) => restartSession => running
+        => guard(shouldRun) => assign(js, context.result.js) => assign(summary, summaryOf) => assign(factory, factoryOf) => assign(force, false) => assign(count, countText) => assign(outHidden, false) => restartSession => startSession => running
         => assign(count, countText) => running
       }
 
@@ -289,7 +260,7 @@ machine cell {
         <button type="button" class="cell__reset" title="Put the cell back as it was" hidden={resetHidden} on:click={reset}>reset</button>
         <a class="cell__open" href={playground}>playground ↗</a>
       </div>
-      {reports}
+      <ol class="cell__problems" hidden={!problems.length}>{problems}</ol>
       <div class="cell__out" hidden={outHidden}>
         {sessions}
         <details class="cell__compiled" hidden={noHost}>

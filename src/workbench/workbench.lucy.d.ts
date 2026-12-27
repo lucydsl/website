@@ -51,32 +51,6 @@ export interface ProblemMachine<TContext extends Record<string, any> & ProblemIn
 
 export function createProblem<TContext extends Record<string, any> & ProblemInput = Record<string, any> & ProblemInput, TEvent extends { type: ProblemEventName } = { type: ProblemEventName }>(options: CreateProblemOptions<TContext, TEvent>): ProblemMachine<TContext, TEvent>;
 
-export type ReportState = 'introducing' | 'filling' | 'shown';
-export type ReportEventName = 'goTo';
-export type ReportContextKey = 'problems' | 'index';
-export interface ReportInput {
-  diagnostics: unknown;
-  built: unknown;
-}
-
-export interface CreateReportOptions<TContext extends Record<ReportContextKey, any> & ReportInput, TEvent extends { type: ReportEventName }> {
-  context: TContext;
-  parent?: { send(event: { type: 'reported' | 'goTo'; data?: unknown }): void };
-}
-
-export interface ReportMachine<TContext extends Record<ReportContextKey, any> & ReportInput, TEvent extends { type: ReportEventName }> {
-  state: ReportState;
-  context: TContext;
-  dom: DocumentFragment;
-  nodes: ChildNode[];
-  send(event: TEvent | TEvent['type']): void;
-  subscribe(listener: (machine: ReportMachine<TContext, TEvent>) => void): () => void;
-  start(): ReportMachine<TContext, TEvent>;
-  stop(): void;
-}
-
-export function createReport<TContext extends Record<ReportContextKey, any> & ReportInput = Record<ReportContextKey, any> & ReportInput, TEvent extends { type: ReportEventName } = { type: ReportEventName }>(options: CreateReportOptions<TContext, TEvent>): ReportMachine<TContext, TEvent>;
-
 export type MarkState = 'shown';
 export interface MarkInput {
   className: unknown;
@@ -99,30 +73,6 @@ export interface MarkMachine<TContext extends Record<string, any> & MarkInput, T
 }
 
 export function createMark<TContext extends Record<string, any> & MarkInput = Record<string, any> & MarkInput, TEvent extends { type: string } = { type: string }>(options: CreateMarkOptions<TContext, TEvent>): MarkMachine<TContext, TEvent>;
-
-export type MarkSetState = 'introducing' | 'filling' | 'shown';
-export type MarkSetContextKey = 'marks' | 'index';
-export interface MarkSetInput {
-  diagnostics: unknown;
-}
-
-export interface CreateMarkSetOptions<TContext extends Record<MarkSetContextKey, any> & MarkSetInput, TEvent extends { type: string }> {
-  context: TContext;
-  parent?: { send(event: { type: 'marked'; data?: unknown }): void };
-}
-
-export interface MarkSetMachine<TContext extends Record<MarkSetContextKey, any> & MarkSetInput, TEvent extends { type: string }> {
-  state: MarkSetState;
-  context: TContext;
-  dom: DocumentFragment;
-  nodes: ChildNode[];
-  send(event: TEvent | TEvent['type']): void;
-  subscribe(listener: (machine: MarkSetMachine<TContext, TEvent>) => void): () => void;
-  start(): MarkSetMachine<TContext, TEvent>;
-  stop(): void;
-}
-
-export function createMarkSet<TContext extends Record<MarkSetContextKey, any> & MarkSetInput = Record<MarkSetContextKey, any> & MarkSetInput, TEvent extends { type: string } = { type: string }>(options: CreateMarkSetOptions<TContext, TEvent>): MarkSetMachine<TContext, TEvent>;
 
 export type EntryState = 'shown';
 export interface EntryInput {
@@ -195,9 +145,9 @@ export interface FactoryOptionMachine<TContext extends Record<string, any> & Fac
 
 export function createFactoryOption<TContext extends Record<string, any> & FactoryOptionInput = Record<string, any> & FactoryOptionInput, TEvent extends { type: string } = { type: string }>(options: CreateFactoryOptionOptions<TContext, TEvent>): FactoryOptionMachine<TContext, TEvent>;
 
-export type SessionState = 'introducing' | 'buttons' | 'options' | 'linking' | 'running';
+export type SessionState = 'introducing' | 'linking' | 'running';
 export type SessionEventName = 'started' | 'graph' | 'reacted' | 'update' | 'log' | 'crashed' | 'resized' | 'typed' | 'dataKey' | 'fire' | 'restart' | 'pick';
-export type SessionContextKey = 'doc' | 'stateText' | 'contextText' | 'notDone' | 'noView' | 'noGraph' | 'noEvents' | 'noEventsNote' | 'single' | 'buttons' | 'eventIndex' | 'options' | 'optionIndex' | 'link' | 'state' | 'log' | 'graph' | 'frameStyle' | 'dataText';
+export type SessionContextKey = 'doc' | 'stateText' | 'contextText' | 'finished' | 'hasView' | 'noGraph' | 'noEventsNote' | 'single' | 'buttons' | 'options' | 'link' | 'state' | 'log' | 'graph' | 'frameStyle' | 'dataText';
 export interface SessionInput {
   js: unknown;
   host: unknown;
@@ -209,7 +159,7 @@ export interface SessionInput {
 
 export interface CreateSessionOptions<TContext extends Record<SessionContextKey, any> & SessionInput, TEvent extends { type: SessionEventName }> {
   context: TContext;
-  parent?: { send(event: { type: 'began' | 'restart' | 'pick'; data?: unknown }): void };
+  parent?: { send(event: { type: 'restart' | 'pick'; data?: unknown }): void };
 }
 
 export interface SessionMachine<TContext extends Record<SessionContextKey, any> & SessionInput, TEvent extends { type: SessionEventName }> {
@@ -247,11 +197,20 @@ export interface ShareMachine<TContext extends Record<ShareContextKey, any>, TEv
 
 export function createShare<TContext extends Record<ShareContextKey, any> = Record<ShareContextKey, any>, TEvent extends { type: ShareEventName } = { type: ShareEventName }>(options?: CreateShareOptions<TContext, TEvent>): ShareMachine<TContext, TEvent>;
 
-export type WorkbenchState = 'listing' | 'rendered' | 'live.compiling' | 'live.waiting' | 'live.compiled' | 'live.failed' | 'live.ready';
-export type WorkbenchEventName = 'reported' | 'marked' | 'began' | 'sharerReady' | 'chooseExample' | 'hashChanged' | 'editLucy' | 'editHost' | 'key' | 'scrollLucy' | 'scrollHost' | 'option' | 'sourceTab' | 'outputTab' | 'goTo' | 'restart' | 'pick' | 'share';
-export type WorkbenchContextKey = 'examples' | 'exampleIndex' | 'reports' | 'report' | 'locked' | 'runHidden' | 'shareHidden' | 'optionsHidden' | 'notCustom' | 'lucy' | 'host' | 'example' | 'hint' | 'lucyLines' | 'hostLines' | 'outputTab' | 'selectedRun' | 'selectedJs' | 'selectedDts' | 'selectedTs' | 'classRun' | 'classJs' | 'classDts' | 'classTs' | 'hideRun' | 'hideJs' | 'hideDts' | 'hideTs' | 'watcher' | 'sharers' | 'markSet' | 'session' | 'sharer' | 'factory' | 'lucyShift' | 'lucyGutterShift' | 'marksShift' | 'hostShift' | 'hostGutterShift' | 'target' | 'hydrate' | 'sourceTab' | 'selectedLucy' | 'selectedHost' | 'classLucy' | 'classHost' | 'hideLucy' | 'hideHost' | 'sessions' | 'result' | 'diagnostics' | 'status' | 'js' | 'dts' | 'ts' | 'outputClass' | 'markSets' | 'ran' | 'ranHost';
+export type WorkbenchState = 'rendered' | 'live.compiling' | 'live.waiting' | 'live.compiled' | 'live.failed' | 'live.ready';
+export type WorkbenchEventName = 'sharerReady' | 'chooseExample' | 'hashChanged' | 'editLucy' | 'editHost' | 'key' | 'scrollLucy' | 'scrollHost' | 'option' | 'sourceTab' | 'outputTab' | 'goTo' | 'restart' | 'pick' | 'share';
+export type WorkbenchContextKey = 'examples' | 'built' | 'problems' | 'locked' | 'runHidden' | 'shareHidden' | 'optionsHidden' | 'notCustom' | 'lucy' | 'host' | 'example' | 'hint' | 'lucyLines' | 'hostLines' | 'outputTab' | 'selectedRun' | 'selectedJs' | 'selectedDts' | 'selectedTs' | 'classRun' | 'classJs' | 'classDts' | 'classTs' | 'hideRun' | 'hideJs' | 'hideDts' | 'hideTs' | 'watcher' | 'sharers' | 'sharer' | 'factory' | 'lucyShift' | 'lucyGutterShift' | 'marksShift' | 'hostShift' | 'hostGutterShift' | 'target' | 'hydrate' | 'sourceTab' | 'selectedLucy' | 'selectedHost' | 'classLucy' | 'classHost' | 'hideLucy' | 'hideHost' | 'sessions' | 'result' | 'diagnostics' | 'status' | 'js' | 'dts' | 'ts' | 'outputClass' | 'marks' | 'ran' | 'ranHost';
 export interface WorkbenchInput {
   full: unknown;
+  notCustom?: boolean;
+  status?: string;
+  locked?: boolean;
+  shareHidden?: boolean;
+  runHidden?: boolean;
+  optionsHidden?: boolean;
+  outputClass?: string;
+  sourceTab?: string;
+  outputTab?: string;
 }
 
 export interface CreateWorkbenchOptions<TContext extends Record<WorkbenchContextKey, any> & WorkbenchInput, TEvent extends { type: WorkbenchEventName }> {
@@ -276,12 +235,8 @@ export type ExampleOptionProps = Record<string, unknown> & ExampleOptionInput;
 export declare const ExampleOption: (props: ExampleOptionProps) => unknown;
 export type ProblemProps = Record<string, unknown> & ProblemInput;
 export declare const Problem: (props: ProblemProps) => unknown;
-export type ReportProps = Partial<Record<ReportContextKey, unknown>> & ReportInput;
-export declare const Report: (props: ReportProps) => unknown;
 export type MarkProps = Record<string, unknown> & MarkInput;
 export declare const Mark: (props: MarkProps) => unknown;
-export type MarkSetProps = Partial<Record<MarkSetContextKey, unknown>> & MarkSetInput;
-export declare const MarkSet: (props: MarkSetProps) => unknown;
 export type EntryProps = Record<string, unknown> & EntryInput;
 export declare const Entry: (props: EntryProps) => unknown;
 export type EventButtonProps = Record<string, unknown> & EventButtonInput;
