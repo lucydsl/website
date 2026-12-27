@@ -89,7 +89,20 @@ view {
 }
 ```
 
-A value is always a key of the context, never an expression. To show something worked out from the context, assign it.
+A binding can also be a path from a key, a key or a path with `!` in front, or a literal:
+
+```lucy
+view {
+  <p class="user" hidden={!signedIn}>{user.name} has {todos.length} todos</p>
+  <button type="button" disabled={!user.admin} title={'Admins only'}>Delete all</button>
+}
+```
+
+- A path, `{user.name}`, changes when its key is assigned, and for a [list of machines](views/#lists-of-machines), when the list changes, so `{todos.length}` keeps count.
+- `!` turns a key or a path around: `hidden={!signedIn}`.
+- A literal, `{'text'}`, `data-size={3}` or `hidden={true}`, never changes, so it's part of the markup: text, an attribute as written, a bare attribute for `true`, and none for `false` or `null`.
+
+A binding never computes: no arithmetic, comparisons or calls. To show something worked out from the context, assign it.
 
 ## Events
 
@@ -175,7 +188,7 @@ A part is made the first time its state is entered, and kept for the next time.
 
 ## Lists of machines
 
-When a key holds a [list of machines](docs/language/#lists-of-machines) that have views, `{key}` shows their views, in order. `append` adds the new machine's view at the end and `remove` takes its view out; nothing else on the page is touched:
+When a key holds a [list of machines](docs/language/#lists-of-machines) that have views, `{key}` shows their views, in order. `append` adds the new machine's view at the end and `remove` takes its view out; `clear` and `trim` take out the views of the machines they stop, and an [`each`](docs/language/#a-list-from-an-array) adds the views of all the machines it makes. Nothing else on the page is touched:
 
 ```lucy
 machine todoItem {
@@ -192,14 +205,21 @@ machine todoList {
   initial state ready {
     add => append(todos, spawn(todoItem) {
       title = event.data
-    }) => ready
+    }) => trim(todos, 5) => ready
+    load => clear(todos) => append(todos, each(event.data, spawn(todoItem) {
+      title = item
+    })) => ready
+    done => clear(todos) => ready
   }
 
   view {
     <ul>{todos}</ul>
+    <p hidden={!todos.length}>{todos.length} to do</p>
   }
 }
 ```
+
+On the server, `render()` renders the list as it is, so a list made with `each` as the machine starts is in the HTML.
 
 ## Putting it on the page
 
@@ -244,6 +264,5 @@ Without hydration there's no code for it on either side.
 
 - An attribute is one key: no mixing text and keys, as in `class="todo {kind}"`.
 - A part can't show a list, and a single spawned machine can't be shown, only a list.
-- Assigning a whole new list to a key doesn't update its views; use `append` and `remove`.
 - Markup the browser's HTML parser rearranges, such as a `<p>` inside a `<p>`, or a table without its `<tbody>`, isn't supported.
 - The server renders a machine as it starts. Nothing waits for an `invoke` to finish.

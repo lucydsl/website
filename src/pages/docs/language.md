@@ -6,6 +6,7 @@ sections:
   - References:
     - Variables
     - Symbols
+    - Values
   - Machine
   - State:
     - Initial state
@@ -18,7 +19,8 @@ sections:
     - Special events
   - Actions:
     - Assign
-  - Guards
+  - Guards:
+    - Keys and paths
   - Invoke
   - Actors:
     - Spawning
@@ -28,6 +30,8 @@ sections:
     - Sending messages to the parent
     - Sending data
     - Lists of machines
+    - Emptying and trimming a list
+    - A list from an array
   - Typed events:
     - Declaring events
     - Event types
@@ -92,6 +96,29 @@ const machine = createMachine({
 ```
 
 Each kind of symbol goes in its own option: `actions`, `guards`, `assigns` (the values for [assign](docs/language/#assign)), `delays`, and `services` (what [invoke](docs/language/#invoke) and [spawn](docs/language/#spawning) call). Each function is called with `(context, event)`. A machine only reads the options it uses.
+
+### Values
+
+Lucy names values; it never computes them. Wherever a value goes (the second argument of an [assign](docs/language/#assign), a line of a spawn's [inputs](docs/language/#inputs), the [data of a send](docs/language/#sending-data), a [view](docs/views/)), it is one of:
+
+* A __literal__: a string, `'text'` or `"text"`, with JavaScript's `\n`, `\t`, `\\`, `\'` and `\"` escapes; a number, `0`, `-1` or `2.5`; `true`, `false` or `null`.
+* A __path__: `event.data`, the data of the event being handled, or `context.name`, a key of the context, or deeper, `event.data.user.name`. A name after the first may not be there, and then the value is `undefined`.
+* `self`, the machine, or `parent`, its parent.
+* `item`, in a [list made from an array](docs/language/#a-list-from-an-array).
+* A function, from `use` or a [symbol](docs/language/#symbols) in `assigns`, which is called with the context and the event and returns the value.
+
+```lucy
+state idle {
+  start => assign(status, 'running') => assign(tries, 0) => running
+}
+
+state running {
+  login => assign(name, event.data.user.name) => assign(done, true)
+  logout => assign(name, null) => idle
+}
+```
+
+Nothing else computes: arithmetic, comparisons, `&&` and `||`, `?:` and `??`, template strings and calls with arguments are errors that say so. Write a function that does the work, import it with `use` or pass it as a symbol, and use it by name. The one operator is `!`, on a key or a path in a [guard](docs/language/#keys-and-paths) or a view.
 
 ## Machine
 
@@ -572,7 +599,7 @@ const machine = createMachine({
 });
 ```
 
-With only a property name, `assign(user)` assigns the event's `data`.
+With only a property name, `assign(user)` assigns the event's `data`. The value can also be any of the other [values](docs/language/#values): `assign(status, 'loaded')`, `assign(user, event.data.users)`, `assign(user, null)`.
 
 #### Inline assigns
 
@@ -627,6 +654,22 @@ state purchasing {}
 // Send enter with a card number: 16 digits gets through.
 export const validCreditCard = (context, event) => /^\d{16}$/.test(String(event.data ?? '').replace(/\s/g, ''));
 ```
+
+### Keys and paths
+
+A guard can also test a key of the context, or a path, instead of calling a function. The transition goes ahead when the value is truthy. `!` before the key or path turns it around:
+
+```lucy
+state idle {
+  submit => guard(!busy) => guard(event.data.valid) => assign(busy, true) => sending
+}
+
+state sending {
+  done => assign(busy, false) => idle
+}
+```
+
+`guard(busy)` is `guard(context.busy)` when no function from `use`, named guard or named action is called `busy`. `!` goes on a key or a path, not on a function: name the opposite in your code instead. Guards in a row must all pass, so two guards are the "and" of both.
 
 ## Invoke
 
@@ -778,10 +821,10 @@ machine app {
 
 An input is a key of the machine's [context](docs/language/#assign): the todo starts with `title` and `storage` in its context, and can assign to them like any other key. As with an [event](docs/language/#declaring-events), the type in parentheses is optional and is a single name, one TypeScript knows or one imported with `use`. Inputs are declared in a [named machine](docs/language/#named-machines), not in a machine nested in a state.
 
-A value is a reference to something, never an expression:
+A value is any of the [values](docs/language/#values), named, never computed:
 
-* `event.data`, the data of the event being handled.
-* `context.name`, a key of the spawning machine's context.
+* A literal: `'Milk'`, `3`, `true`, `null`.
+* A path: `event.data`, the data of the event being handled, `context.name`, a key of the spawning machine's context, or deeper, `event.data.todo.title`.
 * `self`, the spawning machine, so that the new machine can [send](docs/language/#sending-messages-to-actors) to it.
 * `parent`, the spawning machine's own parent.
 * A function, from `use` or a [symbol](docs/language/#symbols) in `assigns`, which is called with the context and the event and returns the value.
@@ -794,11 +837,32 @@ machine app {
     new => assign(todo, spawn(todoItem) {
       id = makeId
       title = :titleFor
+      priority = 'normal'
       list = self
     })
   }
 }
 ```
+
+An input can have a default, a literal, which it has when whoever creates the machine doesn't give it:
+
+```lucy
+machine timer {
+  input label(string) = 'Untitled'
+  input seconds = 60
+
+  initial state idle {}
+}
+
+machine page {
+  state ready {
+    add => assign(timer, spawn(timer))
+    named => assign(timer, spawn(timer) { label = event.data })
+  }
+}
+```
+
+A spawn can leave out an input with a default. In TypeScript it is optional (`label?: string`), typed from its literal when it has no type of its own, and a machine whose inputs all have defaults can be created without a `context`.
 
 A function given to __spawn__, from `use` or as a symbol in `services`, is called with `{ context, parent }`, where `context` holds the inputs. When you create a machine that has inputs yourself, pass them as its `context`:
 
@@ -810,7 +874,7 @@ const todo = createTodoItem({
 }).start();
 ```
 
-The compiler warns about a __spawn__, or an [invoke](docs/language/#invoke), of a machine in the same file that leaves out one of its inputs or gives one it doesn't declare. A machine that declares no inputs isn't checked. In TypeScript, the inputs are a type, `TodoItemInput`, and `createTodoItem` has to be given a context that holds them.
+The compiler warns about a __spawn__, or an [invoke](docs/language/#invoke), of a machine in the same file that leaves out one of its inputs without a default or gives one it doesn't declare. A machine that declares no inputs isn't checked. In TypeScript, the inputs are a type, `TodoItemInput`, and `createTodoItem` has to be given a context that holds them.
 
 ### Symbols for a spawned machine
 
@@ -975,7 +1039,7 @@ const app = createApp({
 
 A __send__ passes on the data of the event being handled: in `delete => send(todo, delete)`, the todo's `delete` event has the same `data` as the app's.
 
-To send something else, give __send__ a third argument. It is a value like the ones in a spawn's [inputs](docs/language/#inputs): `event.data`, `context.name`, `self`, `parent`, or a function.
+To send something else, give __send__ a third argument. It is any of the [values](docs/language/#values): a literal, a path such as `event.data` or `context.name`, `self`, `parent`, or a function.
 
 ```lucy
 machine todoItem {
@@ -1032,12 +1096,63 @@ machine app {
 Each `new` event adds a todo to `todos`, a list in the app's context, which doesn't have to be there beforehand. When a todo is deleted it [sends itself](docs/language/#sending-data) to the app, which removes it.
 
 * `append(name, spawn(...))` takes any __spawn__, with or without [inputs](docs/language/#inputs).
-* `remove(name, value)` stops the machine and takes it out of the list. The value is `event.data` or `context.name`. If the machine isn't in the list, nothing happens.
+* `remove(name, value)` stops the machine and takes it out of the list. The value is a path: `event.data`, `context.name`, or deeper. If the machine isn't in the list, nothing happens.
 * The list is an ordinary array, replaced by a new one each time, as the context is. Your own code reads it from `machine.context.todos` and can send to the machines in it.
 * Stopping the app stops every machine in the list. A machine that reaches a [final state](docs/language/#final-state) stays in the list until it is removed.
-* `append` and `remove` are keywords where an action goes. An event can still be called either, but a state can't be and be the target of a transition.
+* `append`, `remove`, `clear` and `trim` are keywords where an action goes. An event can still be called any of them, but a state can't be and be the target of a transition.
 
 There is no way to __send__ to every machine in a list. The compiler warns about a `send` to a reference that holds a list, and about a reference that both an `assign` spawns into and an `append` adds to.
+
+### Emptying and trimming a list
+
+__clear__ stops every machine in a list and leaves it empty. __trim__ keeps the newest machines, as many as it says, and stops the rest:
+
+```lucy
+machine entry {
+  input text
+
+  state shown {}
+}
+
+machine log {
+  state ready {
+    write => append(entries, spawn(entry) { text = event.data }) => trim(entries, 3)
+    wipe => clear(entries)
+  }
+}
+```
+
+* `clear(name)` stops each machine in the list and makes it `[]`.
+* `trim(name, count)` keeps the last `count`, the ones appended most recently. The count is a whole number above 0, written in the source.
+* A list changes only through `append`, `remove`, `clear` and `trim`, which stop what they take out. An `assign` to a key that an `append` fills is an error, as are `clear` and `trim` of a key nothing appends to.
+
+### A list from an array
+
+__each__ makes a machine for each element of an array, in order, and goes in an __append__ where its spawn would. In the spawn's block, `item` is the element, and `item.name` a path from it:
+
+```lucy
+machine problem {
+  input line
+  input text
+
+  state shown {}
+}
+
+machine report {
+  state ready {
+    checked => clear(problems) => append(problems, each(event.data, spawn(problem) {
+      line = item.line
+      text = item.message
+    }))
+  }
+}
+```
+
+Each `checked` event replaces the list: `clear` stops the problems from the last one, and `append` adds a machine per element of the event's data.
+
+* The source is a path, such as `event.data` or `context.items`, or a function, from `use` or a symbol in `assigns`, called with the context and the event. If it isn't there, nothing is added.
+* `item` is only a name in the block of a spawn in an `each`. A function in the block is still called with the context and the event, not the element, so shape an array in your code first when its machines need more than its fields.
+* Replacing a list is `clear`, then `append`. An `each` that runs again adds again.
 
 ## Typed events
 
@@ -1156,9 +1271,9 @@ machine greeter {
 }
 ```
 
-* `{key}` shows a key as text, and `attr={key}` binds an attribute to one.
+* `{key}` shows a key as text, and `attr={key}` binds an attribute to one. A binding can also be a path, `{user.name}`, a key or a path with `!`, `hidden={!running}`, or a literal, `{'text'}`.
 * `on:event={name}` sends the machine the event `name` on the DOM event `event`.
-* `{key}` on a [list of machines](docs/language/#lists-of-machines) shows their views.
+* `{key}` on a [list of machines](docs/language/#lists-of-machines) shows their views, and `append`, `remove`, `clear`, `trim` and `each` change exactly those.
 * `{part(name)}` is where a state's `view(name) { }` goes.
 
 [Views](docs/views/) has the whole story: how each piece compiles, putting a view on the page, rendering on the server, and hydration.
