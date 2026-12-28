@@ -130,6 +130,32 @@ view {
 
 A binding never computes: no arithmetic, comparisons or calls. To show something worked out from the context, assign it.
 
+### Keys in an attribute's text
+
+A quoted attribute can have bindings in its text: keys, paths and literals, as anywhere else in a view. When any key in it is assigned, the whole attribute is set again:
+
+```lucy
+machine field {
+  input status = 'idle'
+
+  initial state shown {
+    focus => assign(focus, 'field--focused') => shown
+    blur => assign(focus, null) => shown
+    check => assign(status, event.data) => shown
+  }
+
+  view {
+    <p class="field field--{status} {focus}" title="Status: {status}">Status: {status}</p>
+  }
+}
+```
+
+- Each part shows as text does: nothing for `null` and `undefined`, and anything else as its string, so `true` and `false` show as words. A modifier that comes and goes is a key that holds it or `null`, like `focus` here.
+- The attribute is always there, with its text exactly as written around the parts.
+- A literal is folded into the text, so `{'{'}` writes a brace. Every `{` in a quoted attribute starts a binding, so a brace of your own needs it.
+- `!` can't go in one, as `{!open}` would show the word `true` or `false`: bind the whole attribute instead, `hidden={!open}`. Nor can `checked`, `selected`, `indeterminate`, an `on:` event, or the `value` of a `<textarea>` or `<select>`; on other elements, a mixed `value` is set as the property.
+- On the server it's part of `render()`'s HTML, escaped. With hydration, the browser keeps what the server rendered until one of its keys is next assigned.
+
 ## Events
 
 `on:event={name}` sends the machine the event `name` when the element fires the DOM event, any DOM event, with the DOM event as its data:
@@ -275,6 +301,8 @@ lucyc --target ssr --out-file greeter.js greeter.lucy
 
 The [Vite plugin](install/#vite) picks the target itself: modules for the server get `ssr`, and modules for the browser get `dom`. With [Astro](install/#astro), a machine with a view is a component, rendered on the server.
 
+The TypeScript declarations of a machine with a view name it both ways, whatever the target: `GreeterMachine`, with `dom` and `nodes` for the browser, and `GreeterServerMachine`, with `render()`. A module the Vite plugin builds for both has one `.d.ts`, the browser's, so server code that renders it says which it has with a cast: `createGreeter(options).start() as unknown as GreeterServerMachine`.
+
 ### Hydration
 
 By default, the browser's machine makes its own view, which you put in place of the server's HTML. With hydration it takes over the server's HTML instead, keeping its nodes, so nothing is made twice and nothing flickers. Turn it on for both sides at once: `lucyc --hydrate`, or `{ hydrate: true }` in the Vite plugin or the Astro integration.
@@ -288,7 +316,6 @@ Without hydration there's no code for it on either side.
 
 ## Limits, for now
 
-- An attribute is one key: no mixing text and keys, as in `class="todo {kind}"`.
 - A single spawned machine can't be shown, only a list.
 - Markup the browser's HTML parser rearranges, such as a `<p>` inside a `<p>`, or a table without its `<tbody>`, isn't supported.
 - The server renders a machine as it starts. Nothing waits for an `invoke` to finish.

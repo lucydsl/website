@@ -829,6 +829,31 @@ machine app {
 
 The spawned machine is created by calling its factory and started, and the reference is saved to the context. A spawned machine is given what it needs where it is spawned: its [inputs](docs/language/#inputs), and its [symbols](docs/language/#symbols-for-a-spawned-machine). Spawned machines are stopped when their parent is, and spawning into a reference that already holds a machine stops that machine first. To keep more than one, see [lists of machines](docs/language/#lists-of-machines).
 
+### Stopping an actor
+
+__stop__ stops the machine a reference holds and sets the reference to `null`, so nothing holds a stopped machine:
+
+```lucy
+machine runner {
+  initial state running {}
+}
+
+machine console {
+  initial state idle {
+    run => assign(link, spawn(runner)) => running
+  }
+
+  state running {
+    exit => stop(link) => idle
+  }
+}
+```
+
+* The reference has to be one the machine spawns into, with `assign(name, spawn(...))`. A reference that holds nothing is only set to `null`.
+* `stop` of a [list](docs/language/#lists-of-machines) is an error that points at `remove` and `clear`, and so is `stop` of a reference nothing spawns into, of `context.link` (write `stop(link)`, as for `send`), and of `self`, `parent` or a path.
+* A view that shows the reference through a path, `{link.state}`, is updated, as after an assign.
+* `stop` is a keyword only where it's called, `stop(...)`, so a state called `stop` can still be a target, as in the [stoplight](docs/language/#named-machines), and an event can be called `stop`.
+
 ### Inputs
 
 A machine can say what it has to be given when it's created, with `input`. The machine that spawns it gives those in a block after the __spawn__, one `name = value` to a line.
@@ -1291,6 +1316,8 @@ export type SessionEvent = SessionEvents[SessionEventName];
 * `send` takes a `SessionEvent`, or the name alone for an event without data. `machine.send('login')` and `machine.send({ type: 'rename', data: 5 })` are type errors.
 * A function passed in the options is typed with the events it is used on. The `allowed` guard above gets `SessionEvents['login']`, so its `event.data` is a `User`. One used in `@entry` or `@exit`, on a delay or in an invoke gets every event, including the ones the machine makes itself (`start`, `delay`, `done`, `error`).
 * The `context` you pass has to be able to hold what `assign(key)` stores. Here `context.user` must accept a `User` and `context.name` a string, so `{ user: null as User | null, name: '' }` is fine and `{ user: null, name: '' }` is not.
+* You can pass part of the context, or none of it, as the machine assigns the rest itself: `createSession({ context: {} })` type-checks, with each key then typed `any`, unless you give the context's type, `createSession<{ user: User | null; name: string }>({ context: {} })`. [Inputs](docs/language/#inputs) without a default are always required.
+* Every type parameter has a default, so a machine's type can be named on its own: `const sessions: SessionMachine[] = []`.
 * Functions imported with `use` aren't checked against the events they run on. Type their event parameter by name: `(context, event: SessionEvents['login']) => ...`.
 
 ## Views
@@ -1309,7 +1336,7 @@ machine greeter {
 }
 ```
 
-* `{key}` shows a key as text, and `attr={key}` binds an attribute to one. A binding can also be a path, `{user.name}`, a key or a path with `!`, `hidden={!running}`, or a literal, `{'text'}`.
+* `{key}` shows a key as text, and `attr={key}` binds an attribute to one. A binding can also be a path, `{user.name}`, a key or a path with `!`, `hidden={!running}`, or a literal, `{'text'}`. A quoted attribute can have them in its text, `class="cell cell--{status}"`, so a `{` in one is always a binding: write `{'{'}` for a brace.
 * `on:event={name}` sends the machine the event `name` on the DOM event `event`.
 * `{key}` on a [list of machines](docs/language/#lists-of-machines) shows their views, and `append`, `remove`, `clear`, `trim` and `each` change exactly those.
 * `{part(name)}` is where a state's `view(name) { }` goes.
