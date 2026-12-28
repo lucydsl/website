@@ -345,6 +345,42 @@ state fetching {
 }
 ```
 
+A path can be as deep as the states are, `idle.errored.retrying`.
+
+A transition to one of the state's own children doesn't leave the state. Below, `live` handles `show` and `edit`, and their targets are inside it, so `live` stays: its `@exit` and `@entry` don't run, and its timers and invoke carry on. Only the state active inside `live` is left, then the target is entered:
+
+```lucy
+use './host.js' { connect, disconnect }
+
+machine page {
+  initial state live {
+    @entry => action(connect)
+    @exit => action(disconnect)
+    show => live.viewing
+    edit => live.viewing.editing
+    reload => live
+
+    machine panel {
+      initial state loading {}
+
+      state viewing {
+        machine mode {
+          initial state reading {}
+          state editing {}
+        }
+      }
+    }
+  }
+}
+```
+
+```host
+export const connect = () => console.log('connect');
+export const disconnect = () => console.log('disconnect');
+```
+
+`connect` runs once, as the page starts, however often `show` and `edit` are sent. A target written from a child of `live` (`live.viewing` from `live.loading`) likewise stays in `live`, the nearest state that holds both. A transition to the state itself, or to a state it's inside, does leave it and enter it again: `reload` runs `disconnect`, then `connect`, and starts `live` over in `loading`.
+
 A transition in a nested machine can also target a state outside it. The target is looked for among the state's siblings first, then its parent's, and so on out to the top level, and the nearest one with the name wins. The transition leaves every state on the way out, running their `@exit` actions from the inside out, then enters the target:
 
 ```lucy
@@ -945,6 +981,8 @@ export const deleteTodo = () => new Promise((resolve) => setTimeout(resolve, 500
 ```
 
 Here during the `delete` event of our app we use the send action to tell our referenced `todo` actor to receive the `delete` event.
+
+The first argument is the key that holds the machine, `send(todo, delete)`. `send(context.todo, delete)` is an error that says so, to keep one way of writing it, and a machine named by any other path, such as `event.data`, can't be sent to.
 
 ### Sending messages to the parent
 

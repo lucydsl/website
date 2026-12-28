@@ -89,6 +89,32 @@ view {
 }
 ```
 
+A `<textarea>` and a `<select>` have no attribute for their value, so `value={key}` on them sets the property: a textarea's text, and the option a select has chosen. A select's value is set once its options are in it, and again whenever a list of machines inside it changes. On the server, a textarea's value is rendered as its text, and the matching option of a select (by its value, or else its text) is marked `selected`:
+
+```lucy
+machine form {
+  initial state editing {
+    edit => assign(notes, event.data.target.value) => editing
+    pick => assign(size, event.data.target.value) => editing
+  }
+
+  view {
+    <textarea value={notes} on:input={edit}></textarea>
+    <select value={size} on:change={pick}>
+      <option value="s">Small</option>
+      <option value="m">Medium</option>
+      <option value="l">Large</option>
+    </select>
+  }
+}
+```
+
+```host
+export const context = { notes: 'Leave at the door', size: 'm' };
+```
+
+A value written in the markup, `<textarea value="Notes">`, is the textarea's text. A textarea's text can't show a key, `<textarea>{notes}</textarea>`, since its text is raw: bind its `value` instead. When a select's options are a [list of machines](views/#lists-of-machines), on the server the list gives each one the select's value, `render(value)`, so a machine whose view is an `<option>` marks its own.
+
 A binding can also be a path from a key, a key or a path with `!` in front, or a literal:
 
 ```lucy
@@ -184,7 +210,7 @@ export const save = () =>
   new Promise((resolve, reject) => setTimeout(() => (++tries % 2 ? reject(new Error('offline')) : resolve()), 1000));
 ```
 
-A part is made the first time its state is entered, and kept for the next time.
+A part is made the first time its state is entered, and kept for the next time. A part can show a [list of machines](views/#lists-of-machines) too: what's appended before the part is made goes in when it is, and while its state isn't active the part keeps what's added, to show when it comes back. A list shows in one place only, as a machine's nodes can't be in two; showing it twice is a warning.
 
 ## Lists of machines
 
@@ -232,7 +258,7 @@ const greeter = createGreeter({ context: { name: 'Ada' } }).start();
 document.body.append(greeter.dom);
 ```
 
-A view needn't have one root element. Its markup is parsed once, the first time a machine of its kind is made, and each machine clones it. Whitespace follows JSX's rule: text that's only whitespace with a line break goes, and lines are trimmed and joined with a space.
+`nodes` stays when attaching empties the fragment. Where the top level has a key's text, a list or a part, `nodes` is read when you ask for it, so it has what the list and the part hold now; a view that starts with a list or a part begins with an empty comment, to mark where it starts. A view needn't have one root element. Its markup is parsed once, the first time a machine of its kind is made, and each machine clones it. Whitespace follows JSX's rule: text that's only whitespace with a line break goes, and lines are trimmed and joined with a space.
 
 Views go in a file's named, top-level machines.
 
@@ -254,7 +280,7 @@ The [Vite plugin](install/#vite) picks the target itself: modules for the server
 By default, the browser's machine makes its own view, which you put in place of the server's HTML. With hydration it takes over the server's HTML instead, keeping its nodes, so nothing is made twice and nothing flickers. Turn it on for both sides at once: `lucyc --hydrate`, or `{ hydrate: true }` in the Vite plugin or the Astro integration.
 
 - The server's HTML marks where each key's text, list and part is.
-- In the browser, the machine takes the nodes under its `hydrate` option, an element whose children are what `render()` returned. It sets nothing the server already rendered, and has no markup to parse.
+- In the browser, the machine takes the nodes under its `hydrate` option, an element whose children are what `render()` returned. It sets nothing the server already rendered, apart from the value of a `<textarea>` or `<select>`, which it sets from the context, and has no markup to parse.
 - The machine has to start with the context the server rendered it with. Lists and parts are made again as it starts, in the places the server's were.
 - A machine the module spawns, like an item of a list, still makes its own view, since it can be made after the page has loaded.
 
@@ -263,6 +289,6 @@ Without hydration there's no code for it on either side.
 ## Limits, for now
 
 - An attribute is one key: no mixing text and keys, as in `class="todo {kind}"`.
-- A part can't show a list, and a single spawned machine can't be shown, only a list.
+- A single spawned machine can't be shown, only a list.
 - Markup the browser's HTML parser rearranges, such as a `<p>` inside a `<p>`, or a table without its `<tbody>`, isn't supported.
 - The server renders a machine as it starts. Nothing waits for an `invoke` to finish.
