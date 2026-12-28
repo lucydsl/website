@@ -13,8 +13,8 @@
     "@astrojs/markdown-satteri": "^0.4.8",
     "@astrojs/prism": "^4.1.2",
     "@lucy/astro": "^0.1.2",
-    "@lucy/liblucy": "^0.13.0",
-    "@lucy/prism": "^1.10.0",
+    "@lucy/liblucy": "^0.14.0",
+    "@lucy/prism": "^1.11.0",
     "astro": "^7.4.10",
     "prismjs": "1.25.0",
     "uslug": "^1.0.4"
