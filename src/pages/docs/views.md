@@ -78,7 +78,7 @@ view {
 }
 ```
 
-`attr={key}` binds an attribute to a key. `value`, `checked`, `selected` and `indeterminate` are set as properties, so they stay right after someone types or clicks. Any other attribute is there for `true` and other values, as written, and gone for `false`, `null` and `undefined`:
+`attr={key}` binds an attribute to a key. `value`, `checked`, `selected` and `indeterminate` are set as properties, so they stay right after someone types or clicks. Any other attribute is there for `true` and other values, as written, and gone for `false`, `null` and `undefined`. `aria-*` and `data-*` attributes are the exception: they're strings, so `true` and `false` are written as the words, `data-done="true"` and `data-done="false"`, and only `null` and `undefined` take them away:
 
 ```lucy
 view {
@@ -115,7 +115,7 @@ export const context = { notes: 'Leave at the door', size: 'm' };
 
 A value written in the markup, `<textarea value="Notes">`, is the textarea's text. A textarea's text can't show a key, `<textarea>{notes}</textarea>`, since its text is raw: bind its `value` instead. When a select's options are a [list of machines](views/#lists-of-machines), on the server the list gives each one the select's value, `render(value)`, so a machine whose view is an `<option>` marks its own.
 
-A binding can also be a path from a key, a key or a path with `!` in front, or a literal:
+A binding can also be a path from a key, a key or a path with `!` in front, a test of a state (see [Showing a state](views/#showing-a-state)), or a literal:
 
 ```lucy
 view {
@@ -126,7 +126,9 @@ view {
 
 - A path, `{user.name}`, changes when its key is assigned, and for a [list of machines](views/#lists-of-machines), when the list changes, so `{todos.length}` keeps count.
 - `!` turns a key or a path around: `hidden={!signedIn}`.
-- A literal, `{'text'}`, `data-size={3}` or `hidden={true}`, never changes, so it's part of the markup: text, an attribute as written, a bare attribute for `true`, and none for `false` or `null`.
+- A literal, `{'text'}`, `data-size={3}` or `hidden={true}`, never changes, so it's part of the markup: text, an attribute as written, a bare attribute for `true`, and none for `false` or `null`. An `aria-` or `data-` attribute writes `true` and `false` as words: `data-open={true}` is `data-open="true"`.
+
+Up to liblucy 0.17, `aria-` and `data-` attributes followed the same rule as the rest, so `data-open={true}` wrote `data-open=""`, and `false` took it away. A selector like `[data-open]` now matches both values; write `[data-open="true"]`.
 
 A binding never computes: no arithmetic, comparisons or calls. To show something worked out from the context, assign it.
 
@@ -153,7 +155,7 @@ machine field {
 - Each part shows as text does: nothing for `null` and `undefined`, and anything else as its string, so `true` and `false` show as words. A modifier that comes and goes is a key that holds it or `null`, like `focus` here.
 - The attribute is always there, with its text exactly as written around the parts.
 - A literal is folded into the text, so `{'{'}` writes a brace. Every `{` in a quoted attribute starts a binding, so a brace of your own needs it.
-- `!` can't go in one, as `{!open}` would show the word `true` or `false`: bind the whole attribute instead, `hidden={!open}`. Nor can `checked`, `selected`, `indeterminate`, an `on:` event, or the `value` of a `<textarea>` or `<select>`; on other elements, a mixed `value` is set as the property.
+- `!` can't go in one, as `{!open}` would show the word `true` or `false`: bind the whole attribute instead, `hidden={!open}`. Neither can `is(...)`: style the attribute it would set, such as `[aria-selected="true"]`, or keep a flag. Nor can `checked`, `selected`, `indeterminate`, an `on:` event, or the `value` of a `<textarea>` or `<select>`; on other elements, a mixed `value` is set as the property.
 - On the server it's part of `render()`'s HTML, escaped. With hydration, the browser keeps what the server rendered until one of its keys is next assigned.
 
 ### HTML from your code
@@ -393,6 +395,51 @@ Send `pick` with a track's name, then pause and play it from its own buttons, an
 - A machine of the same file shown in a list or kept in a key must have a view: showing one without is an error. One from elsewhere, imported or given as a symbol, is taken to have one.
 - On the server, `render()` writes the machine's own `render()` in its place.
 
+## Showing a state
+
+`is(state)` is true while the machine is in a state, and `is(key, state)` while the machine kept in a key is. It's a binding like a key, with `!` in front if you want, so a view can show which state a machine is in without a flag for each state. Here a set of tabs is a machine kept in a key, and the page shows the panel of the tab it's in:
+
+```lucy
+machine tabs {
+  initial state lucy {
+    js => js
+  }
+
+  state js {
+    lucy => lucy
+  }
+
+  view {
+    <button type="button" role="tab" aria-selected={is(lucy)} on:click={lucy}>machine.lucy</button>
+    <button type="button" role="tab" aria-selected={is(js)} on:click={js}>JavaScript</button>
+  }
+}
+
+machine page {
+  initial state shown {
+    @entry => assign(files, spawn(tabs))
+  }
+
+  view {
+    <div role="tablist">{files}</div>
+    <p role="tabpanel" hidden={!is(files, lucy)}>The machine, as you wrote it.</p>
+    <p role="tabpanel" hidden={!is(files, js)}>The JavaScript it compiles to.</p>
+  }
+}
+```
+
+Click the tabs: each button's `aria-selected` is `"true"` or `"false"`, and the panel for the tab shows.
+
+- A nested state is its dotted path, `is(live.compiling)`, and a state with states inside it is true in any of them: `is(live)`.
+- The key must be one some `assign(key, spawn(...))` fills. A list has no one state, so `is` of a list is an error, as is `is(context.key, …)`: write the key. A key that holds nothing makes it false.
+- A state that doesn't exist is an error, for the machine's own states and for a machine of the same file. One imported, or given as a symbol, isn't checked.
+- A binding with `is` is set again whenever the state changes, a kept machine's too, and before the parent handles its next event. So when the tabs send the page an event, the page's action already sees the right panel shown, and can focus something in it.
+- A state with states inside it is entered once its first child is, after its own `@entry`, so in that `@entry` `is` of it is still false. A state with nothing inside is entered before its `@entry`.
+- On the server, `render()` reads the states as it renders, so the HTML is the same, and hydration changes nothing as it takes over.
+- `{is(js)}` as text shows `true` or `false`.
+
+The same test goes in a [guard](language/#states): `run => guard(is(files, js)) => running`.
+
 ## Putting it on the page
 
 A machine with a view has `dom`, a fragment to attach, and `nodes`, its top-level nodes:
@@ -421,14 +468,29 @@ lucyc --target ssr --out-file greeter.js greeter.lucy
 
 The [Vite plugin](install/#vite) picks the target itself: modules for the server get `ssr`, and modules for the browser get `dom`. With [Astro](install/#astro), a machine with a view is a component, rendered on the server. Its slots are context keys, `children` and each named slot's name, which the view places with `set:html`.
 
-The TypeScript declarations of a machine with a view name it both ways, whatever the target: `GreeterMachine`, with `dom` and `nodes` for the browser, and `GreeterServerMachine`, with `render()`. A module the Vite plugin builds for both has one `.d.ts`, the browser's, so server code that renders it says which it has with a cast: `createGreeter(options).start() as unknown as GreeterServerMachine`.
+### In TypeScript
+
+A module's TypeScript declarations are the same for every target, so the browser's code and the server's check against the one `.d.ts`. They name a machine with a view both ways: `GreeterMachine`, with `dom` and `nodes` for the browser, and `GreeterServerMachine`, with `render()`. A factory's first type argument says which side the calling code is on, `'dom'` (the default) or `'ssr'`, and the options and the machine follow it. Server code says so:
+
+```ts
+import { createGreeter } from './greeter.lucy';
+
+const greeter = createGreeter<'ssr'>({ context: { name: 'Ada' } }).start();
+const html = greeter.render();
+```
+
+- On the `'ssr'` side, the machine is a `GreeterServerMachine` and there's no `hydrate` option, so nothing needs a cast. Browser code needs nothing: `createGreeter(options)` is the `'dom'` side.
+- The side is in the types only. Nothing at run time or in the build checks it's right.
+- A context type, when you give one, comes after the side: `createGreeter<'dom', GreeterContext>()`. This changed in liblucy 0.17, where the side was added: before, it came first, so `createGreeter<GreeterContext>()` needs the side put in front.
+- A machine without a view is the same on both sides.
+- The server's types mention DOM types (the browser's machine is declared beside it), so a TypeScript project that has only server code needs `"lib": ["dom"]`, or `"skipLibCheck": true`, in its `tsconfig.json`.
 
 ### Hydration
 
 By default, the browser's machine makes its own view, which you put in place of the server's HTML. With hydration it takes over the server's HTML instead, keeping its nodes, so nothing is made twice and nothing flickers. Turn it on for both sides at once: `lucyc --hydrate`, or `{ hydrate: true }` in the Vite plugin or the Astro integration.
 
 - The server's HTML marks where each key's text, list, kept machine and part is.
-- In the browser, the machine takes the nodes under its `hydrate` option, an element whose children are what `render()` returned. It sets nothing the server already rendered, apart from the value of a `<textarea>` or `<select>`, which it sets from the context, and has no markup to parse. The content of a `set:html` element stays as the server rendered it until its key is assigned, and its refs are the server's elements.
+- In the browser, the machine takes the nodes under its `hydrate` option, an element whose children are what `render()` returned. The declarations require it on the browser's side, and `createGreeter<'ssr'>()` takes none. It sets nothing the server already rendered, apart from the value of a `<textarea>` or `<select>`, which it sets from the context, and has no markup to parse. The content of a `set:html` element stays as the server rendered it until its key is assigned, and its refs are the server's elements.
 - The machine has to start with the context the server rendered it with. Lists, kept machines and parts are made again as it starts, in the places the server's were.
 - A machine the module spawns, like an item of a list or a machine kept in a key, still makes its own view, since it can be made after the page has loaded.
 

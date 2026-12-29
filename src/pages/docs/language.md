@@ -707,6 +707,39 @@ state sending {
 
 `guard(busy)` is `guard(context.busy)` when no function from `use`, named guard or named action is called `busy`. `!` goes on a key or a path, not on a function: name the opposite in your code instead. Guards in a row must all pass, so two guards are the "and" of both.
 
+### States
+
+`is(state)` tests the state the machine is in, and `is(key, state)` the state of a machine kept in a key (see [Spawning](language/#spawning)). `!` turns either around:
+
+```lucy
+machine light {
+  initial state off {
+    flip => on
+  }
+
+  state on {
+    flip => off
+  }
+}
+
+machine room {
+  initial state open {
+    @entry => assign(lamp, spawn(light))
+    flip => send(lamp, flip)
+    read => guard(is(lamp, on)) => reading
+    read => guard(!is(lamp, on)) => send(lamp, flip) => reading
+  }
+
+  state reading {
+    close => open
+  }
+}
+```
+
+`read` turns the lamp on first when it's off. Send `flip` before `read`, and the room reads by the light that's already on.
+
+A nested state is its dotted path, `is(live.compiling)`, and a state with states inside it passes in any of them. The key must be one some `assign(key, spawn(...))` fills: not a list, and not `context.key`. A key that holds nothing doesn't pass. A state that doesn't exist is an error, for the machine's own states and for a machine from the same file. A [view](views/#showing-a-state) can show a state the same way.
+
 ## Invoke
 
 The keyword `invoke` is used to call external code and wait until it is complete. This could be a function that returns a [Promise](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise), or a Machine. The invoke starts when the state is entered and is dropped if the state is left first. For a promise, the `done` event is sent with the resolved value as its `data`, and the `error` event if it rejects. If it is a machine, the `done` event will be sent when the machine reaches its [final state](docs/language/#final-state).
@@ -1349,7 +1382,7 @@ export type SessionEvent = SessionEvents[SessionEventName];
 * `send` takes a `SessionEvent`, or the name alone for an event without data. `machine.send('login')` and `machine.send({ type: 'rename', data: 5 })` are type errors.
 * A function passed in the options is typed with the events it is used on. The `allowed` guard above gets `SessionEvents['login']`, so its `event.data` is a `User`. One used in `@entry` or `@exit`, on a delay or in an invoke gets every event, including the ones the machine makes itself (`start`, `delay`, `done`, `error`).
 * The `context` you pass has to be able to hold what `assign(key)` stores. Here `context.user` must accept a `User` and `context.name` a string, so `{ user: null as User | null, name: '' }` is fine and `{ user: null, name: '' }` is not.
-* You can pass part of the context, or none of it, as the machine assigns the rest itself: `createSession({ context: {} })` type-checks, with each key then typed `any`, unless you give the context's type, `createSession<{ user: User | null; name: string }>({ context: {} })`. [Inputs](docs/language/#inputs) without a default are always required.
+* You can pass part of the context, or none of it, as the machine assigns the rest itself: `createSession({ context: {} })` type-checks, with each key then typed `any`, unless you give the context's type, after the side the code is on (`'dom'` for the browser, `'ssr'` for a [server](docs/views/#in-typescript)): `createSession<'dom', { user: User | null; name: string }>({ context: {} })`. [Inputs](docs/language/#inputs) without a default are always required.
 * Every type parameter has a default, so a machine's type can be named on its own: `const sessions: SessionMachine[] = []`.
 * Functions imported with `use` aren't checked against the events they run on. Type their event parameter by name: `(context, event: SessionEvents['login']) => ...`.
 
