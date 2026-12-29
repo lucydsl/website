@@ -115,3 +115,36 @@ import { Greeter } from '../machines/greeter.lucy';
 Without a `client:` directive, the page gets the machine's HTML and no JavaScript for it. With one, the machine starts again in the browser, with the same props, and its view replaces the server's HTML. Pass `{ hydrate: true }` to have it take over the server's HTML instead (`client:only` can't be used then, as there's nothing to take over). The integration takes the Vite plugin's options too, such as `dts`.
 
 The props are plain data, as for any island, so a machine's `:symbols` can't be given to one that runs in the browser.
+
+A component's slots are context keys: its children (the default slot) are `children`, as Astro calls them, and a named slot is the key of its name, so `slot="footer"` is `footer`. The view places one with [`set:html`](docs/views/#html-from-your-code). Here a menu opens and closes around a sidebar the page renders:
+
+```lucy
+machine menu {
+  initial state closed {
+    toggle => assign(open, true) => opened
+  }
+
+  state opened {
+    toggle => assign(open, false) => closed
+  }
+
+  view {
+    <button type="button" on:click={toggle}>Menu</button>
+    <nav hidden={!open} set:html={children}></nav>
+    <footer set:html={footer}></footer>
+  }
+}
+```
+
+```astro
+---
+import { Menu } from '../machines/menu.lucy';
+import Sidebar from '../components/Sidebar.astro';
+---
+<Menu client:load>
+  <Sidebar />
+  <p slot="footer">Last updated today.</p>
+</Menu>
+```
+
+On the server the slot's HTML is in the context the machine starts with, and `render()` writes it where the view says. In the browser the machine gets the same HTML: with hydration it keeps the server's nodes, and without, `set:html` puts the HTML back. Islands inside a slot work either way. A machine that doesn't use a slot's key ignores the slot, and a prop with a slot's name (`children`, or `footer` beside a `slot="footer"`) is an error. `set:html` doesn't escape what it's given, but here that's the HTML Astro rendered from your own page. In an island each slot is inside Astro's `<astro-slot>` element (`display: contents`), so a selector like `nav > ul` won't reach into it.
