@@ -1,5 +1,5 @@
-// What console.lucy's machines use, called with (context, event) as Lucy
-// calls them. The commands themselves are here, in plain JavaScript:
+// What console.lucy's machines use, called with (context, event, refs) as
+// Lucy calls them. The commands themselves are here, in plain JavaScript:
 // `execute` works out what a line prints and what it does to the console
 // (an effect: run a machine, stop it, edit, clear, send it an event, go to
 // a page), and the machine prints it and does it. The rest work out what
@@ -8,32 +8,29 @@
 import { encodeSource } from '../workbench/codec.ts';
 import { examples, exampleById } from '../workbench/examples.ts';
 import { machineEvents } from '../workbench/events.ts';
-import type { Graph } from './graph.ts';
+import { Diagram, type Graph } from './graph.ts';
 import {
   advanceCount as advance,
+  codeHtml,
   compileLucy,
-  compilerLoaded,
   factoriesOf,
   loadCompiler,
   machineName,
   nextCount,
   parseData,
+  postToFrame,
   stageDocument,
   type Compiled,
   type Diagnostic,
 } from './kernel.ts';
-import { defineElements } from './elements.ts';
-
-// The code lines are <lucy-code>: defined before the console's machine
-// makes any, so they're highlighted as they're put in.
-if (typeof customElements !== 'undefined') defineElements();
 
 type Context = Record<string, any>;
 interface Event {
   type: string;
   data?: any;
 }
-type Fn<T> = (context: Context, event: Event) => T;
+type Refs = Record<string, any>;
+type Fn<T> = (context: Context, event: Event, refs: Refs) => T;
 
 
 // Where the machine is: the server renders it, the browser runs it.
@@ -63,15 +60,19 @@ export function compilerLoader({ parent }: { parent: { send(event: { type: strin
 type Tone = 'plain' | 'muted' | 'live' | 'error' | 'warning';
 // A line machine (console.lucy) shows its kind by the flag that's set.
 export type Line =
-  | { kind: 'out'; tone: Tone; text: string; className: string }
-  | { kind: 'code'; isCode: true; lang: 'lucy' | 'js' | 'ts'; text: string }
+  | { kind: 'out'; tone: Tone; text: string; modifier: string | null }
+  | { kind: 'code'; isCode: true; language: string; html: string }
   | { kind: 'entry'; isEntry: true; count: string; name: string; state: string; plain: boolean; text: string }
   | { kind: 'intro'; isIntro: true };
 
 const out = (text: string, tone: Tone = 'plain'): Line => ({
-  kind: 'out', tone, text, className: tone !== 'plain' ? `console__out console__out--${tone}` : 'console__out',
+  kind: 'out', tone, text, modifier: tone !== 'plain' ? `console__out--${tone}` : null,
 });
-const code = (text: string, lang: 'lucy' | 'js' | 'ts'): Line => ({ kind: 'code', isCode: true, lang, text: text.replace(/\n$/, '') });
+// Code, highlighted (on the server too, for the opening lines).
+const languages = { lucy: 'lucy', js: 'javascript', ts: 'typescript' };
+const code = (text: string, lang: 'lucy' | 'js' | 'ts'): Line => ({
+  kind: 'code', isCode: true, language: languages[lang], html: codeHtml(text.replace(/\n$/, ''), lang),
+});
 
 // The first screen's lines: looking at the toggle, then running it.
 export const openingLines: Fn<Line[]> = (context) => {
@@ -100,9 +101,9 @@ export const echoLine: Fn<Line> = (context) => ({
 
 interface Key {
   label: string;
-  className: string;
+  modifier: string | null;
 }
-const key = (label: string, event = false): Key => ({ label, className: event ? 'console__key console__key--event' : 'console__key' });
+const key = (label: string, event = false): Key => ({ label, modifier: event ? 'console__key--event' : null });
 export const shellKeys: Fn<Key[]> = () =>
   ['help', 'ls', 'run counter', 'run light', 'run kettle', 'cat todos', 'lucyc toggle', 'edit'].map((label) => key(label));
 export const runningKeys: Fn<Key[]> = (context) => [
@@ -115,12 +116,9 @@ export const runningKeys: Fn<Key[]> = (context) => [
 // ----- The prompt ----------------------------------------------------------------
 
 export const preventDefault: Fn<void> = (context, event) => event.data?.preventDefault?.();
-const promptText = (event: Event): string => {
-  const form = event.data?.target as HTMLFormElement | undefined;
-  return form?.querySelector?.('input')?.value ?? '';
-};
-export const isBlank: Fn<boolean> = (context, event) => !promptText(event).trim();
-export const typedCommand: Fn<string> = (context, event) => promptText(event).trim();
+const promptText = (refs: Refs): string => refs.prompt?.value ?? '';
+export const isBlank: Fn<boolean> = (context, event, refs) => !promptText(refs).trim();
+export const typedCommand: Fn<string> = (context, event, refs) => promptText(refs).trim();
 export const pressedCommand: Fn<string> = (context, event) => String(event.data);
 export const withCommand: Fn<string[]> = (context) => [...(context.history ?? []), context.command];
 
@@ -424,6 +422,15 @@ export const frameName: Fn<string> = () => `lucy-console-${++frames}`;
 export const stageDoc: Fn<string> = (context) => stageDocument(context.frame);
 export const frameTitleOf: Fn<string> = (context) => `${context.runningName}’s view`;
 
+// The runner in the frame says it's ready: give it the machine. An event
+// typed at the prompt goes to it the same way, through the frame's ref.
+export const runInFrame: Fn<void> = (context, event, refs) => {
+  const { js, host, factory } = context.running as Of<'run'>;
+  postToFrame(refs.frame, { type: 'run', js, host, factory });
+};
+export const postEffect: Fn<void> = (context, event, refs) =>
+  postToFrame(refs.frame, { type: 'send', event: (effect(context) as Of<'send'>).event });
+
 // ----- The editor ------------------------------------------------------------------
 
 const edit = (context: Context) => effect(context) as Of<'edit'>;
@@ -440,10 +447,8 @@ export const indent: Fn<void> = (context, event) => {
   area.dispatchEvent(new Event('input'));
 };
 
-// The console has no way to reach its own elements, so these find them in
-// the page, where there's one console (Lucy: home#18).
-export const focusDraft: Fn<void> = () => document.querySelector<HTMLTextAreaElement>('.console__textarea')?.focus();
-export const focusPrompt: Fn<void> = () => document.querySelector<HTMLInputElement>('.console__input')?.focus();
+export const focusDraft: Fn<void> = (context, event, refs) => refs.draft?.focus();
+export const focusPrompt: Fn<void> = (context, event, refs) => refs.prompt?.focus();
 
 // ----- The machine, running ---------------------------------------------------------
 
@@ -466,8 +471,9 @@ const report = (event: Event): Report => event.data ?? {};
 export const quotedState: Fn<string> = (context, event) => `'${report(event).state}'`;
 export const contextOf: Fn<string> = (context, event) => report(event).context ?? '{}';
 const moves = (graph?: Graph) => Boolean(graph && graph.states.length >= 2 && graph.edges.some((edge) => edge.from !== edge.to));
-export const graphOf: Fn<string | null> = (context, event) => (moves(report(event).graph) ? JSON.stringify(report(event).graph) : null);
+export const diagramOf: Fn<Diagram | null> = (context, event) => (moves(report(event).graph) ? new Diagram(report(event).graph!) : null);
 export const noGraphOf: Fn<boolean> = (context, event) => !moves(report(event).graph);
+export const lightDiagram: Fn<void> = (context) => context.diagram?.current(context.machineState);
 export const frameStyleOf: Fn<string> = (context, event) => `height: ${Math.min(report(event).height ?? 0, 200)}px`;
 
 export const startedLine: Fn<Line> = (context, event) => {

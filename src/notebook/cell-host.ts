@@ -1,21 +1,23 @@
 // What cell.lucy's machines use: every function is called with the
-// machine's context and the event, as Lucy calls them. Some work out a
-// value to assign or show, as Lucy names values but never computes them;
-// the rest is what isn't the cell's state: the compiler, the editor's keys
-// and localStorage.
+// machine's context, the event and the view's refs, as Lucy calls them.
+// Some work out a value to assign or show, as Lucy names values but never
+// computes them; the rest is what isn't the cell's state: the compiler,
+// the editor's keys, localStorage, highlighting and the diagram.
 import { encodeSource } from '../workbench/codec.ts';
 import { machineEvents } from '../workbench/events.ts';
-import type { Graph } from './graph.ts';
-import { compileLucy, compilerLoaded, factoriesOf, machineName, nextCount, parseData, stageDocument, type Compiled, type Diagnostic } from './kernel.ts';
+import { Diagram, type Graph } from './graph.ts';
+import { codeHtml, compileLucy, compilerLoaded, factoriesOf, highlight, machineName, nextCount, parseData, postToFrame, stageDocument, type Compiled, type Diagnostic } from './kernel.ts';
 
-// The parts of a context and an event these functions read. The machines'
-// own types (cell.lucy.d.ts) type context as a record of unknowns.
+// The parts of a context, an event and the refs these functions read. The
+// machines' own types (cell.lucy.d.ts) type context as a record of
+// unknowns.
 type Context = Record<string, any>;
 interface Event {
   type: string;
   data?: any;
 }
-type Fn<T> = (context: Context, event: Event) => T;
+type Refs = Record<string, any>;
+type Fn<T> = (context: Context, event: Event, refs: Refs) => T;
 
 // ----- The cell, as the server renders it ------------------------------------
 
@@ -41,6 +43,17 @@ export function cellContext({ lucy, host = '' }: { lucy: string; host?: string }
   };
 }
 
+// What the server shows highlighted: the code, as a <pre> shows it, its
+// last newline dropped (under the textarea, sourceHtmlOf keeps it), and
+// host.js. The browser keeps it until it highlights the code itself, so it
+// isn't in the context the browser starts with.
+export function cellHtml(context: ReturnType<typeof cellContext>) {
+  return {
+    sourceHtml: highlight(context.original.replace(/\n$/, ''), 'lucy'),
+    hostHtml: highlight(context.host.replace(/\n$/, ''), 'js'),
+  };
+}
+
 // ----- Editing ---------------------------------------------------------------
 
 // Edits are kept per page and per cell, by what the cell first said, so a
@@ -62,6 +75,7 @@ function stored(key: string) {
 }
 
 export const keptSource: Fn<string> = (context) => stored(storageKey(context)) ?? context.original;
+export const hasKeptEdit: Fn<boolean> = (context, event, refs) => keptSource(context, event, refs) !== context.original;
 
 // Keep the edit, or forget it when it's back to the original.
 export const keep: Fn<void> = (context) => {
@@ -76,25 +90,21 @@ export const keep: Fn<void> = (context) => {
 export const unedited: Fn<boolean> = (context) => context.source === context.original;
 export const playgroundOf: Fn<string> = (context) => new URL(playground(context.source, context.host), document.baseURI).href;
 
-// The cell's class, its modifiers worked out here, as an attribute is a
-// key or text, not both (Lucy: home#29), and the flags are keys, not
-// states (Lucy: home#26).
-export const cellClassOf: Fn<string> = (context) =>
-  ['cell', context.focused && 'cell--focused', context.failed && 'cell--error'].filter(Boolean).join(' ');
+// The code, highlighted, under the textarea.
+export const sourceHtmlOf: Fn<string> = (context) => codeHtml(context.source, 'lucy');
+
+// The compiled output, highlighted while it's open.
+export const jsHtmlOf: Fn<string | null> = (context, event, refs) => (refs.compiled?.open ? codeHtml(context.js, 'js') : null);
+export const dtsHtmlOf: Fn<string | null> = (context, event, refs) => (refs.compiled?.open ? codeHtml(context.dts ?? '', 'ts') : null);
 
 // The editor's textarea is sized by the code under it: keep it from
 // scrolling inside itself.
-export const scrollEditorHome: Fn<void> = (context, event) => {
-  const input = event.data?.target as HTMLTextAreaElement | undefined;
-  if (input) input.scrollTop = input.scrollLeft = 0;
+export const scrollEditorHome: Fn<void> = (context, event, refs) => {
+  refs.editor.scrollTop = refs.editor.scrollLeft = 0;
 };
 
-// After "reset", the editor. The event is the button's click, so the
-// editor is found from it (Lucy: home#18).
-export const focusEditor: Fn<void> = (context, event) => {
-  const button = event.data?.target as HTMLElement | undefined;
-  button?.closest('.cell')?.querySelector<HTMLTextAreaElement>('.cell__input')?.focus();
-};
+// After "reset", the editor.
+export const focusEditor: Fn<void> = (context, event, refs) => refs.editor.focus();
 
 // Shift+Enter runs the cell, as in a notebook.
 export const isRunKey: Fn<boolean> = (context, event) => event.data?.key === 'Enter' && event.data.shiftKey;
@@ -154,13 +164,13 @@ export const pickedFactory: Fn<string> = (context, event) => event.data?.target?
 
 // A problem as a problem machine (cell.lucy) shows it.
 interface Problem {
-  className: string;
+  severity: string;
   where: string;
   text: string;
 }
 const problems = (diagnostics: Diagnostic[]): Problem[] =>
   diagnostics.map(({ line, column, severity, message }) => ({
-    className: `cell__problem cell__problem--${severity}`,
+    severity,
     where: (line > 0 ? `${line}:${column + 1} ` : '') + severity,
     text: message,
   }));
@@ -178,10 +188,17 @@ export const noEventsText: Fn<string> = (context) => (context.events.length ? ''
 
 export const isSingle: Fn<boolean> = (context) => context.factories.length < 2;
 // The machines to pick from, when there's more than one.
-export const optionsOf: Fn<{ value: string; label: string; selected: boolean }[]> = (context) =>
-  isSingle(context, { type: '' })
-    ? []
-    : context.factories.map((value: string) => ({ value, label: machineName(value) ?? 'the file’s machine', selected: value === context.factory }));
+export const optionsOf: Fn<{ value: string; label: string }[]> = (context) =>
+  context.factories.length < 2 ? [] : context.factories.map((value: string) => ({ value, label: machineName(value) ?? 'the file’s machine' }));
+
+// The runner says it's ready: give it the machine. And an event button's
+// click: the event, with what's in the data field.
+export const runInFrame: Fn<void> = (context, event, refs) =>
+  postToFrame(refs.frame, { type: 'run', js: context.js, host: context.host, factory: context.factory });
+export const post: Fn<void> = (context, event, refs) => {
+  const data = parseData(context.dataText ?? '');
+  postToFrame(refs.frame, { type: 'send', event: data === undefined ? { type: event.data } : { type: event.data, data } });
+};
 
 // What the runner says: the event's data is its message.
 interface Report {
@@ -201,30 +218,28 @@ const report = (event: Event): Report => event.data ?? {};
 
 export const quotedState: Fn<string> = (context, event) => `'${report(event).state}'`;
 
-// A change of state flashes. Setting the same class again wouldn't restart
-// the animation, and there's no reaching the element (Lucy: home#18), so
-// it alternates between two that animate alike.
-export const flashClass: Fn<string> = (context) =>
-  context.stateClass?.endsWith('--changed') ? 'cell__state cell__state--changed-again' : 'cell__state cell__state--changed';
+// A change of state flashes: the animation is restarted by taking its
+// class off and putting it back.
+export const flash: Fn<void> = (context, event, refs) => {
+  const state = refs.state as HTMLElement;
+  state.classList.remove('cell__state--changed');
+  void state.offsetWidth;
+  state.classList.add('cell__state--changed');
+};
 
-// The diagram, for a machine with somewhere to go (elements.ts draws it).
+// The diagram, for a machine with somewhere to go (graph.ts draws it), lit
+// at the state the machine is in.
 const moves = (graph?: Graph) => Boolean(graph && graph.states.length >= 2 && graph.edges.some((edge) => edge.from !== edge.to));
-export const graphOf: Fn<string | null> = (context, event) => (moves(report(event).graph) ? JSON.stringify(report(event).graph) : null);
+export const diagramOf: Fn<Diagram | null> = (context, event) => (moves(report(event).graph) ? new Diagram(report(event).graph!) : null);
 export const noGraphOf: Fn<boolean> = (context, event) => !moves(report(event).graph);
+export const lightDiagram: Fn<void> = (context) => context.diagram?.current(context.state);
 export const frameStyleOf: Fn<string> = (context, event) => `height: ${Math.min(report(event).height ?? 0, 360)}px`;
 
-const entryClass = (kind: string) => `cell__entry cell__entry--${kind}`;
 export const startEntryText: Fn<string> = (context, event) => `starts in '${report(event).state}'`;
-export const reactedClass: Fn<string> = (context, event) => entryClass(report(event).handled ? 'event' : 'ignored');
+export const reactedKind: Fn<string> = (context, event) => (report(event).handled ? 'event' : 'ignored');
 export const reactedText: Fn<string> = (context, event) => {
   const { handled, changed, state, event: name } = report(event);
   return `${name} ${!handled ? 'isn’t handled here' : changed ? `→ '${state}'` : 'changed nothing'}`;
 };
 export const updateText: Fn<string> = (context, event) => `on its own → '${report(event).state}'`;
-export const logClass: Fn<string> = (context, event) => entryClass(report(event).kind ?? 'note');
-
-// An event button's click: its name, with what's in the data field.
-export const outgoing: Fn<{ type: string; data?: unknown }> = (context, event) => {
-  const data = parseData(context.dataText ?? '');
-  return data === undefined ? { type: event.data } : { type: event.data, data };
-};
+export const logKind: Fn<string> = (context, event) => report(event).kind ?? 'note';

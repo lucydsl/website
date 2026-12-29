@@ -4,43 +4,42 @@
 // compiles to, running in a sandboxed iframe.
 //
 // What isn't the cell's state is plain JavaScript in cell-host.ts: the
-// compiler, the editor's keys, localStorage, and the words it shows. The
-// highlighted code and the state diagram are custom elements
-// (elements.ts), as a view can only show text.
+// compiler, the editor's keys, localStorage, the words it shows, and the
+// highlighted code and the state diagram, which the views put in with
+// set:html. The host's functions reach the view's elements by their refs.
 use './cell-host.ts' {
-  keptSource, keep, unedited, playgroundOf, cellClassOf,
+  keptSource, hasKeptEdit, keep, unedited, playgroundOf, sourceHtmlOf, jsHtmlOf, dtsHtmlOf,
   isRunKey, preventDefault, editorKey, writingAfterKey, focusEditor, scrollEditorHome,
   compileCell, compilingStatus, countText, compiledStatus, diagnosticsOf, warningsOf, shouldRun, summaryOf, resultHasNoFactory, factoryOf,
   factoryListOf, eventsOf, frameName, stageDoc, pickedFactory, nothingToRun,
-  noEventsText, optionsOf, isSingle,
-  quotedState, flashClass, graphOf, noGraphOf, frameStyleOf,
-  startEntryText, reactedClass, reactedText, updateText,
-  logClass, outgoing
+  noEventsText, optionsOf, isSingle, runInFrame, post,
+  quotedState, flash, diagramOf, noGraphOf, lightDiagram, frameStyleOf,
+  startEntryText, reactedKind, reactedText, updateText, logKind
 }
 use './runner-link.ts' { runnerLink }
 
 // One of the compiler's errors or warnings.
 machine problem {
-  input className
+  input severity
   input where
   input text
 
   initial state shown {}
 
   view {
-    <li class={className}><span class="cell__where">{where}</span> {text}</li>
+    <li class="cell__problem cell__problem--{severity}"><span class="cell__where">{where}</span> {text}</li>
   }
 }
 
 // A line of the log.
 machine entry {
-  input className
+  input kind
   input text
 
   initial state shown {}
 
   view {
-    <li class={className}>{text}</li>
+    <li class="cell__entry cell__entry--{kind}">{text}</li>
   }
 }
 
@@ -61,17 +60,18 @@ machine eventButton {
 machine factoryOption {
   input value
   input label
-  input selected
 
   initial state shown {}
 
   view {
-    <option value={value} selected={selected}>{label}</option>
+    <option value={value}>{label}</option>
   }
 }
 
 // One run of the machine: a fresh iframe, its state, its events as buttons,
-// its diagram, its view and its log. Restarting makes a new session.
+// its diagram, its view and its log. Restarting makes a new session. The
+// runner in the iframe talks to it through a link (runner-link.ts), which
+// hears its messages; the session posts to it through its ref.
 machine session {
   input js
   input host
@@ -84,44 +84,39 @@ machine session {
   action capLog = trim(log, 100)
 
   initial state introducing {
-    => assign(doc, stageDoc) => assign(stateText, '–') => assign(stateClass, 'cell__state') => assign(finished, false) => assign(hasView, false) => assign(noGraph, true) => assign(noEventsNote, noEventsText) => assign(single, isSingle) => append(buttons, each(context.events, spawn(eventButton) { name = item })) => append(options, each(optionsOf, spawn(factoryOption) {
+    => assign(doc, stageDoc) => assign(stateText, '–') => assign(finished, false) => assign(hasView, false) => assign(noGraph, true) => assign(noEventsNote, noEventsText) => assign(single, isSingle) => append(buttons, each(context.events, spawn(eventButton) { name = item })) => append(options, each(optionsOf, spawn(factoryOption) {
       value = item.value
       label = item.label
-      selected = item.selected
-    })) => assign(link, spawn(runnerLink) {
-      frame = context.frame
-      js = context.js
-      host = context.host
-      factory = context.factory
-    }) => running
+    })) => assign(link, spawn(runnerLink) { frame = context.frame }) => running
   }
 
   state running {
+    frameReady => action(runInFrame)
     started => guard(!event.data.state) => send(parent, nothing)
-    started => assign(stateText, quotedState) => assign(finished, event.data.done) => assign(stateClass, flashClass) => assign(state, event.data.state) => assign(hasView, event.data.hasView) => append(log, spawn(entry) {
-      className = 'cell__entry cell__entry--start'
+    started => assign(stateText, quotedState) => assign(finished, event.data.done) => assign(state, event.data.state) => action(flash) => action(lightDiagram) => assign(hasView, event.data.hasView) => append(log, spawn(entry) {
+      kind = 'start'
       text = startEntryText
     }) => capLog
-    graph => assign(graph, graphOf) => assign(noGraph, noGraphOf)
-    reacted => assign(stateText, quotedState) => assign(state, event.data.state) => assign(finished, event.data.done) => assign(stateClass, flashClass) => append(log, spawn(entry) {
-      className = reactedClass
+    graph => assign(diagram, diagramOf) => assign(noGraph, noGraphOf) => action(lightDiagram)
+    reacted => assign(stateText, quotedState) => assign(state, event.data.state) => assign(finished, event.data.done) => action(flash) => action(lightDiagram) => append(log, spawn(entry) {
+      kind = reactedKind
       text = reactedText
     }) => capLog
-    update => assign(stateText, quotedState) => assign(state, event.data.state) => assign(finished, event.data.done) => assign(stateClass, flashClass) => append(log, spawn(entry) {
-      className = 'cell__entry cell__entry--self'
+    update => assign(stateText, quotedState) => assign(state, event.data.state) => assign(finished, event.data.done) => action(flash) => action(lightDiagram) => append(log, spawn(entry) {
+      kind = 'self'
       text = updateText
     }) => capLog
     log => append(log, spawn(entry) {
-      className = logClass
+      kind = logKind
       text = event.data.text
     }) => capLog
     crashed => append(log, spawn(entry) {
-      className = 'cell__entry cell__entry--error'
+      kind = 'error'
       text = event.data.message
     }) => capLog
     resized => assign(frameStyle, frameStyleOf)
     typed => assign(dataText, event.data.target.value)
-    fire => send(link, post, outgoing)
+    fire => action(post)
     restart => send(parent, restart)
     pick => send(parent, pick)
   }
@@ -129,9 +124,9 @@ machine session {
   view {
     <div class="cell__row">
       <span class="cell__key">state</span>
-      <output class={stateClass}>{stateText}</output>
+      <output class="cell__state" ref:state>{stateText}</output>
       <span class="cell__done" hidden={!finished}>final</span>
-      <select class="cell__select" aria-label="Machine to run" hidden={single} on:change={pick}>{options}</select>
+      <select class="cell__select" aria-label="Machine to run" hidden={single} value={factory} on:change={pick}>{options}</select>
       <button type="button" class="cell__button" on:click={restart}>restart</button>
     </div>
     <div class="cell__row">
@@ -139,11 +134,9 @@ machine session {
       <span class="cell__events">{buttons}{noEventsNote}</span>
       <input class="cell__data" type="text" placeholder="data (text or JSON)" spellcheck="false" aria-label="Data to send with the event" hidden={!buttons.length} on:input={typed}>
     </div>
-    <div class="cell__graph" hidden={noGraph}>
-      <lucy-diagram graph={graph} current={state}></lucy-diagram>
-    </div>
+    <div class="cell__graph" hidden={noGraph} set:html={diagram.element}></div>
     <div class="cell__stage" hidden={!hasView}>
-      <iframe class="cell__frame" title="The machine’s view" sandbox="allow-scripts" srcdoc={doc} style={frameStyle}></iframe>
+      <iframe class="cell__frame" title="The machine’s view" sandbox="allow-scripts" srcdoc={doc} style={frameStyle} ref:frame></iframe>
     </div>
     <ol class="cell__log" aria-label="What the machine did">{log}</ol>
   }
@@ -152,7 +145,6 @@ machine session {
 machine cell {
   // How a cell starts, on the server and again in the browser. The rest of
   // its starting context, worked out from its code, is cellContext's.
-  input cellClass = 'cell'
   input count = '[ ]'
   input status = ''
   input resetHidden = true
@@ -175,33 +167,36 @@ machine cell {
   })
   action replaceReport = clear(problems)
 
-  // As the server renders it. Starting the machine runs the entry of its
-  // initial state on the server too, so the browser's own start (the kept
-  // edit, the editor) waits for the page to say it has taken over
-  // (Lucy: home#23).
+  // As the server renders it. A machine starts the same way everywhere,
+  // so the browser's own start (the kept edit, the editor) waits for the
+  // page to say it has taken over.
   initial state rendered {
+    // An edit kept in this browser replaces the code as rendered.
+    takeOver => guard(hasKeptEdit) => assign(source, keptSource) => assign(sourceHtml, sourceHtmlOf) => live
     takeOver => live
   }
 
   state live {
     // Wherever the cell is, it can be edited, rerun and reset.
-    edit => assign(source, event.data.target.value) => action(keep) => assign(resetHidden, unedited) => assign(playground, playgroundOf) => action(scrollEditorHome) => live.waiting
+    edit => assign(source, event.data.target.value) => assign(sourceHtml, sourceHtmlOf) => action(keep) => assign(resetHidden, unedited) => assign(playground, playgroundOf) => action(scrollEditorHome) => live.waiting
     key => guard(isRunKey) => action(preventDefault) => assign(force, true) => live.compiling
     key => assign(writing, writingAfterKey) => action(editorKey)
     pointer => assign(writing, true)
-    focus => assign(focused, true) => assign(cellClass, cellClassOf)
-    blur => assign(focused, false) => assign(writing, false) => assign(cellClass, cellClassOf)
-    reset => assign(source, context.original) => action(keep) => assign(resetHidden, unedited) => assign(playground, playgroundOf) => action(focusEditor) => assign(force, true) => live.compiling
+    focus => assign(focused, 'cell--focused')
+    blur => assign(focused, null) => assign(writing, false)
+    reset => assign(source, context.original) => assign(sourceHtml, sourceHtmlOf) => action(keep) => assign(resetHidden, unedited) => assign(playground, playgroundOf) => action(focusEditor) => assign(force, true) => live.compiling
     run => assign(force, true) => live.compiling
+    // The compiled output is highlighted while it's open.
+    toggled => assign(jsHtml, jsHtmlOf) => assign(dtsHtml, dtsHtmlOf)
 
     nothing => assign(outHidden, true) => assign(status, nothingToRun)
     restart => restartSession => startSession
     pick => assign(factory, pickedFactory) => restartSession => startSession
 
     machine run {
-      // Taken over: the edit kept in this browser, if any.
+      // Taken over: the editor works.
       initial state idle {
-        @entry => assign(source, keptSource) => assign(resetHidden, unedited) => assign(playground, playgroundOf) => assign(locked, false) => assign(status, 'not run yet')
+        @entry => assign(resetHidden, unedited) => assign(playground, playgroundOf) => assign(locked, false) => assign(status, 'not run yet')
         near => assign(force, true) => compiling
       }
 
@@ -214,8 +209,8 @@ machine cell {
         @entry => assign(count, '[*]') => assign(status, compilingStatus)
         invoke(compileCell) {
           done => assign(result) => compiled
-          error => assign(count, '[!]') => assign(status, 'didn’t compile') => assign(failed, true) => assign(cellClass, cellClassOf) => replaceReport => append(problems, each(diagnosticsOf, spawn(problem) {
-            className = item.className
+          error => assign(count, '[!]') => assign(status, 'didn’t compile') => assign(error, 'cell--error') => replaceReport => append(problems, each(diagnosticsOf, spawn(problem) {
+            severity = item.severity
             where = item.where
             text = item.text
           })) => failed
@@ -223,9 +218,9 @@ machine cell {
       }
 
       state compiled {
-        @entry => assign(status, compiledStatus) => assign(failed, false) => assign(cellClass, cellClassOf) => assign(dts, context.result.dts) => replaceReport
+        @entry => assign(status, compiledStatus) => assign(error, null) => assign(dts, context.result.dts) => assign(dtsHtml, dtsHtmlOf) => replaceReport
         => guard(context.result.warnings.length) => append(problems, each(warningsOf, spawn(problem) {
-          className = item.className
+          severity = item.severity
           where = item.where
           text = item.text
         })) => checked
@@ -234,8 +229,8 @@ machine cell {
 
       // Run it again if it compiled to something new, or was asked to.
       state checked {
-        => guard(shouldRun) => guard(resultHasNoFactory) => assign(js, context.result.js) => assign(summary, summaryOf) => assign(force, false) => assign(count, countText) => assign(outHidden, true) => restartSession => running
-        => guard(shouldRun) => assign(js, context.result.js) => assign(summary, summaryOf) => assign(factory, factoryOf) => assign(force, false) => assign(count, countText) => assign(outHidden, false) => restartSession => startSession => running
+        => guard(shouldRun) => guard(resultHasNoFactory) => assign(js, context.result.js) => assign(jsHtml, jsHtmlOf) => assign(summary, summaryOf) => assign(force, false) => assign(count, countText) => assign(outHidden, true) => restartSession => running
+        => guard(shouldRun) => assign(js, context.result.js) => assign(jsHtml, jsHtmlOf) => assign(summary, summaryOf) => assign(factory, factoryOf) => assign(force, false) => assign(count, countText) => assign(outHidden, false) => restartSession => startSession => running
         => assign(count, countText) => running
       }
 
@@ -246,11 +241,11 @@ machine cell {
   }
 
   view {
-    <div class={cellClass}>
+    <div class="cell {focused} {error}">
       <div class="cell__code">
         <div class="cell__layers">
-          <lucy-code class="cell__highlight" lang="lucy" pre-class="cell__pre" code={source}></lucy-code>
-          <textarea class="cell__input" value={source} spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Lucy source, editable. Shift+Enter runs it. Once you type, Tab indents; Escape, then Tab, moves on." hidden={locked} on:input={edit} on:keydown={key} on:pointerdown={pointer} on:focus={focus} on:blur={blur}></textarea>
+          <pre class="language-lucy cell__pre"><code class="language-lucy" set:html={sourceHtml}></code></pre>
+          <textarea class="cell__input" value={source} spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Lucy source, editable. Shift+Enter runs it. Once you type, Tab indents; Escape, then Tab, moves on." hidden={locked} ref:editor on:input={edit} on:keydown={key} on:pointerdown={pointer} on:focus={focus} on:blur={blur}></textarea>
         </div>
       </div>
       <div class="cell__bar">
@@ -265,12 +260,12 @@ machine cell {
         {sessions}
         <details class="cell__compiled" hidden={noHost}>
           <summary class="cell__summary">{hostSummary}</summary>
-          <lucy-code lang="js" label="host.js" pre-class="cell__output" code={host}></lucy-code>
+          <pre class="language-javascript cell__output" data-label="host.js"><code class="language-javascript" set:html={hostHtml}></code></pre>
         </details>
-        <details class="cell__compiled">
+        <details class="cell__compiled" ref:compiled on:toggle={toggled}>
           <summary class="cell__summary">{summary}</summary>
-          <lucy-code lang="js" label="JavaScript" pre-class="cell__output" code={js}></lucy-code>
-          <lucy-code lang="ts" label=".d.ts" pre-class="cell__output" code={dts}></lucy-code>
+          <pre class="language-javascript cell__output" data-label="JavaScript"><code class="language-javascript" set:html={jsHtml}></code></pre>
+          <pre class="language-typescript cell__output" data-label=".d.ts"><code class="language-typescript" set:html={dtsHtml}></code></pre>
         </details>
       </div>
     </div>

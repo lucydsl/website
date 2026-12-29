@@ -1,15 +1,15 @@
 export type ProblemState = 'shown';
 export interface ProblemInput {
-  className: unknown;
+  severity: unknown;
   where: unknown;
   text: unknown;
 }
 
-export interface CreateProblemOptions<TContext extends Record<string, any> & ProblemInput, TEvent extends { type: string }> {
-  context: TContext;
+export interface CreateProblemOptions<TContext extends Record<string, any> & ProblemInput = Record<string, any> & ProblemInput, TEvent extends { type: string } = { type: string }> {
+  context: Partial<TContext> & ProblemInput;
 }
 
-export interface ProblemMachine<TContext extends Record<string, any> & ProblemInput, TEvent extends { type: string }> {
+export interface ProblemMachine<TContext extends Record<string, any> & ProblemInput = Record<string, any> & ProblemInput, TEvent extends { type: string } = { type: string }> {
   state: ProblemState;
   context: TContext;
   dom: DocumentFragment;
@@ -20,19 +20,29 @@ export interface ProblemMachine<TContext extends Record<string, any> & ProblemIn
   stop(): void;
 }
 
+export interface ProblemServerMachine<TContext extends Record<string, any> & ProblemInput = Record<string, any> & ProblemInput, TEvent extends { type: string } = { type: string }> {
+  state: ProblemState;
+  context: TContext;
+  render(): string;
+  send(event: TEvent | TEvent['type']): void;
+  subscribe(listener: (machine: ProblemServerMachine<TContext, TEvent>) => void): () => void;
+  start(): ProblemServerMachine<TContext, TEvent>;
+  stop(): void;
+}
+
 export function createProblem<TContext extends Record<string, any> & ProblemInput = Record<string, any> & ProblemInput, TEvent extends { type: string } = { type: string }>(options: CreateProblemOptions<TContext, TEvent>): ProblemMachine<TContext, TEvent>;
 
 export type EntryState = 'shown';
 export interface EntryInput {
-  className: unknown;
+  kind: unknown;
   text: unknown;
 }
 
-export interface CreateEntryOptions<TContext extends Record<string, any> & EntryInput, TEvent extends { type: string }> {
-  context: TContext;
+export interface CreateEntryOptions<TContext extends Record<string, any> & EntryInput = Record<string, any> & EntryInput, TEvent extends { type: string } = { type: string }> {
+  context: Partial<TContext> & EntryInput;
 }
 
-export interface EntryMachine<TContext extends Record<string, any> & EntryInput, TEvent extends { type: string }> {
+export interface EntryMachine<TContext extends Record<string, any> & EntryInput = Record<string, any> & EntryInput, TEvent extends { type: string } = { type: string }> {
   state: EntryState;
   context: TContext;
   dom: DocumentFragment;
@@ -40,6 +50,16 @@ export interface EntryMachine<TContext extends Record<string, any> & EntryInput,
   send(event: TEvent | TEvent['type']): void;
   subscribe(listener: (machine: EntryMachine<TContext, TEvent>) => void): () => void;
   start(): EntryMachine<TContext, TEvent>;
+  stop(): void;
+}
+
+export interface EntryServerMachine<TContext extends Record<string, any> & EntryInput = Record<string, any> & EntryInput, TEvent extends { type: string } = { type: string }> {
+  state: EntryState;
+  context: TContext;
+  render(): string;
+  send(event: TEvent | TEvent['type']): void;
+  subscribe(listener: (machine: EntryServerMachine<TContext, TEvent>) => void): () => void;
+  start(): EntryServerMachine<TContext, TEvent>;
   stop(): void;
 }
 
@@ -51,12 +71,12 @@ export interface EventButtonInput {
   name: unknown;
 }
 
-export interface CreateEventButtonOptions<TContext extends Record<string, any> & EventButtonInput, TEvent extends { type: EventButtonEventName }> {
-  context: TContext;
+export interface CreateEventButtonOptions<TContext extends Record<string, any> & EventButtonInput = Record<string, any> & EventButtonInput, TEvent extends { type: EventButtonEventName } = { type: EventButtonEventName }> {
+  context: Partial<TContext> & EventButtonInput;
   parent?: { send(event: { type: 'fire'; data?: unknown }): void };
 }
 
-export interface EventButtonMachine<TContext extends Record<string, any> & EventButtonInput, TEvent extends { type: EventButtonEventName }> {
+export interface EventButtonMachine<TContext extends Record<string, any> & EventButtonInput = Record<string, any> & EventButtonInput, TEvent extends { type: EventButtonEventName } = { type: EventButtonEventName }> {
   state: EventButtonState;
   context: TContext;
   dom: DocumentFragment;
@@ -67,20 +87,29 @@ export interface EventButtonMachine<TContext extends Record<string, any> & Event
   stop(): void;
 }
 
+export interface EventButtonServerMachine<TContext extends Record<string, any> & EventButtonInput = Record<string, any> & EventButtonInput, TEvent extends { type: EventButtonEventName } = { type: EventButtonEventName }> {
+  state: EventButtonState;
+  context: TContext;
+  render(): string;
+  send(event: TEvent | TEvent['type']): void;
+  subscribe(listener: (machine: EventButtonServerMachine<TContext, TEvent>) => void): () => void;
+  start(): EventButtonServerMachine<TContext, TEvent>;
+  stop(): void;
+}
+
 export function createEventButton<TContext extends Record<string, any> & EventButtonInput = Record<string, any> & EventButtonInput, TEvent extends { type: EventButtonEventName } = { type: EventButtonEventName }>(options: CreateEventButtonOptions<TContext, TEvent>): EventButtonMachine<TContext, TEvent>;
 
 export type FactoryOptionState = 'shown';
 export interface FactoryOptionInput {
   value: unknown;
   label: unknown;
-  selected: unknown;
 }
 
-export interface CreateFactoryOptionOptions<TContext extends Record<string, any> & FactoryOptionInput, TEvent extends { type: string }> {
-  context: TContext;
+export interface CreateFactoryOptionOptions<TContext extends Record<string, any> & FactoryOptionInput = Record<string, any> & FactoryOptionInput, TEvent extends { type: string } = { type: string }> {
+  context: Partial<TContext> & FactoryOptionInput;
 }
 
-export interface FactoryOptionMachine<TContext extends Record<string, any> & FactoryOptionInput, TEvent extends { type: string }> {
+export interface FactoryOptionMachine<TContext extends Record<string, any> & FactoryOptionInput = Record<string, any> & FactoryOptionInput, TEvent extends { type: string } = { type: string }> {
   state: FactoryOptionState;
   context: TContext;
   dom: DocumentFragment;
@@ -91,11 +120,21 @@ export interface FactoryOptionMachine<TContext extends Record<string, any> & Fac
   stop(): void;
 }
 
+export interface FactoryOptionServerMachine<TContext extends Record<string, any> & FactoryOptionInput = Record<string, any> & FactoryOptionInput, TEvent extends { type: string } = { type: string }> {
+  state: FactoryOptionState;
+  context: TContext;
+  render(selected?: unknown): string;
+  send(event: TEvent | TEvent['type']): void;
+  subscribe(listener: (machine: FactoryOptionServerMachine<TContext, TEvent>) => void): () => void;
+  start(): FactoryOptionServerMachine<TContext, TEvent>;
+  stop(): void;
+}
+
 export function createFactoryOption<TContext extends Record<string, any> & FactoryOptionInput = Record<string, any> & FactoryOptionInput, TEvent extends { type: string } = { type: string }>(options: CreateFactoryOptionOptions<TContext, TEvent>): FactoryOptionMachine<TContext, TEvent>;
 
 export type SessionState = 'introducing' | 'running';
-export type SessionEventName = 'started' | 'graph' | 'reacted' | 'update' | 'log' | 'crashed' | 'resized' | 'typed' | 'fire' | 'restart' | 'pick';
-export type SessionContextKey = 'doc' | 'stateText' | 'stateClass' | 'finished' | 'hasView' | 'noGraph' | 'noEventsNote' | 'single' | 'buttons' | 'options' | 'link' | 'state' | 'log' | 'graph' | 'frameStyle' | 'dataText';
+export type SessionEventName = 'frameReady' | 'started' | 'graph' | 'reacted' | 'update' | 'log' | 'crashed' | 'resized' | 'typed' | 'fire' | 'restart' | 'pick';
+export type SessionContextKey = 'doc' | 'stateText' | 'finished' | 'hasView' | 'noGraph' | 'noEventsNote' | 'single' | 'buttons' | 'options' | 'link' | 'state' | 'log' | 'diagram' | 'frameStyle' | 'dataText';
 export interface SessionInput {
   js: unknown;
   host: unknown;
@@ -104,13 +143,17 @@ export interface SessionInput {
   events: unknown;
   frame: unknown;
 }
+export interface SessionRefs {
+  state: HTMLOutputElement | null;
+  frame: HTMLIFrameElement | null;
+}
 
-export interface CreateSessionOptions<TContext extends Record<SessionContextKey, any> & SessionInput, TEvent extends { type: SessionEventName }> {
-  context: TContext;
+export interface CreateSessionOptions<TContext extends Record<SessionContextKey, any> & SessionInput = Record<SessionContextKey, any> & SessionInput, TEvent extends { type: SessionEventName } = { type: SessionEventName }> {
+  context: Partial<TContext> & SessionInput;
   parent?: { send(event: { type: 'nothing' | 'restart' | 'pick'; data?: unknown }): void };
 }
 
-export interface SessionMachine<TContext extends Record<SessionContextKey, any> & SessionInput, TEvent extends { type: SessionEventName }> {
+export interface SessionMachine<TContext extends Record<SessionContextKey, any> & SessionInput = Record<SessionContextKey, any> & SessionInput, TEvent extends { type: SessionEventName } = { type: SessionEventName }> {
   state: SessionState;
   context: TContext;
   dom: DocumentFragment;
@@ -121,13 +164,22 @@ export interface SessionMachine<TContext extends Record<SessionContextKey, any> 
   stop(): void;
 }
 
+export interface SessionServerMachine<TContext extends Record<SessionContextKey, any> & SessionInput = Record<SessionContextKey, any> & SessionInput, TEvent extends { type: SessionEventName } = { type: SessionEventName }> {
+  state: SessionState;
+  context: TContext;
+  render(): string;
+  send(event: TEvent | TEvent['type']): void;
+  subscribe(listener: (machine: SessionServerMachine<TContext, TEvent>) => void): () => void;
+  start(): SessionServerMachine<TContext, TEvent>;
+  stop(): void;
+}
+
 export function createSession<TContext extends Record<SessionContextKey, any> & SessionInput = Record<SessionContextKey, any> & SessionInput, TEvent extends { type: SessionEventName } = { type: SessionEventName }>(options: CreateSessionOptions<TContext, TEvent>): SessionMachine<TContext, TEvent>;
 
 export type CellState = 'rendered' | 'live.idle' | 'live.waiting' | 'live.compiling' | 'live.compiled' | 'live.checked' | 'live.running' | 'live.failed';
-export type CellEventName = 'takeOver' | 'edit' | 'key' | 'pointer' | 'focus' | 'blur' | 'reset' | 'run' | 'nothing' | 'restart' | 'pick' | 'near';
-export type CellContextKey = 'source' | 'resetHidden' | 'playground' | 'force' | 'writing' | 'focused' | 'cellClass' | 'outHidden' | 'status' | 'sessions' | 'factory' | 'locked' | 'count' | 'result' | 'failed' | 'problems' | 'dts' | 'js' | 'summary';
+export type CellEventName = 'takeOver' | 'edit' | 'key' | 'pointer' | 'focus' | 'blur' | 'reset' | 'run' | 'toggled' | 'nothing' | 'restart' | 'pick' | 'near';
+export type CellContextKey = 'source' | 'sourceHtml' | 'resetHidden' | 'playground' | 'force' | 'writing' | 'focused' | 'jsHtml' | 'dtsHtml' | 'outHidden' | 'status' | 'sessions' | 'factory' | 'locked' | 'count' | 'result' | 'error' | 'problems' | 'dts' | 'js' | 'summary';
 export interface CellInput {
-  cellClass?: string;
   count?: string;
   status?: string;
   resetHidden?: boolean;
@@ -137,19 +189,33 @@ export interface CellInput {
   js?: string;
   dts?: string;
 }
+export interface CellRefs {
+  editor: HTMLTextAreaElement | null;
+  compiled: HTMLDetailsElement | null;
+}
 
-export interface CreateCellOptions<TContext extends Record<CellContextKey, any> & CellInput, TEvent extends { type: CellEventName }> {
-  context?: TContext;
+export interface CreateCellOptions<TContext extends Record<CellContextKey, any> & CellInput = Record<CellContextKey, any> & CellInput, TEvent extends { type: CellEventName } = { type: CellEventName }> {
+  context?: Partial<TContext> & CellInput;
   hydrate: ParentNode;
 }
 
-export interface CellMachine<TContext extends Record<CellContextKey, any> & CellInput, TEvent extends { type: CellEventName }> {
+export interface CellMachine<TContext extends Record<CellContextKey, any> & CellInput = Record<CellContextKey, any> & CellInput, TEvent extends { type: CellEventName } = { type: CellEventName }> {
   state: CellState;
   context: TContext;
   nodes: ChildNode[];
   send(event: TEvent | TEvent['type']): void;
   subscribe(listener: (machine: CellMachine<TContext, TEvent>) => void): () => void;
   start(): CellMachine<TContext, TEvent>;
+  stop(): void;
+}
+
+export interface CellServerMachine<TContext extends Record<CellContextKey, any> & CellInput = Record<CellContextKey, any> & CellInput, TEvent extends { type: CellEventName } = { type: CellEventName }> {
+  state: CellState;
+  context: TContext;
+  render(): string;
+  send(event: TEvent | TEvent['type']): void;
+  subscribe(listener: (machine: CellServerMachine<TContext, TEvent>) => void): () => void;
+  start(): CellServerMachine<TContext, TEvent>;
   stop(): void;
 }
 

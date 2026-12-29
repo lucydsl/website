@@ -4,8 +4,8 @@
 // browser, where the toggle it ends on is running.
 //
 // The console's modes are states (starting, ready, executing, printing,
-// applying, editing, sending); the machine that's running is in its
-// context, as it's orthogonal to them (Lucy: home#26). What it prints is a
+// applying, editing, sending); the machine that's running is a few keys
+// of its context, which its prompt and its lines show. What it prints is a
 // list of lines, each a machine; `clear` empties it. The keys under the
 // prompt are a list too, replaced when a machine starts or stops. What a
 // command does is worked out in console-host.ts, in plain JavaScript: the
@@ -17,18 +17,16 @@ use './console-host.ts' {
   preventDefault, isBlank, typedCommand, pressedCommand, echoLine, withCommand, isHistoryKey, backAfterKey, recalled, completesOne, completed, completesMany, matchesLine, isClearKey,
   executeCommand, startToggle, failedResult,
   isRunEffect, isStopEffect, isEditEffect, isClearEffect, isSendEffect, isGoEffect, navigate,
-  effectState, frameName, stageDoc, frameTitleOf,
+  effectState, frameName, stageDoc, frameTitleOf, runInFrame, postEffect,
   draftRowsOf, draftLabelOf, isRunDraftKey, isCancelDraftKey, isIndentKey, indent, draftCode,
-  focusDraft, focusPrompt, quotedState, contextOf, startedLine, graphOf, noGraphOf,
+  focusDraft, focusPrompt, quotedState, contextOf, startedLine, diagramOf, noGraphOf, lightDiagram,
   reactedLine, updateLine, logLine, crashLine, frameStyleOf
 }
 use './runner-link.ts' { runnerLink }
 
 // A line of output. What it shows is its kind, a state: the console's
 // introduction, a command as it was typed (its count and the prompt it was
-// typed at), code, highlighted (elements.ts), or text. In an element of
-// its own: a view that's only a part loses it before it's put on the page
-// (Lucy: home#20).
+// typed at), code, highlighted by the host, or text.
 machine line {
   input line
 
@@ -51,28 +49,27 @@ machine line {
     }
   }
 
-  // Until the page's script runs, it's the code as text.
   state code {
     view(body) {
-      <lucy-code lang={line.lang} pre-class="console__code" code={line.text}><pre class="console__code"><code>{line.text}</code></pre></lucy-code>
+      <pre class="language-{line.language} console__code"><code class="language-{line.language}" set:html={line.html}></code></pre>
     }
   }
 
   state out {
     view(body) {
-      <p class={line.className}>{line.text}</p>
+      <p class="console__out {line.modifier}">{line.text}</p>
     }
   }
 
   view {
-    <div class="console__line">{part(body)}</div>
+    {part(body)}
   }
 }
 
 // One of the keys under the prompt.
 machine keyButton {
   input label
-  input className
+  input modifier
   input locked
 
   initial state ready {
@@ -80,7 +77,7 @@ machine keyButton {
   }
 
   view {
-    <button type="button" class={className} disabled={locked} on:click={click}>{label}</button>
+    <button type="button" class="console__key {modifier}" disabled={locked} on:click={click}>{label}</button>
   }
 }
 
@@ -90,11 +87,12 @@ machine console {
   action echo = append(lines, spawn(line) { line = echoLine })
 
   // As the server renders it: the session so far, and nothing works yet.
-  // In the browser it goes on at once (Lucy: home#23).
+  // A machine starts the same way everywhere, so the browser's own start
+  // is behind the host's guard, and goes on at once.
   initial state rendered {
     @entry => assign(status, 'needs JavaScript') => assign(placeholder, 'needs JavaScript') => assign(locked, true) => assign(runningName, 'toggle') => assign(runningState, "'disabled'") => assign(notRunning, false) => assign(machineHidden, true) => assign(noGraph, true) => assign(hasView, false) => append(lines, each(openingLines, spawn(line) { line = item })) => append(keys, each(runningKeys, spawn(keyButton) {
       label = item.label
-      className = item.className
+      modifier = item.modifier
       locked = onServer
     }))
     => guard(inBrowser) => live
@@ -106,11 +104,12 @@ machine console {
     clear => clear(lines) => action(focusPrompt)
 
     // What the running machine does, from its runner.
-    started => guard(quiet) => assign(quiet, false) => assign(runningState, quotedState) => assign(machineState, event.data.state) => assign(machineContext, contextOf) => assign(machineDone, event.data.done) => assign(machineHidden, false) => assign(hasView, event.data.hasView)
-    started => assign(runningState, quotedState) => assign(machineState, event.data.state) => assign(machineContext, contextOf) => assign(machineDone, event.data.done) => assign(machineHidden, false) => assign(hasView, event.data.hasView) => append(lines, spawn(line) { line = startedLine })
-    graph => assign(graph, graphOf) => assign(noGraph, noGraphOf)
-    reacted => assign(runningState, quotedState) => assign(machineState, event.data.state) => assign(machineContext, contextOf) => assign(machineDone, event.data.done) => append(lines, spawn(line) { line = reactedLine })
-    update => assign(runningState, quotedState) => assign(machineState, event.data.state) => assign(machineContext, contextOf) => assign(machineDone, event.data.done) => append(lines, spawn(line) { line = updateLine })
+    started => guard(quiet) => assign(quiet, false) => assign(runningState, quotedState) => assign(machineState, event.data.state) => action(lightDiagram) => assign(machineContext, contextOf) => assign(machineDone, event.data.done) => assign(machineHidden, false) => assign(hasView, event.data.hasView)
+    started => assign(runningState, quotedState) => assign(machineState, event.data.state) => action(lightDiagram) => assign(machineContext, contextOf) => assign(machineDone, event.data.done) => assign(machineHidden, false) => assign(hasView, event.data.hasView) => append(lines, spawn(line) { line = startedLine })
+    frameReady => action(runInFrame)
+    graph => assign(diagram, diagramOf) => assign(noGraph, noGraphOf) => action(lightDiagram)
+    reacted => assign(runningState, quotedState) => assign(machineState, event.data.state) => action(lightDiagram) => assign(machineContext, contextOf) => assign(machineDone, event.data.done) => append(lines, spawn(line) { line = reactedLine })
+    update => assign(runningState, quotedState) => assign(machineState, event.data.state) => action(lightDiagram) => assign(machineContext, contextOf) => assign(machineDone, event.data.done) => append(lines, spawn(line) { line = updateLine })
     log => append(lines, spawn(line) { line = logLine })
     crashed => append(lines, spawn(line) { line = crashLine })
     resized => assign(frameStyle, frameStyleOf)
@@ -148,24 +147,19 @@ machine console {
 
       // What the command does to the console.
       state applying {
-        => guard(isRunEffect) => assign(notRunning, false) => assign(runningName, context.result.effect.name) => assign(runningState, effectState) => assign(events, context.result.effect.events) => assign(quiet, context.result.effect.quiet) => assign(machineHidden, true) => assign(hasView, false) => assign(noGraph, true) => assign(frame, frameName) => assign(frameTitle, frameTitleOf) => assign(doc, stageDoc) => assign(link, spawn(runnerLink) {
-          frame = context.frame
-          js = context.result.effect.js
-          host = context.result.effect.host
-          factory = context.result.effect.factory
-        }) => clear(keys) => append(keys, each(runningKeys, spawn(keyButton) {
+        => guard(isRunEffect) => assign(notRunning, false) => assign(runningName, context.result.effect.name) => assign(runningState, effectState) => assign(events, context.result.effect.events) => assign(quiet, context.result.effect.quiet) => assign(machineHidden, true) => assign(hasView, false) => assign(noGraph, true) => assign(frame, frameName) => assign(frameTitle, frameTitleOf) => assign(running, context.result.effect) => assign(doc, stageDoc) => assign(link, spawn(runnerLink) { frame = context.frame }) => clear(keys) => append(keys, each(runningKeys, spawn(keyButton) {
           label = item.label
-          className = item.className
+          modifier = item.modifier
           locked = false
         })) => ready
-        => guard(isStopEffect) => send(link, halt) => assign(notRunning, true) => assign(machineHidden, true) => assign(doc, null) => assign(graph, null) => assign(noGraph, true) => clear(keys) => append(keys, each(shellKeys, spawn(keyButton) {
+        => guard(isStopEffect) => stop(link) => assign(notRunning, true) => assign(machineHidden, true) => assign(doc, null) => assign(diagram, null) => assign(noGraph, true) => clear(keys) => append(keys, each(shellKeys, spawn(keyButton) {
           label = item.label
-          className = item.className
+          modifier = item.modifier
           locked = false
         })) => ready
         => guard(isEditEffect) => assign(draft, context.result.effect.lucy) => assign(draftRows, draftRowsOf) => assign(draftLabel, draftLabelOf) => assign(draftHost, context.result.effect.host) => editing
         => guard(isClearEffect) => clear(lines) => ready
-        => guard(isSendEffect) => send(link, post, context.result.effect.event) => sending
+        => guard(isSendEffect) => action(postEffect) => sending
         => guard(isGoEffect) => action(navigate) => ready
         => ready
       }
@@ -183,7 +177,7 @@ machine console {
 
         view(editor) {
           <div class="console__editor">
-            <textarea class="console__textarea" rows={draftRows} spellcheck="false" autocapitalize="off" aria-label={draftLabel} value={draft} on:input={drafting} on:keydown={draftKey}></textarea>
+            <textarea class="console__textarea" ref:draft rows={draftRows} spellcheck="false" autocapitalize="off" aria-label={draftLabel} value={draft} on:input={drafting} on:keydown={draftKey}></textarea>
             <p class="console__actions">
               <button type="button" class="console__key console__key--event" on:click={runDraft}>run it</button>
               <button type="button" class="console__key" on:click={cancelDraft}>cancel</button>
@@ -211,22 +205,20 @@ machine console {
       </div>
       <div class="console__screen" role="log" aria-label="Console output" tabindex="0">
         <div class="console__lines">
-          <div class="console__session">{lines}</div>
+          {lines}
           {part(editor)}
         </div>
       </div>
       <div class="console__machine" hidden={machineHidden}>
-        <div class="console__graph" hidden={noGraph}>
-          <lucy-diagram graph={graph} current={machineState}></lucy-diagram>
-        </div>
+        <div class="console__graph" hidden={noGraph} set:html={diagram.element}></div>
         <div class="console__view" hidden={!hasView}>
-          <iframe class="console__frame" title={frameTitle} sandbox="allow-scripts" srcdoc={doc} style={frameStyle}></iframe>
+          <iframe class="console__frame" title={frameTitle} sandbox="allow-scripts" srcdoc={doc} style={frameStyle} ref:frame></iframe>
         </div>
       </div>
       <form class="console__form" hidden={editing} on:submit={submit}>
         <span class="console__count" aria-hidden="true">[ ]</span>
         <span class="console__prompt"><span class="console__machine-name" hidden={notRunning}>{runningName}</span><span class="console__state" hidden={notRunning}>{runningState}</span>›</span>
-        <input class="console__input" type="text" aria-label="Command" placeholder={placeholder} autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="send" disabled={locked} value={inputValue} on:keydown={key}>
+        <input class="console__input" ref:prompt type="text" aria-label="Command" placeholder={placeholder} autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="send" disabled={locked} value={inputValue} on:keydown={key}>
       </form>
       <div class="console__keys" role="group" aria-label="Commands to try">{keys}</div>
     </div>

@@ -6,22 +6,16 @@
 //
 // The cells are machines the page makes, one by one, where the server put
 // them, and not a list a notebook machine holds: a list's machines make
-// their own views, in one place (Lucy: home#28). So "Run all" sends each
-// cell `run` from here.
-import { createCell, type CellContextKey } from './cell.lucy';
+// their own views, in one place, and a machine can't adopt the ones the
+// page hydrated (lucydsl/home#28). So "Run all" sends each cell `run` from
+// here, where a notebook machine would say `send(cells, run)`.
+import { createCell, type CellMachine } from './cell.lucy';
 import { cellContext } from './cell-host.ts';
-import { defineElements } from './elements.ts';
 import { decodeHash, type Source } from '../workbench/codec.ts';
 
-type Cell = ReturnType<typeof createCell>;
-// The declarations want a context with every key the machine assigns, not
-// the few it starts with (Lucy: home#27).
-type Context = Record<CellContextKey, any>;
-
-export const cells: Cell[] = [];
+export const cells: CellMachine[] = [];
 
 export function startNotebook() {
-  defineElements();
   const near = new IntersectionObserver((entries) => {
     for (const entry of entries) {
       if (!entry.isIntersecting) continue;
@@ -29,10 +23,10 @@ export function startNotebook() {
       machines.get(entry.target)?.send('near');
     }
   }, { rootMargin: '1200px 0px' });
-  const machines = new Map<Element, Cell>();
+  const machines = new Map<Element, CellMachine>();
   for (const element of document.querySelectorAll<HTMLElement>('lucy-cell[data-cell]')) {
     const source = decodeHash('#' + element.dataset.cell) as Source;
-    const cell = createCell({ context: cellContext(source) as unknown as Context, hydrate: element }).start();
+    const cell = createCell({ context: cellContext(source), hydrate: element }).start();
     cell.send('takeOver');
     cells.push(cell);
     machines.set(element, cell);

@@ -66,11 +66,10 @@ const grammar = (lang: string) =>
   lang === 'lucy' ? Prism.languages.lucy : lang === 'ts' ? Prism.languages.typescript : Prism.languages.javascript;
 export const highlight = (code: string, lang: 'lucy' | 'js' | 'ts') => Prism.highlight(code, grammar(lang), lang);
 
-// Code as <lucy-code> shows it (elements.ts), and the server too
-// (render.ts). Under a textarea (`editor`), it ends with a newline, which
-// a <pre> needs to show its last line's height when the textarea's code
-// ends with an empty line; a Lucy source in a cell, which is also under a
-// textarea, ends with its own.
+// Code, highlighted, as the views show it with set:html. Under a textarea
+// (`editor`), it ends with a newline, which a <pre> needs to show its last
+// line's height when the textarea's code ends with an empty line; a Lucy
+// source in a cell, which is also under a textarea, ends with its own.
 export const codeHtml = (code: string, lang: 'lucy' | 'js' | 'ts', editor = false) =>
   editor
     ? highlight(code, lang) + '\n'
@@ -93,6 +92,12 @@ export function parseData(text: string): unknown {
   } catch {
     return text;
   }
+}
+
+// A message to the runner in a frame (src/workbench/runner.js), the frame
+// being a view's ref.
+export function postToFrame(frame: HTMLIFrameElement | null, message: unknown) {
+  frame?.contentWindow?.postMessage(message, { targetOrigin: '*' });
 }
 
 // The page a machine runs in: the runner, and the site's styles for its

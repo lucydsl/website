@@ -5,54 +5,53 @@
 // browser (start.ts), where it compiles as you type and runs the machine
 // in a sandboxed iframe.
 //
-// The compile is the workbench's states. Its two sets of tabs are keys,
-// as they're orthogonal to those (Lucy: home#26). A run is a machine,
-// replaced on each run; the problems and their marks in the editor are
-// lists, emptied and filled again on each compile. The share button is a
-// machine of its own, which says "link copied" for a moment.
+// The compile is the workbench's states. Each set of tabs is a machine of
+// its own, kept in a key, which tells the workbench the panel to show. A
+// run is a machine, replaced on each run; the problems and their marks in
+// the editor are lists, emptied and filled again on each compile. The
+// share button is a machine of its own, which says "link copied" for a
+// moment. The highlighted code and the diagram are the host's, put in
+// with set:html, and the host's functions reach the view's elements by
+// their refs.
 use './workbench-host.ts' {
   inBrowser, loadedLucy, loadedHost, loadedExample, loadedHint, isNotCustom,
   examplesOf,
   pickedExample, pickedLucy, pickedHost, pickedHint, keepExampleInAddress, keepSourceInAddress,
   hashLoads, hashLucy, hashHost, hashExample, hashHint, hashIsNotCustom, showWorkbench, hashWatcher,
-  lucyLinesOf, hostLinesOf, editorKey, shiftOf, gutterShiftOf, marksShiftOf,
-  sourceTabOf, outputTabOf, selectedLucy, selectedHost, classLucy, classHost, hideLucy, hideHost,
-  selectedRun, selectedJs, selectedDts, selectedTs, classRun, classJs, classDts, classTs, hideRun, hideJs, hideDts, hideTs,
-  targetOf, hydrateOf, compileAll, compiledStatus, shouldRun, factoryOf, factoryListOf, eventsOf, frameName, pickedFactory, goToSource, shareUrl, copyLink, problemItems, problemLocated, problemIsOk, marksOf,
-  noEventsText, isEnter, firstOutgoing, factoryOptions, isSingle,
-  quotedState, contextOf, stageDoc, graphOf, noGraphOf, frameStyleOf,
-  startEntryText, reactedClass, reactedText, updateText,
-  logClass, outgoing
+  lucyLinesOf, hostLinesOf, lucyHtmlOf, hostHtmlOf, jsHtmlOf, dtsHtmlOf, tsHtmlOf,
+  editorKey, shiftOf, gutterShiftOf, marksShiftOf,
+  targetOf, hydrateOf, compileAll, compiledStatus, shouldRun, factoryOf, factoryListOf, eventsOf, frameName, pickedFactory,
+  goToSource, shareUrl, copyLink, problemItems, marksOf,
+  noEventsText, isEnter, runInFrame, post, postFirst, factoryOptions, isSingle,
+  quotedState, contextOf, stageDoc, diagramOf, noGraphOf, lightDiagram, frameStyleOf,
+  startEntryText, reactedKind, reactedText, updateText, logKind
 }
 use '../notebook/runner-link.ts' { runnerLink }
 
-// An example to pick. The one shown is `selected`, as a select's value={…}
-// isn't seen until the browser sets it (Lucy: home#22).
+// An example to pick. The select's value marks the one shown.
 machine exampleOption {
   input value
   input title
-  input selected
 
   initial state shown {}
 
   view {
-    <option value={value} selected={selected}>{title}</option>
+    <option value={value}>{title}</option>
   }
 }
 
 // One of the compiler's problems. One with a place in the source takes you
 // there.
 machine problem {
-  input className
+  input ok
   input at
   input where
   input severity
-  input severityClass
   input text
 
   initial state choosing {
-    => guard(problemIsOk) => ok
-    => guard(problemLocated) => located
+    => guard(context.ok) => ok
+    => guard(context.at) => located
     => unlocated
   }
 
@@ -66,41 +65,41 @@ machine problem {
     go => send(parent, goTo, context.at)
 
     view(body) {
-      <button type="button" class="problem__where" on:click={go}>{where}</button><span class={severityClass}>{severity}</span> {text}
+      <button type="button" class="problem__where" on:click={go}>{where}</button><span class="problem__severity problem__severity--{severity}">{severity}</span> {text}
     }
   }
 
   state unlocated {
     view(body) {
-      <span class="problem__where">file</span><span class={severityClass}>{severity}</span> {text}
+      <span class="problem__where">file</span><span class="problem__severity problem__severity--{severity}">{severity}</span> {text}
     }
   }
 
   view {
-    <li class={className}>{part(body)}</li>
+    <li class="problem problem--{severity}">{part(body)}</li>
   }
 }
 
-// A band in the editor at a problem's line.
+// A band in the editor at a problem's line (counted from 0).
 machine mark {
-  input className
-  input style
+  input severity
+  input line
 
   initial state shown {}
 
   view {
-    <span class={className} style={style}></span>
+    <span class="editor__mark editor__mark--{severity}" style="--editor-line: {line}"></span>
   }
 }
 
 machine entry {
-  input className
+  input kind
   input text
 
   initial state shown {}
 
   view {
-    <li class={className}>{text}</li>
+    <li class="run__entry run__entry--{kind}">{text}</li>
   }
 }
 
@@ -119,17 +118,18 @@ machine eventButton {
 machine factoryOption {
   input value
   input label
-  input selected
 
   initial state shown {}
 
   view {
-    <option value={value} selected={selected}>{label}</option>
+    <option value={value}>{label}</option>
   }
 }
 
 // One run of the machine, in the run pane: a fresh iframe each time, so
-// nothing of the last machine is left.
+// nothing of the last machine is left. The runner in it talks to the
+// session through a link (runner-link.ts), and the session posts to it
+// through its ref.
 machine session {
   input js
   input host
@@ -145,47 +145,42 @@ machine session {
     => assign(doc, stageDoc) => assign(stateText, '–') => assign(contextText, '{}') => assign(finished, false) => assign(hasView, false) => assign(noGraph, true) => assign(noEventsNote, noEventsText) => assign(single, isSingle) => append(buttons, each(context.events, spawn(eventButton) { name = item })) => append(options, each(factoryOptions, spawn(factoryOption) {
       value = item.value
       label = item.label
-      selected = item.selected
     })) => linking
   }
 
   // With no machine to run, the runner isn't given one.
   state linking {
-    => guard(context.factory) => assign(link, spawn(runnerLink) {
-      frame = context.frame
-      js = context.js
-      host = context.host
-      factory = context.factory
-    }) => running
+    => guard(context.factory) => assign(link, spawn(runnerLink) { frame = context.frame }) => running
     => running
   }
 
   state running {
-    started => assign(stateText, quotedState) => assign(state, event.data.state) => assign(finished, event.data.done) => assign(contextText, contextOf) => assign(hasView, event.data.hasView) => append(log, spawn(entry) {
-      className = 'run__entry run__entry--start'
+    frameReady => action(runInFrame)
+    started => assign(stateText, quotedState) => assign(state, event.data.state) => action(lightDiagram) => assign(finished, event.data.done) => assign(contextText, contextOf) => assign(hasView, event.data.hasView) => append(log, spawn(entry) {
+      kind = 'start'
       text = startEntryText
     }) => capLog
-    graph => assign(graph, graphOf) => assign(noGraph, noGraphOf)
-    reacted => assign(stateText, quotedState) => assign(state, event.data.state) => assign(finished, event.data.done) => assign(contextText, contextOf) => append(log, spawn(entry) {
-      className = reactedClass
+    graph => assign(diagram, diagramOf) => assign(noGraph, noGraphOf) => action(lightDiagram)
+    reacted => assign(stateText, quotedState) => assign(state, event.data.state) => action(lightDiagram) => assign(finished, event.data.done) => assign(contextText, contextOf) => append(log, spawn(entry) {
+      kind = reactedKind
       text = reactedText
     }) => capLog
-    update => assign(stateText, quotedState) => assign(state, event.data.state) => assign(finished, event.data.done) => assign(contextText, contextOf) => append(log, spawn(entry) {
-      className = 'run__entry run__entry--self'
+    update => assign(stateText, quotedState) => assign(state, event.data.state) => action(lightDiagram) => assign(finished, event.data.done) => assign(contextText, contextOf) => append(log, spawn(entry) {
+      kind = 'self'
       text = updateText
     }) => capLog
     log => append(log, spawn(entry) {
-      className = logClass
+      kind = logKind
       text = event.data.text
     }) => capLog
     crashed => append(log, spawn(entry) {
-      className = 'run__entry run__entry--error'
+      kind = 'error'
       text = event.data.message
     }) => capLog
     resized => assign(frameStyle, frameStyleOf)
     typed => assign(dataText, event.data.target.value)
-    dataKey => guard(isEnter) => guard(context.events.length) => send(link, post, firstOutgoing)
-    fire => send(link, post, outgoing)
+    dataKey => guard(isEnter) => guard(context.events.length) => action(postFirst)
+    fire => action(post)
     restart => send(parent, restart)
     pick => send(parent, pick)
   }
@@ -196,7 +191,7 @@ machine session {
       <span class="run__done" hidden={!finished}>done</span>
       <label class="run__machine" hidden={single}>
         <span class="run__key">machine</span>
-        <select class="workbench__select" on:change={pick}>{options}</select>
+        <select class="workbench__select" value={factory} on:change={pick}>{options}</select>
       </label>
       <button type="button" class="workbench__button" on:click={restart}>restart</button>
     </div>
@@ -210,11 +205,11 @@ machine session {
     </div>
     <div class="run__graph" hidden={noGraph}>
       <p class="run__label">diagram</p>
-      <lucy-diagram class="run__diagram" graph={graph} current={state}></lucy-diagram>
+      <div class="run__diagram" set:html={diagram.element}></div>
     </div>
     <div class="run__stage" hidden={!hasView}>
       <p class="run__label">view</p>
-      <iframe class="run__frame" title="The machine’s view" sandbox="allow-scripts" srcdoc={doc} style={frameStyle}></iframe>
+      <iframe class="run__frame" title="The machine’s view" sandbox="allow-scripts" srcdoc={doc} style={frameStyle} ref:frame></iframe>
     </div>
     <div class="run__columns">
       <div class="run__column">
@@ -229,13 +224,11 @@ machine session {
   }
 }
 
-// The share button: copies the playground's address, and says so.
+// The share button: copies the playground's address, and says so. It's
+// made in the browser, as it needs JavaScript.
 machine share {
-  initial state introducing {
-    => send(parent, sharerReady, self) => assign(label, 'copy link') => idle
-  }
-
-  state idle {
+  initial state idle {
+    @entry => assign(label, 'copy link')
     click => send(parent, share)
     copy => assign(url, event.data) => copying
   }
@@ -250,7 +243,7 @@ machine share {
   state copied {
     click => send(parent, share)
     copy => assign(url, event.data) => copying
-    delay(2s) => assign(label, 'copy link') => idle
+    delay(2s) => idle
   }
 
   view {
@@ -258,20 +251,83 @@ machine share {
   }
 }
 
+// The source's tabs, machine.lucy and host.js: a machine kept in a key.
+// Each tells the workbench to show its panel.
+machine sourceTabs {
+  initial state lucy {
+    @entry => assign(lucyTab, 'workbench__tab--active') => assign(hostTab, null) => assign(lucySelected, 'true') => assign(hostSelected, 'false') => send(parent, showLucy)
+    host => host
+  }
+
+  state host {
+    @entry => assign(lucyTab, null) => assign(hostTab, 'workbench__tab--active') => assign(lucySelected, 'false') => assign(hostSelected, 'true') => send(parent, showHost)
+    lucy => lucy
+  }
+
+  view {
+    <button type="button" role="tab" class="workbench__tab {lucyTab}" data-tab="lucy" aria-selected={lucySelected} on:click={lucy}>machine.lucy</button>
+    <button type="button" role="tab" class="workbench__tab {hostTab}" data-tab="host" aria-selected={hostSelected} on:click={host}>host.js</button>
+  }
+}
+
+// The output's tabs. The run tab needs JavaScript: until the browser takes
+// over it's hidden, and JavaScript is shown; then it's run.
+machine outputTabs {
+  input runHidden = true
+
+  initial state js {
+    @entry => assign(runTab, null) => assign(jsTab, 'workbench__tab--active') => assign(dtsTab, null) => assign(tsTab, null) => assign(runSelected, 'false') => assign(jsSelected, 'true') => assign(dtsSelected, 'false') => assign(tsSelected, 'false') => send(parent, showJs)
+    live => assign(runHidden, false) => run
+    run => run
+    dts => dts
+    ts => ts
+  }
+
+  state run {
+    @entry => assign(runTab, 'workbench__tab--active') => assign(jsTab, null) => assign(dtsTab, null) => assign(tsTab, null) => assign(runSelected, 'true') => assign(jsSelected, 'false') => assign(dtsSelected, 'false') => assign(tsSelected, 'false') => send(parent, showRun)
+    js => js
+    dts => dts
+    ts => ts
+  }
+
+  state dts {
+    @entry => assign(runTab, null) => assign(jsTab, null) => assign(dtsTab, 'workbench__tab--active') => assign(tsTab, null) => assign(runSelected, 'false') => assign(jsSelected, 'false') => assign(dtsSelected, 'true') => assign(tsSelected, 'false') => send(parent, showDts)
+    run => run
+    js => js
+    ts => ts
+  }
+
+  state ts {
+    @entry => assign(runTab, null) => assign(jsTab, null) => assign(dtsTab, null) => assign(tsTab, 'workbench__tab--active') => assign(runSelected, 'false') => assign(jsSelected, 'false') => assign(dtsSelected, 'false') => assign(tsSelected, 'true') => send(parent, showTs)
+    run => run
+    js => js
+    dts => dts
+  }
+
+  view {
+    <button type="button" role="tab" class="workbench__tab {runTab}" data-tab="run" aria-selected={runSelected} hidden={runHidden} on:click={run}>run</button>
+    <button type="button" role="tab" class="workbench__tab {jsTab}" data-tab="js" aria-selected={jsSelected} on:click={js}>JavaScript</button>
+    <button type="button" role="tab" class="workbench__tab {dtsTab}" data-tab="dts" aria-selected={dtsSelected} on:click={dts}>.d.ts</button>
+    <button type="button" role="tab" class="workbench__tab {tsTab}" data-tab="ts" aria-selected={tsSelected} on:click={ts}>TypeScript</button>
+  }
+}
+
 machine workbench {
   input full
   // How it starts, on the server and again in the browser. The rest of its
-  // starting context (the example, its compiled output, the tabs) is
+  // starting context (the example and its compiled output) is
   // workbenchContext's.
   input notCustom = true
   input status = 'compiled when the site was built'
   input locked = true
-  input shareHidden = true
-  input runHidden = true
   input optionsHidden = true
-  input outputClass = 'workbench__output'
-  input sourceTab = 'lucy'
-  input outputTab = 'js'
+  // The panels shown, as the tabs start: machine.lucy and JavaScript.
+  input hideLucy = false
+  input hideHost = true
+  input hideRun = true
+  input hideJs = false
+  input hideDts = true
+  input hideTs = true
 
   action dropSession = clear(sessions)
   action startSession = append(sessions, spawn(session) {
@@ -285,50 +341,54 @@ machine workbench {
   // The problems in context.diagnostics, and their marks.
   action dropProblems = clear(problems)
   action showProblems = append(problems, each(problemItems, spawn(problem) {
-    className = item.className
+    ok = item.ok
     at = item.at
     where = item.where
     severity = item.severity
-    severityClass = item.severityClass
     text = item.text
   }))
   action dropMarks = clear(marks)
   action showMarks = append(marks, each(marksOf, spawn(mark) {
-    className = item.className
-    style = item.style
+    severity = item.severity
+    line = item.line
   }))
 
   // As the server renders it, with its example compiled when the site was
-  // built. In the browser it goes on at once (Lucy: home#23).
+  // built. A machine starts the same way everywhere, so the browser's own
+  // start is behind the host's guard, and goes on at once.
   initial state rendered {
     @entry => append(examples, each(examplesOf, spawn(exampleOption) {
       value = item.value
       title = item.title
-      selected = item.selected
-    })) => assign(built, true) => showProblems
-    // What only works with JavaScript; then the example the address asks
-    // for, or the page's. On the way in, not as live's @entry, as moving
-    // to one of live's own states (live.compiling) leaves live and comes
-    // back in (Lucy: home#21).
-    => guard(inBrowser) => assign(locked, false) => assign(runHidden, false) => assign(shareHidden, false) => assign(optionsHidden, false) => assign(notCustom, isNotCustom) => assign(lucy, loadedLucy) => assign(host, loadedHost) => assign(example, loadedExample) => assign(hint, loadedHint) => assign(lucyLines, lucyLinesOf) => assign(hostLines, hostLinesOf) => assign(outputTab, 'run') => assign(selectedRun, selectedRun) => assign(selectedJs, selectedJs) => assign(selectedDts, selectedDts) => assign(selectedTs, selectedTs) => assign(classRun, classRun) => assign(classJs, classJs) => assign(classDts, classDts) => assign(classTs, classTs) => assign(hideRun, hideRun) => assign(hideJs, hideJs) => assign(hideDts, hideDts) => assign(hideTs, hideTs) => assign(watcher, spawn(hashWatcher)) => append(sharers, spawn(share)) => live
+    })) => assign(built, true) => showProblems => assign(sourceTabs, spawn(sourceTabs)) => assign(outputTabs, spawn(outputTabs))
+    => guard(inBrowser) => live
   }
 
   state live {
-    sharerReady => assign(sharer)
+    // What only works with JavaScript; then the example the address asks
+    // for, or the page's.
+    @entry => assign(locked, false) => assign(optionsHidden, false) => send(outputTabs, live) => assign(notCustom, isNotCustom) => assign(lucy, loadedLucy) => assign(host, loadedHost) => assign(example, loadedExample) => assign(hint, loadedHint) => assign(lucyLines, lucyLinesOf) => assign(hostLines, hostLinesOf) => assign(lucyHtml, lucyHtmlOf) => assign(hostHtml, hostHtmlOf) => assign(watcher, spawn(hashWatcher)) => assign(sharer, spawn(share))
 
-    chooseExample => assign(notCustom, true) => assign(example, pickedExample) => assign(lucy, pickedLucy) => assign(host, pickedHost) => assign(hint, pickedHint) => assign(lucyLines, lucyLinesOf) => assign(hostLines, hostLinesOf) => assign(factory, null) => action(keepExampleInAddress) => live.compiling
-    hashChanged => guard(hashLoads) => assign(notCustom, hashIsNotCustom) => assign(example, hashExample) => assign(lucy, hashLucy) => assign(host, hashHost) => assign(hint, hashHint) => assign(lucyLines, lucyLinesOf) => assign(hostLines, hostLinesOf) => assign(factory, null) => action(showWorkbench) => live.compiling
+    chooseExample => assign(notCustom, true) => assign(example, pickedExample) => assign(lucy, pickedLucy) => assign(host, pickedHost) => assign(hint, pickedHint) => assign(lucyLines, lucyLinesOf) => assign(hostLines, hostLinesOf) => assign(lucyHtml, lucyHtmlOf) => assign(hostHtml, hostHtmlOf) => assign(factory, null) => action(keepExampleInAddress) => live.compiling
+    hashChanged => guard(hashLoads) => assign(notCustom, hashIsNotCustom) => assign(example, hashExample) => assign(lucy, hashLucy) => assign(host, hashHost) => assign(hint, hashHint) => assign(lucyLines, lucyLinesOf) => assign(hostLines, hostLinesOf) => assign(lucyHtml, lucyHtmlOf) => assign(hostHtml, hostHtmlOf) => assign(factory, null) => action(showWorkbench) => live.compiling
 
-    editLucy => assign(lucy, event.data.target.value) => assign(lucyLines, lucyLinesOf) => live.waiting
-    editHost => assign(host, event.data.target.value) => assign(hostLines, hostLinesOf) => live.waiting
+    editLucy => assign(lucy, event.data.target.value) => assign(lucyLines, lucyLinesOf) => assign(lucyHtml, lucyHtmlOf) => live.waiting
+    editHost => assign(host, event.data.target.value) => assign(hostLines, hostLinesOf) => assign(hostHtml, hostHtmlOf) => live.waiting
     key => action(editorKey)
     scrollLucy => assign(lucyShift, shiftOf) => assign(lucyGutterShift, gutterShiftOf) => assign(marksShift, marksShiftOf)
     scrollHost => assign(hostShift, shiftOf) => assign(hostGutterShift, gutterShiftOf)
     option => assign(target, targetOf) => assign(hydrate, hydrateOf) => live.compiling
 
-    sourceTab => assign(sourceTab, sourceTabOf) => assign(selectedLucy, selectedLucy) => assign(selectedHost, selectedHost) => assign(classLucy, classLucy) => assign(classHost, classHost) => assign(hideLucy, hideLucy) => assign(hideHost, hideHost)
-    outputTab => assign(outputTab, outputTabOf) => assign(selectedRun, selectedRun) => assign(selectedJs, selectedJs) => assign(selectedDts, selectedDts) => assign(selectedTs, selectedTs) => assign(classRun, classRun) => assign(classJs, classJs) => assign(classDts, classDts) => assign(classTs, classTs) => assign(hideRun, hideRun) => assign(hideJs, hideJs) => assign(hideDts, hideDts) => assign(hideTs, hideTs)
-    goTo => assign(sourceTab, 'lucy') => assign(selectedLucy, selectedLucy) => assign(selectedHost, selectedHost) => assign(classLucy, classLucy) => assign(classHost, classHost) => assign(hideLucy, hideLucy) => assign(hideHost, hideHost) => action(goToSource)
+    // The panel each tab says to show.
+    showLucy => assign(hideLucy, false) => assign(hideHost, true)
+    showHost => assign(hideLucy, true) => assign(hideHost, false)
+    showRun => assign(hideRun, false) => assign(hideJs, true) => assign(hideDts, true) => assign(hideTs, true)
+    showJs => assign(hideRun, true) => assign(hideJs, false) => assign(hideDts, true) => assign(hideTs, true)
+    showDts => assign(hideRun, true) => assign(hideJs, true) => assign(hideDts, false) => assign(hideTs, true)
+    showTs => assign(hideRun, true) => assign(hideJs, true) => assign(hideDts, true) => assign(hideTs, false)
+    // A problem's place, in machine.lucy. The tabs' showLucy comes after
+    // this event, too late for the caret, so the panel is shown here too.
+    goTo => send(sourceTabs, lucy) => assign(hideLucy, false) => assign(hideHost, true) => action(goToSource)
 
     restart => dropSession => startSession
     pick => assign(factory, pickedFactory) => dropSession => startSession
@@ -348,14 +408,14 @@ machine workbench {
       }
 
       state compiled {
-        @entry => assign(status, compiledStatus) => assign(js, context.result.js) => assign(dts, context.result.dts) => assign(ts, context.result.ts) => assign(outputClass, 'workbench__output') => assign(diagnostics, context.result.warnings) => assign(built, false) => dropProblems => showProblems => dropMarks => showMarks => action(keepSourceInAddress)
+        @entry => assign(status, compiledStatus) => assign(js, context.result.js) => assign(dts, context.result.dts) => assign(ts, context.result.ts) => assign(jsHtml, jsHtmlOf) => assign(dtsHtml, dtsHtmlOf) => assign(tsHtml, tsHtmlOf) => assign(stale, null) => assign(diagnostics, context.result.warnings) => assign(built, false) => dropProblems => showProblems => dropMarks => showMarks => action(keepSourceInAddress)
         // The run pane always runs the browser's build.
         => guard(shouldRun) => assign(ran, context.result.dom) => assign(ranHost, context.host) => assign(factory, factoryOf) => dropSession => startSession => ready
         => ready
       }
 
       state failed {
-        @entry => assign(status, 'didn’t compile') => assign(outputClass, 'workbench__output workbench__output--stale') => assign(built, false) => dropProblems => showProblems => dropMarks => showMarks => action(keepSourceInAddress)
+        @entry => assign(status, 'didn’t compile') => assign(stale, 'workbench__output--stale') => assign(built, false) => dropProblems => showProblems => dropMarks => showMarks => action(keepSourceInAddress)
       }
 
       state ready {}
@@ -363,7 +423,7 @@ machine workbench {
   }
 
   view {
-    <div class={workbenchClass} data-example={example}>
+    <div class="workbench {fullWorkbench}" data-example={example} ref:workbench>
       <div class="workbench__bar">
         <label class="workbench__picker">
           <span class="workbench__picker-label">example</span>
@@ -374,49 +434,43 @@ machine workbench {
         </label>
         <p class="workbench__hint">{hint}</p>
         <p class="workbench__status" aria-live="polite">{status}</p>
-        <span class="workbench__share" hidden={shareHidden}>{sharers}</span>
+        {sharer}
       </div>
 
-      <div class={panesClass}>
+      <div class="workbench__panes {fullPanes}">
         <section class="workbench__source" aria-label="Source">
-          <div class="workbench__tabs" role="tablist" aria-label="Files">
-            <button type="button" role="tab" class={classLucy} data-tab="lucy" aria-selected={selectedLucy} on:click={sourceTab}>machine.lucy</button>
-            <button type="button" role="tab" class={classHost} data-tab="host" aria-selected={selectedHost} on:click={sourceTab}>host.js</button>
-          </div>
+          <div class="workbench__tabs" role="tablist" aria-label="Files">{sourceTabs}</div>
           <div class="editor" data-panel="lucy" role="tabpanel" hidden={hideLucy}>
             <pre class="editor__gutter" aria-hidden="true" style={lucyGutterShift}>{lucyLines}</pre>
             <div class="editor__layers">
-              <div class="editor__marks" aria-hidden="true" style={marksShift}><div class="editor__mark-set">{marks}</div></div>
-              <lucy-code lang="lucy" editor code={lucy}><pre class="editor__highlight" aria-hidden="true" style={lucyShift}><code></code></pre></lucy-code>
-              <textarea class="editor__input" data-file="lucy" data-lang="lucy" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="machine.lucy" value={lucy} on:input={editLucy} on:scroll={scrollLucy} on:keydown={key}></textarea>
+              <div class="editor__marks" aria-hidden="true" style={marksShift}>{marks}</div>
+              <pre class="editor__highlight" aria-hidden="true" style={lucyShift}><code set:html={lucyHtml}></code></pre>
+              <textarea class="editor__input" data-file="lucy" data-lang="lucy" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="machine.lucy" value={lucy} ref:lucyInput on:input={editLucy} on:scroll={scrollLucy} on:keydown={key}></textarea>
             </div>
           </div>
           <div class="editor" data-panel="host" role="tabpanel" hidden={hideHost}>
             <pre class="editor__gutter" aria-hidden="true" style={hostGutterShift}>{hostLines}</pre>
             <div class="editor__layers">
               <div class="editor__marks" aria-hidden="true"></div>
-              <lucy-code lang="js" editor code={host}><pre class="editor__highlight" aria-hidden="true" style={hostShift}><code></code></pre></lucy-code>
+              <pre class="editor__highlight" aria-hidden="true" style={hostShift}><code set:html={hostHtml}></code></pre>
               <textarea class="editor__input" data-file="host" data-lang="js" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="host.js" value={host} on:input={editHost} on:scroll={scrollHost} on:keydown={key}></textarea>
             </div>
           </div>
           <ol class="workbench__problems" aria-label="Problems">{problems}</ol>
         </section>
 
-        <section class={outputClass} aria-label="Output">
+        <section class="workbench__output {stale}" aria-label="Output">
           <div class="workbench__tabs" role="tablist" aria-label="Output">
-            <button type="button" role="tab" class={classRun} data-tab="run" aria-selected={selectedRun} hidden={runHidden} on:click={outputTab}>run</button>
-            <button type="button" role="tab" class={classJs} data-tab="js" aria-selected={selectedJs} on:click={outputTab}>JavaScript</button>
-            <button type="button" role="tab" class={classDts} data-tab="dts" aria-selected={selectedDts} on:click={outputTab}>.d.ts</button>
-            <button type="button" role="tab" class={classTs} data-tab="ts" aria-selected={selectedTs} on:click={outputTab}>TypeScript</button>
+            {outputTabs}
             <span class="workbench__options" hidden={optionsHidden}>
               <label class="workbench__option">
-                <span class="workbench__option-label">target</span> <select class="workbench__select" data-option="target" on:change={option}>
+                <span class="workbench__option-label">target</span> <select class="workbench__select" data-option="target" ref:target on:change={option}>
                   <option value="dom">dom</option>
                   <option value="ssr">ssr</option>
-                </select>
+                </select>{' '}
               </label>
               <label class="workbench__option">
-                <input type="checkbox" class="workbench__check" data-option="hydrate" on:change={option}> <span class="workbench__option-label">hydrate</span>
+                <input type="checkbox" class="workbench__check" data-option="hydrate" ref:hydrate on:change={option}> <span class="workbench__option-label">hydrate</span>
               </label>
             </span>
           </div>
@@ -424,13 +478,13 @@ machine workbench {
           <div class="run" data-panel="run" role="tabpanel" hidden={hideRun}>{sessions}</div>
 
           <div class="workbench__code" data-panel="js" role="tabpanel" hidden={hideJs}>
-            <lucy-code lang="js" code={js}><pre class="language-js workbench__pre"><code class="language-js"></code></pre></lucy-code>
+            <pre class="language-js workbench__pre"><code class="language-js" set:html={jsHtml}></code></pre>
           </div>
           <div class="workbench__code" data-panel="dts" role="tabpanel" hidden={hideDts}>
-            <lucy-code lang="ts" code={dts}><pre class="language-ts workbench__pre"><code class="language-ts"></code></pre></lucy-code>
+            <pre class="language-ts workbench__pre"><code class="language-ts" set:html={dtsHtml}></code></pre>
           </div>
           <div class="workbench__code" data-panel="ts" role="tabpanel" hidden={hideTs}>
-            <lucy-code lang="ts" code={ts}><pre class="language-ts workbench__pre"><code class="language-ts"></code></pre></lucy-code>
+            <pre class="language-ts workbench__pre"><code class="language-ts" set:html={tsHtml}></code></pre>
           </div>
         </section>
       </div>

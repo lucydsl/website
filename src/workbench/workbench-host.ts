@@ -1,19 +1,21 @@
-// What workbench.lucy's machines use, called with (context, event) as Lucy
-// calls them: the compiler, the address, the clipboard, the editor's keys,
-// and the small functions that work out a value to assign, as Lucy names
-// values but never computes them.
+// What workbench.lucy's machines use, called with (context, event, refs)
+// as Lucy calls them: the compiler, the address, the clipboard, the
+// editor's keys, highlighting, the diagram, and the small functions that
+// work out a value to assign, as Lucy names values but never computes
+// them.
 import { decodeHash, encodeSource } from './codec.ts';
 import { examples, exampleById, type Example } from './examples.ts';
 import { machineEvents } from './events.ts';
-import type { Graph } from '../notebook/graph.ts';
-import { factoriesOf, loadCompiler, machineName, parseData, problemsOf, stageDocument, type Diagnostic } from '../notebook/kernel.ts';
+import { Diagram, type Graph } from '../notebook/graph.ts';
+import { codeHtml, factoriesOf, loadCompiler, machineName, parseData, postToFrame, problemsOf, stageDocument, type Diagnostic } from '../notebook/kernel.ts';
 
 type Context = Record<string, any>;
 interface Event {
   type: string;
   data?: any;
 }
-type Fn<T> = (context: Context, event: Event) => T;
+type Refs = Record<string, any>;
+type Fn<T> = (context: Context, event: Event, refs: Refs) => T;
 
 // Where the machine is: the server renders it, the browser runs it.
 export const inBrowser: Fn<boolean> = () => typeof document !== 'undefined';
@@ -26,35 +28,35 @@ export const inBrowser: Fn<boolean> = () => typeof document !== 'undefined';
 export function workbenchContext({ example: id = 'toggle', full = false }: { example?: string; full?: boolean }, compiled: { js: string; dts: string; ts: string }) {
   const example = exampleById(id) ?? examples[0];
   const files = { lucy: example.lucy, host: example.host };
-  const tabs = (selected: string, names: string[]) =>
-    Object.fromEntries(
-      names.flatMap((name) => {
-        const key = name[0].toUpperCase() + name.slice(1);
-        return [
-          [`selected${key}`, String(name === selected)],
-          [`class${key}`, name === selected ? 'workbench__tab workbench__tab--active' : 'workbench__tab'],
-          [`hide${key}`, name !== selected],
-        ];
-      }),
-    );
   return {
     full,
-    workbenchClass: full ? 'workbench workbench--full' : 'workbench',
-    panesClass: full ? 'workbench__panes workbench__panes--full' : 'workbench__panes',
+    fullWorkbench: full ? 'workbench--full' : null,
+    fullPanes: full ? 'workbench__panes--full' : null,
     exampleList: examples.map(({ id, title }) => ({ id, title })),
     example: example.id,
     hint: example.hint,
     ...files,
     lucyLines: lineNumbers(files.lucy),
     hostLines: lineNumbers(files.host),
-    ...tabs('lucy', ['lucy', 'host']),
-    ...tabs('js', ['run', 'js', 'dts', 'ts']),
     ...compiled,
   };
 }
 
-export const examplesOf: Fn<{ value: string; title: string; selected: boolean }[]> = (context) =>
-  context.exampleList.map(({ id, title }: { id: string; title: string }) => ({ value: id, title, selected: id === context.example }));
+// What the server shows highlighted. The browser keeps it until it
+// highlights the code itself, so it isn't in the context the browser is
+// given.
+export function workbenchHtml(context: ReturnType<typeof workbenchContext>) {
+  return {
+    lucyHtml: codeHtml(context.lucy, 'lucy', true),
+    hostHtml: codeHtml(context.host, 'js', true),
+    jsHtml: codeHtml(context.js, 'js'),
+    dtsHtml: codeHtml(context.dts, 'ts'),
+    tsHtml: codeHtml(context.ts, 'ts'),
+  };
+}
+
+export const examplesOf: Fn<{ value: string; title: string }[]> = (context) =>
+  context.exampleList.map(({ id, title }: { id: string; title: string }) => ({ value: id, title }));
 
 // ----- Loading -----------------------------------------------------------------
 
@@ -104,9 +106,8 @@ export function hashWatcher({ parent }: { parent: { send(event: { type: string }
 }
 
 // A link to an example elsewhere on the page scrolls to the workbench.
-// There's one workbench on a page, found there (Lucy: home#18).
-export const showWorkbench: Fn<void> = () =>
-  document.querySelector('.workbench')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+export const showWorkbench: Fn<void> = (context, event, refs) =>
+  refs.workbench.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
 const picked = (event: Event): Example => exampleById(event.data?.target?.value) ?? examples[0];
 export const pickedExample: Fn<string> = (context, event) => picked(event).id;
@@ -127,6 +128,13 @@ export const keepSourceInAddress: Fn<void> = (context) => {
 const lineNumbers = (code: string) => Array.from({ length: code.split('\n').length }, (_, i) => i + 1).join('\n');
 export const lucyLinesOf: Fn<string> = (context) => lineNumbers(context.lucy);
 export const hostLinesOf: Fn<string> = (context) => lineNumbers(context.host);
+
+// The code, highlighted: under the textareas, and the compiled output.
+export const lucyHtmlOf: Fn<string> = (context) => codeHtml(context.lucy, 'lucy', true);
+export const hostHtmlOf: Fn<string> = (context) => codeHtml(context.host, 'js', true);
+export const jsHtmlOf: Fn<string> = (context) => codeHtml(context.js, 'js');
+export const dtsHtmlOf: Fn<string> = (context) => codeHtml(context.dts, 'ts');
+export const tsHtmlOf: Fn<string> = (context) => codeHtml(context.ts, 'ts');
 
 // The highlighted code, the marks and the line numbers follow the
 // textarea as it scrolls.
@@ -155,48 +163,20 @@ export const editorKey: Fn<void> = (context, event) => {
   input.dataset.escaped = key.key === 'Escape' ? 'yes' : '';
 };
 
-// A problem's place, in the source: the machine.lucy tab, and the caret
-// there. There's one workbench on a page, found there (Lucy: home#18).
-export const goToSource: Fn<void> = (context, event) => {
+// A problem's place, in the source: the caret there.
+export const goToSource: Fn<void> = (context, event, refs) => {
   const { line, column } = event.data as { line: number; column: number };
-  const input = document.querySelector<HTMLTextAreaElement>('.workbench .editor__input[data-file="lucy"]');
-  if (!input) return;
+  const input = refs.lucyInput as HTMLTextAreaElement;
   const lines = input.value.split('\n');
   const offset = lines.slice(0, line - 1).reduce((sum, text) => sum + text.length + 1, 0) + column;
   input.focus();
   input.setSelectionRange(offset, offset);
 };
 
-// ----- Tabs ----------------------------------------------------------------------
-
-// Each tab's aria-selected, class and panel's hidden is a key of its own,
-// worked out here, as a comparison is computing, which Lucy leaves to the
-// host.
-export const sourceTabOf: Fn<string> = (context, event) => event.data?.target?.dataset.tab ?? context.sourceTab;
-export const outputTabOf: Fn<string> = (context, event) => event.data?.target?.dataset.tab ?? context.outputTab;
-const tab = (set: 'sourceTab' | 'outputTab', name: string) => ({
-  selected: ((context) => String(context[set] === name)) as Fn<string>,
-  className: ((context) => (context[set] === name ? 'workbench__tab workbench__tab--active' : 'workbench__tab')) as Fn<string>,
-  hidden: ((context) => context[set] !== name) as Fn<boolean>,
-});
-const lucy = tab('sourceTab', 'lucy');
-const host = tab('sourceTab', 'host');
-const run = tab('outputTab', 'run');
-const js = tab('outputTab', 'js');
-const dts = tab('outputTab', 'dts');
-const ts = tab('outputTab', 'ts');
-export const { selected: selectedLucy, className: classLucy, hidden: hideLucy } = lucy;
-export const { selected: selectedHost, className: classHost, hidden: hideHost } = host;
-export const { selected: selectedRun, className: classRun, hidden: hideRun } = run;
-export const { selected: selectedJs, className: classJs, hidden: hideJs } = js;
-export const { selected: selectedDts, className: classDts, hidden: hideDts } = dts;
-export const { selected: selectedTs, className: classTs, hidden: hideTs } = ts;
-
 // ----- Compiling -------------------------------------------------------------------
 
-const optionsOf = (event: Event) => (event.data?.target as HTMLElement).closest('.workbench__options')!;
-export const targetOf: Fn<string> = (context, event) => optionsOf(event).querySelector<HTMLSelectElement>('[data-option="target"]')!.value;
-export const hydrateOf: Fn<boolean> = (context, event) => optionsOf(event).querySelector<HTMLInputElement>('[data-option="hydrate"]')!.checked;
+export const targetOf: Fn<string> = (context, event, refs) => refs.target.value;
+export const hydrateOf: Fn<boolean> = (context, event, refs) => refs.hydrate.checked;
 
 interface Result {
   js: string;
@@ -245,26 +225,22 @@ export const problemItems: Fn<object[]> = (context) => {
   const diagnostics: Diagnostic[] = context.diagnostics ?? [];
   if (diagnostics.length === 0) {
     const text = context.built ? 'No errors or warnings. (Compiled when the site was built.)' : 'No errors or warnings.';
-    return [{ className: 'problem problem--ok', at: null, where: '', severity: '', severityClass: '', text }];
+    return [{ ok: true, at: null, where: '', severity: 'ok', text }];
   }
   return diagnostics.map((problem) => ({
-    className: `problem problem--${problem.severity}`,
+    ok: false,
     at: problem.line > 0 ? { line: problem.line, column: problem.column } : null,
     where: problem.line > 0 ? `${problem.line}:${problem.column + 1}` : 'file',
     severity: problem.severity,
-    // A modifier is a whole class (Lucy: home#29).
-    severityClass: `problem__severity problem__severity--${problem.severity}`,
     text: problem.message,
   }));
 };
-export const problemIsOk: Fn<boolean> = (context) => context.className === 'problem problem--ok';
-export const problemLocated: Fn<boolean> = (context) => context.at !== null;
 
 // A band in the editor for each problem with a line.
-export const marksOf: Fn<{ className: string; style: string }[]> = (context) =>
+export const marksOf: Fn<{ severity: string; line: number }[]> = (context) =>
   (context.diagnostics ?? [])
     .filter((problem: Diagnostic) => problem.line > 0)
-    .map((problem: Diagnostic) => ({ className: `editor__mark editor__mark--${problem.severity}`, style: `--editor-line: ${problem.line - 1}` }));
+    .map((problem: Diagnostic) => ({ severity: problem.severity, line: problem.line - 1 }));
 
 // ----- Sharing ---------------------------------------------------------------------
 
@@ -290,8 +266,8 @@ export const stageDoc: Fn<string> = (context) => stageDocument(context.frame);
 export const noEventsText: Fn<string> = (context) => (context.events.length ? '' : 'no events');
 
 export const isSingle: Fn<boolean> = (context) => context.factories.length < 2;
-export const factoryOptions: Fn<{ value: string; label: string; selected: boolean }[]> = (context) =>
-  context.factories.map((value: string) => ({ value, label: machineName(value) ?? 'the file’s machine', selected: value === context.factory }));
+export const factoryOptions: Fn<{ value: string; label: string }[]> = (context) =>
+  context.factories.map((value: string) => ({ value, label: machineName(value) ?? 'the file’s machine' }));
 
 interface Report {
   state?: string;
@@ -312,26 +288,29 @@ const report = (event: Event): Report => event.data ?? {};
 export const quotedState: Fn<string> = (context, event) => `'${report(event).state}'`;
 export const contextOf: Fn<string> = (context, event) => report(event).context ?? '{}';
 const moves = (graph?: Graph) => Boolean(graph && graph.states.length >= 2 && graph.edges.some((edge) => edge.from !== edge.to));
-export const graphOf: Fn<string | null> = (context, event) => (moves(report(event).graph) ? JSON.stringify(report(event).graph) : null);
+export const diagramOf: Fn<Diagram | null> = (context, event) => (moves(report(event).graph) ? new Diagram(report(event).graph!) : null);
 export const noGraphOf: Fn<boolean> = (context, event) => !moves(report(event).graph);
+export const lightDiagram: Fn<void> = (context) => context.diagram?.current(context.state);
 export const frameStyleOf: Fn<string> = (context, event) => `height: ${Math.min(report(event).height ?? 0, 480)}px`;
 
-const entryClass = (kind: string) => `run__entry run__entry--${kind}`;
 export const startEntryText: Fn<string> = (context, event) => `starts in '${report(event).state}'`;
-export const reactedClass: Fn<string> = (context, event) => entryClass(report(event).handled ? 'event' : 'ignored');
+export const reactedKind: Fn<string> = (context, event) => (report(event).handled ? 'event' : 'ignored');
 export const reactedText: Fn<string> = (context, event) => {
   const { handled, changed, state, event: name } = report(event);
   return `${name} ${!handled ? 'isn’t handled in this state' : changed ? `→ '${state}'` : 'changed nothing (a guard?)'}`;
 };
 export const updateText: Fn<string> = (context, event) => `on its own → '${report(event).state}'`;
-export const logClass: Fn<string> = (context, event) => entryClass(report(event).kind ?? 'note');
+export const logKind: Fn<string> = (context, event) => report(event).kind ?? 'note';
 
-// An event button's click, or Enter in the data field (the first event):
-// the event, with what's in the data field.
+// The runner says it's ready: give it the machine. An event button's
+// click, or Enter in the data field (the first event): the event, with
+// what's in the data field. Both through the frame's ref.
+export const runInFrame: Fn<void> = (context, event, refs) =>
+  postToFrame(refs.frame, { type: 'run', js: context.js, host: context.host, factory: context.factory });
 const withData = (context: Context, type: string) => {
   const data = parseData(context.dataText ?? '');
   return data === undefined ? { type } : { type, data };
 };
-export const outgoing: Fn<{ type: string; data?: unknown }> = (context, event) => withData(context, event.data);
+export const post: Fn<void> = (context, event, refs) => postToFrame(refs.frame, { type: 'send', event: withData(context, event.data) });
 export const isEnter: Fn<boolean> = (context, event) => event.data?.key === 'Enter';
-export const firstOutgoing: Fn<{ type: string; data?: unknown }> = (context) => withData(context, context.events[0]);
+export const postFirst: Fn<void> = (context, event, refs) => postToFrame(refs.frame, { type: 'send', event: withData(context, context.events[0]) });

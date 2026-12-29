@@ -3,11 +3,11 @@ export interface LineInput {
   line: unknown;
 }
 
-export interface CreateLineOptions<TContext extends Record<string, any> & LineInput, TEvent extends { type: string }> {
-  context: TContext;
+export interface CreateLineOptions<TContext extends Record<string, any> & LineInput = Record<string, any> & LineInput, TEvent extends { type: string } = { type: string }> {
+  context: Partial<TContext> & LineInput;
 }
 
-export interface LineMachine<TContext extends Record<string, any> & LineInput, TEvent extends { type: string }> {
+export interface LineMachine<TContext extends Record<string, any> & LineInput = Record<string, any> & LineInput, TEvent extends { type: string } = { type: string }> {
   state: LineState;
   context: TContext;
   dom: DocumentFragment;
@@ -18,22 +18,32 @@ export interface LineMachine<TContext extends Record<string, any> & LineInput, T
   stop(): void;
 }
 
+export interface LineServerMachine<TContext extends Record<string, any> & LineInput = Record<string, any> & LineInput, TEvent extends { type: string } = { type: string }> {
+  state: LineState;
+  context: TContext;
+  render(): string;
+  send(event: TEvent | TEvent['type']): void;
+  subscribe(listener: (machine: LineServerMachine<TContext, TEvent>) => void): () => void;
+  start(): LineServerMachine<TContext, TEvent>;
+  stop(): void;
+}
+
 export function createLine<TContext extends Record<string, any> & LineInput = Record<string, any> & LineInput, TEvent extends { type: string } = { type: string }>(options: CreateLineOptions<TContext, TEvent>): LineMachine<TContext, TEvent>;
 
 export type KeyButtonState = 'ready';
 export type KeyButtonEventName = 'click';
 export interface KeyButtonInput {
   label: unknown;
-  className: unknown;
+  modifier: unknown;
   locked: unknown;
 }
 
-export interface CreateKeyButtonOptions<TContext extends Record<string, any> & KeyButtonInput, TEvent extends { type: KeyButtonEventName }> {
-  context: TContext;
+export interface CreateKeyButtonOptions<TContext extends Record<string, any> & KeyButtonInput = Record<string, any> & KeyButtonInput, TEvent extends { type: KeyButtonEventName } = { type: KeyButtonEventName }> {
+  context: Partial<TContext> & KeyButtonInput;
   parent?: { send(event: { type: 'pressed'; data?: unknown }): void };
 }
 
-export interface KeyButtonMachine<TContext extends Record<string, any> & KeyButtonInput, TEvent extends { type: KeyButtonEventName }> {
+export interface KeyButtonMachine<TContext extends Record<string, any> & KeyButtonInput = Record<string, any> & KeyButtonInput, TEvent extends { type: KeyButtonEventName } = { type: KeyButtonEventName }> {
   state: KeyButtonState;
   context: TContext;
   dom: DocumentFragment;
@@ -44,27 +54,52 @@ export interface KeyButtonMachine<TContext extends Record<string, any> & KeyButt
   stop(): void;
 }
 
+export interface KeyButtonServerMachine<TContext extends Record<string, any> & KeyButtonInput = Record<string, any> & KeyButtonInput, TEvent extends { type: KeyButtonEventName } = { type: KeyButtonEventName }> {
+  state: KeyButtonState;
+  context: TContext;
+  render(): string;
+  send(event: TEvent | TEvent['type']): void;
+  subscribe(listener: (machine: KeyButtonServerMachine<TContext, TEvent>) => void): () => void;
+  start(): KeyButtonServerMachine<TContext, TEvent>;
+  stop(): void;
+}
+
 export function createKeyButton<TContext extends Record<string, any> & KeyButtonInput = Record<string, any> & KeyButtonInput, TEvent extends { type: KeyButtonEventName } = { type: KeyButtonEventName }>(options: CreateKeyButtonOptions<TContext, TEvent>): KeyButtonMachine<TContext, TEvent>;
 
 export type ConsoleState = 'rendered' | 'live.starting' | 'live.ready' | 'live.executing' | 'live.printing' | 'live.applying' | 'live.editing' | 'live.sending';
-export type ConsoleEventName = 'compilerReady' | 'clear' | 'started' | 'graph' | 'reacted' | 'update' | 'log' | 'crashed' | 'resized' | 'submit' | 'pressed' | 'help' | 'key' | 'drafting' | 'draftKey' | 'runDraft' | 'cancelDraft';
-export type ConsoleContextKey = 'status' | 'placeholder' | 'locked' | 'runningName' | 'runningState' | 'notRunning' | 'machineHidden' | 'noGraph' | 'hasView' | 'lines' | 'keys' | 'loader' | 'quiet' | 'machineState' | 'machineContext' | 'machineDone' | 'graph' | 'frameStyle' | 'result' | 'command' | 'inputValue' | 'history' | 'back' | 'events' | 'frame' | 'frameTitle' | 'doc' | 'link' | 'draft' | 'draftRows' | 'draftLabel' | 'draftHost' | 'editing' | 'scratch' | 'scratchHost';
+export type ConsoleEventName = 'compilerReady' | 'clear' | 'started' | 'frameReady' | 'graph' | 'reacted' | 'update' | 'log' | 'crashed' | 'resized' | 'submit' | 'pressed' | 'help' | 'key' | 'drafting' | 'draftKey' | 'runDraft' | 'cancelDraft';
+export type ConsoleContextKey = 'status' | 'placeholder' | 'locked' | 'runningName' | 'runningState' | 'notRunning' | 'machineHidden' | 'noGraph' | 'hasView' | 'lines' | 'keys' | 'loader' | 'quiet' | 'machineState' | 'machineContext' | 'machineDone' | 'diagram' | 'frameStyle' | 'result' | 'command' | 'inputValue' | 'history' | 'back' | 'events' | 'frame' | 'frameTitle' | 'running' | 'doc' | 'link' | 'draft' | 'draftRows' | 'draftLabel' | 'draftHost' | 'editing' | 'scratch' | 'scratchHost';
 export interface ConsoleInput {
   toggle: unknown;
 }
+export interface ConsoleRefs {
+  frame: HTMLIFrameElement | null;
+  prompt: HTMLInputElement | null;
+  draft: HTMLTextAreaElement | null;
+}
 
-export interface CreateConsoleOptions<TContext extends Record<ConsoleContextKey, any> & ConsoleInput, TEvent extends { type: ConsoleEventName }> {
-  context: TContext;
+export interface CreateConsoleOptions<TContext extends Record<ConsoleContextKey, any> & ConsoleInput = Record<ConsoleContextKey, any> & ConsoleInput, TEvent extends { type: ConsoleEventName } = { type: ConsoleEventName }> {
+  context: Partial<TContext> & ConsoleInput;
   hydrate: ParentNode;
 }
 
-export interface ConsoleMachine<TContext extends Record<ConsoleContextKey, any> & ConsoleInput, TEvent extends { type: ConsoleEventName }> {
+export interface ConsoleMachine<TContext extends Record<ConsoleContextKey, any> & ConsoleInput = Record<ConsoleContextKey, any> & ConsoleInput, TEvent extends { type: ConsoleEventName } = { type: ConsoleEventName }> {
   state: ConsoleState;
   context: TContext;
   nodes: ChildNode[];
   send(event: TEvent | TEvent['type']): void;
   subscribe(listener: (machine: ConsoleMachine<TContext, TEvent>) => void): () => void;
   start(): ConsoleMachine<TContext, TEvent>;
+  stop(): void;
+}
+
+export interface ConsoleServerMachine<TContext extends Record<ConsoleContextKey, any> & ConsoleInput = Record<ConsoleContextKey, any> & ConsoleInput, TEvent extends { type: ConsoleEventName } = { type: ConsoleEventName }> {
+  state: ConsoleState;
+  context: TContext;
+  render(): string;
+  send(event: TEvent | TEvent['type']): void;
+  subscribe(listener: (machine: ConsoleServerMachine<TContext, TEvent>) => void): () => void;
+  start(): ConsoleServerMachine<TContext, TEvent>;
   stop(): void;
 }
 
