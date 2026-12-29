@@ -302,7 +302,7 @@ export const save = () =>
   new Promise((resolve, reject) => setTimeout(() => (++tries % 2 ? reject(new Error('offline')) : resolve()), 1000));
 ```
 
-A part is made the first time its state is entered, and kept for the next time. A part can show a [list of machines](views/#lists-of-machines) too: what's appended before the part is made goes in when it is, and while its state isn't active the part keeps what's added, to show when it comes back. A list shows in one place only, as a machine's nodes can't be in two; showing it twice is a warning.
+A part is made the first time its state is entered, and kept for the next time. A part can show a [list of machines](views/#lists-of-machines), or a [kept one](views/#a-machine-kept-in-a-key), too: what's appended or spawned before the part is made goes in when it is, and while its state isn't active the part keeps what's added, to show when it comes back. A list, or a kept machine, shows in one place only, as a machine's nodes can't be in two; showing it twice is a warning.
 
 ## Lists of machines
 
@@ -339,6 +339,60 @@ machine todoList {
 
 On the server, `render()` renders the list as it is, so a list made with `each` as the machine starts is in the HTML.
 
+## A machine kept in a key
+
+`{key}` where a key keeps one machine, from `assign(key, spawn(x))`, shows that machine's view in its place. This is how a piece of the page with states of its own is made: as a machine of its own, which the parent spawns and talks to with `send`, rather than as states running alongside the parent's.
+
+```lucy
+machine player {
+  input track
+
+  initial state playing {
+    pause => paused
+
+    view(controls) {
+      <button type="button" on:click={pause}>Pause</button>
+    }
+  }
+
+  state paused {
+    play => playing
+
+    view(controls) {
+      <button type="button" on:click={play}>Play</button>
+    }
+  }
+
+  view {
+    <p class="player">{track} {part(controls)}</p>
+  }
+}
+
+machine jukebox {
+  initial state idle {
+    pick => assign(nowPlaying, spawn(player) { track = event.data }) => playing
+  }
+
+  state playing {
+    pick => assign(nowPlaying, spawn(player) { track = event.data })
+    eject => stop(nowPlaying) => idle
+  }
+
+  view {
+    <h3>Jukebox</h3>
+    {nowPlaying}
+  }
+}
+```
+
+Send `pick` with a track's name, then pause and play it from its own buttons, and pick another.
+
+- When the key is assigned, the view of the machine it holds now goes where the old one's was, so spawning another machine into it replaces the view in place. `stop(key)` takes it out, and a key that holds nothing, or `null`, shows nothing.
+- The machine's own events, like `on:click` in its view, go to it, not through the parent.
+- A kept machine, like a list, shows in one place only, in the view or one part, since a machine's nodes can't be in two places. A second place is a warning, and shows nothing.
+- A machine of the same file shown in a list or kept in a key must have a view: showing one without is an error. One from elsewhere, imported or given as a symbol, is taken to have one.
+- On the server, `render()` writes the machine's own `render()` in its place.
+
 ## Putting it on the page
 
 A machine with a view has `dom`, a fragment to attach, and `nodes`, its top-level nodes:
@@ -350,7 +404,7 @@ const greeter = createGreeter({ context: { name: 'Ada' } }).start();
 document.body.append(greeter.dom);
 ```
 
-`nodes` stays when attaching empties the fragment. Where the top level has a key's text, a list or a part, `nodes` is read when you ask for it, so it has what the list and the part hold now; a view that starts with a list or a part begins with an empty comment, to mark where it starts. A view needn't have one root element. Its markup is parsed once, the first time a machine of its kind is made, and each machine clones it. Whitespace follows JSX's rule: text that's only whitespace with a line break goes, and lines are trimmed and joined with a space.
+`nodes` stays when attaching empties the fragment. Where the top level has a key's text, a list, a kept machine or a part, `nodes` is read when you ask for it, so it has what they hold now; a view that starts with a list, a kept machine or a part begins with an empty comment, to mark where it starts. A view needn't have one root element. Its markup is parsed once, the first time a machine of its kind is made, and each machine clones it. Whitespace follows JSX's rule: text that's only whitespace with a line break goes, and lines are trimmed and joined with a space.
 
 Views go in a file's named, top-level machines.
 
@@ -359,7 +413,7 @@ Views go in a file's named, top-level machines.
 Where a view runs is a compile option, and neither output has the other's code:
 
 - **dom**, the default: the view is DOM, as above.
-- **ssr**: the view is a string of HTML that `machine.render()` returns, from the machine's state and context when it's called. Text and attributes are escaped, each machine of a list renders its own view, and a part is there while its state is.
+- **ssr**: the view is a string of HTML that `machine.render()` returns, from the machine's state and context when it's called. Text and attributes are escaped, each machine of a list renders its own view, and so does a kept machine, and a part is there while its state is.
 
 ```shell
 lucyc --target ssr --out-file greeter.js greeter.lucy
@@ -373,15 +427,14 @@ The TypeScript declarations of a machine with a view name it both ways, whatever
 
 By default, the browser's machine makes its own view, which you put in place of the server's HTML. With hydration it takes over the server's HTML instead, keeping its nodes, so nothing is made twice and nothing flickers. Turn it on for both sides at once: `lucyc --hydrate`, or `{ hydrate: true }` in the Vite plugin or the Astro integration.
 
-- The server's HTML marks where each key's text, list and part is.
+- The server's HTML marks where each key's text, list, kept machine and part is.
 - In the browser, the machine takes the nodes under its `hydrate` option, an element whose children are what `render()` returned. It sets nothing the server already rendered, apart from the value of a `<textarea>` or `<select>`, which it sets from the context, and has no markup to parse. The content of a `set:html` element stays as the server rendered it until its key is assigned, and its refs are the server's elements.
-- The machine has to start with the context the server rendered it with. Lists and parts are made again as it starts, in the places the server's were.
-- A machine the module spawns, like an item of a list, still makes its own view, since it can be made after the page has loaded.
+- The machine has to start with the context the server rendered it with. Lists, kept machines and parts are made again as it starts, in the places the server's were.
+- A machine the module spawns, like an item of a list or a machine kept in a key, still makes its own view, since it can be made after the page has loaded.
 
 Without hydration there's no code for it on either side.
 
 ## Limits, for now
 
-- A single spawned machine can't be shown, only a list.
 - Markup the browser's HTML parser rearranges, such as a `<p>` inside a `<p>`, or a table without its `<tbody>`, isn't supported.
 - The server renders a machine as it starts. Nothing waits for an `invoke` to finish.

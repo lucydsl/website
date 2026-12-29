@@ -851,7 +851,7 @@ machine console {
 
 * The reference has to be one the machine spawns into, with `assign(name, spawn(...))`. A reference that holds nothing is only set to `null`.
 * `stop` of a [list](docs/language/#lists-of-machines) is an error that points at `remove` and `clear`, and so is `stop` of a reference nothing spawns into, of `context.link` (write `stop(link)`, as for `send`), and of `self`, `parent` or a path.
-* A view that shows the reference through a path, `{link.state}`, is updated, as after an assign.
+* A view that shows the machine, `{link}`, takes its view out, and one that shows the reference through a path, `{link.state}`, is updated, as after an assign.
 * `stop` is a keyword only where it's called, `stop(...)`, so a state called `stop` can still be a target, as in the [stoplight](docs/language/#named-machines), and an event can be called `stop`.
 
 ### Inputs
@@ -1164,7 +1164,40 @@ Each `new` event adds a todo to `todos`, a list in the app's context, which does
 * Stopping the app stops every machine in the list. A machine that reaches a [final state](docs/language/#final-state) stays in the list until it is removed.
 * `append`, `remove`, `clear` and `trim` are keywords where an action goes. An event can still be called any of them, but a state can't be and be the target of a transition.
 
-There is no way to __send__ to every machine in a list. The compiler warns about a `send` to a reference that holds a list, and about a reference that both an `assign` spawns into and an `append` adds to.
+The compiler warns about a reference that both an `assign` spawns into and an `append` adds to.
+
+### Sending to a list
+
+A __send__ to a reference that an `append` fills sends the event to every machine in the list, in order:
+
+```lucy
+machine cell {
+  input id
+
+  initial state idle {
+    run => ran
+  }
+
+  state ran {
+    reset => idle
+  }
+}
+
+machine notebook {
+  initial state ready {
+    add => append(cells, spawn(cell) { id = event.data })
+    runAll => send(cells, run)
+    resetAll => send(cells, reset)
+  }
+}
+```
+
+* It's the same `send`: the compiler knows whether a reference holds one machine or a list.
+* It goes over the list as it was when the `send` ran. A machine removed, or appended, while the event goes out is neither skipped nor sent it twice.
+* The data is as for [one machine](docs/language/#sending-data): the data of the event being handled, or a third argument, `send(cells, run, self)`. A function given for it is called once, and each machine gets the same value.
+* What the machines [send their parent](docs/language/#sending-messages-to-the-parent) meanwhile is queued, and handled after, in order, as a machine handles one event at a time.
+* An empty list, or one nothing has appended to yet, is sent nothing.
+* If the list's machine [declares its events](docs/language/#declaring-events), a `send` of one it doesn't declare is warned about, as for one machine.
 
 ### Emptying and trimming a list
 
@@ -1341,6 +1374,7 @@ machine greeter {
 * `set:html={key}` makes a key's value an element's content, as HTML. It isn't escaped, so it's only for HTML your own code made and trusts, never for text from users.
 * `ref:name` names an element, and every function the machine calls with `(context, event)` gets the machine's refs third: `refs.name` is the element, or `null` where it isn't shown.
 * `{key}` on a [list of machines](docs/language/#lists-of-machines) shows their views, and `append`, `remove`, `clear`, `trim` and `each` change exactly those.
+* `{key}` on a key that keeps one machine, `assign(key, spawn(x))`, shows its view, replaced in place when another machine is spawned into the key and taken out by `stop(key)`.
 * `{part(name)}` is where a state's `view(name) { }` goes.
 
 [Views](docs/views/) has the whole story: how each piece compiles, putting a view on the page, rendering on the server, and hydration.
