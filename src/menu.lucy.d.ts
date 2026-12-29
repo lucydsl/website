@@ -5,10 +5,9 @@ export interface MenuRefs {
   button: HTMLElement | null;
 }
 
-export interface CreateMenuOptions<TContext extends Record<string, any> = Record<string, any>, TEvent extends { type: MenuEventName } = { type: MenuEventName }> {
+export type CreateMenuOptions<TSide extends 'dom' | 'ssr' = 'dom', TContext extends Record<string, any> = Record<string, any>, TEvent extends { type: MenuEventName } = { type: MenuEventName }> = {
   context?: Partial<TContext>;
-  hydrate: ParentNode;
-}
+} & (TSide extends 'ssr' ? unknown : { hydrate: ParentNode });
 
 export interface MenuMachine<TContext extends Record<string, any> = Record<string, any>, TEvent extends { type: MenuEventName } = { type: MenuEventName }> {
   state: MenuState;
@@ -30,7 +29,7 @@ export interface MenuServerMachine<TContext extends Record<string, any> = Record
   stop(): void;
 }
 
-export function createMenu<TContext extends Record<string, any> = Record<string, any>, TEvent extends { type: MenuEventName } = { type: MenuEventName }>(options: CreateMenuOptions<TContext, TEvent>): MenuMachine<TContext, TEvent>;
+export function createMenu<TSide extends 'dom' | 'ssr' = 'dom', TContext extends Record<string, any> = Record<string, any>, TEvent extends { type: MenuEventName } = { type: MenuEventName }>(...options: TSide extends 'ssr' ? [options?: CreateMenuOptions<TSide, TContext, TEvent>] : [options: CreateMenuOptions<TSide, TContext, TEvent>]): TSide extends 'ssr' ? MenuServerMachine<TContext, TEvent> : MenuMachine<TContext, TEvent>;
 
 // Each machine with a view as a component: its props are its context.
 export type MenuProps = Record<string, unknown>;

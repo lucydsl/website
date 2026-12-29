@@ -1,10 +1,9 @@
 export type RunAllState = 'ready';
 export type RunAllEventName = 'click';
 
-export interface CreateRunAllOptions<TContext extends Record<string, any> = Record<string, any>, TEvent extends { type: RunAllEventName } = { type: RunAllEventName }> {
+export type CreateRunAllOptions<TSide extends 'dom' | 'ssr' = 'dom', TContext extends Record<string, any> = Record<string, any>, TEvent extends { type: RunAllEventName } = { type: RunAllEventName }> = {
   context?: Partial<TContext>;
-  hydrate: ParentNode;
-}
+} & (TSide extends 'ssr' ? unknown : { hydrate: ParentNode });
 
 export interface RunAllMachine<TContext extends Record<string, any> = Record<string, any>, TEvent extends { type: RunAllEventName } = { type: RunAllEventName }> {
   state: RunAllState;
@@ -26,7 +25,7 @@ export interface RunAllServerMachine<TContext extends Record<string, any> = Reco
   stop(): void;
 }
 
-export function createRunAll<TContext extends Record<string, any> = Record<string, any>, TEvent extends { type: RunAllEventName } = { type: RunAllEventName }>(options: CreateRunAllOptions<TContext, TEvent>): RunAllMachine<TContext, TEvent>;
+export function createRunAll<TSide extends 'dom' | 'ssr' = 'dom', TContext extends Record<string, any> = Record<string, any>, TEvent extends { type: RunAllEventName } = { type: RunAllEventName }>(...options: TSide extends 'ssr' ? [options?: CreateRunAllOptions<TSide, TContext, TEvent>] : [options: CreateRunAllOptions<TSide, TContext, TEvent>]): TSide extends 'ssr' ? RunAllServerMachine<TContext, TEvent> : RunAllMachine<TContext, TEvent>;
 
 // Each machine with a view as a component: its props are its context.
 export type RunAllProps = Record<string, unknown>;

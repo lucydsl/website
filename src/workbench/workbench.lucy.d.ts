@@ -4,7 +4,7 @@ export interface ExampleOptionInput {
   title: unknown;
 }
 
-export interface CreateExampleOptionOptions<TContext extends Record<string, any> & ExampleOptionInput = Record<string, any> & ExampleOptionInput, TEvent extends { type: string } = { type: string }> {
+export interface CreateExampleOptionOptions<TSide extends 'dom' | 'ssr' = 'dom', TContext extends Record<string, any> & ExampleOptionInput = Record<string, any> & ExampleOptionInput, TEvent extends { type: string } = { type: string }> {
   context: Partial<TContext> & ExampleOptionInput;
 }
 
@@ -29,7 +29,7 @@ export interface ExampleOptionServerMachine<TContext extends Record<string, any>
   stop(): void;
 }
 
-export function createExampleOption<TContext extends Record<string, any> & ExampleOptionInput = Record<string, any> & ExampleOptionInput, TEvent extends { type: string } = { type: string }>(options: CreateExampleOptionOptions<TContext, TEvent>): ExampleOptionMachine<TContext, TEvent>;
+export function createExampleOption<TSide extends 'dom' | 'ssr' = 'dom', TContext extends Record<string, any> & ExampleOptionInput = Record<string, any> & ExampleOptionInput, TEvent extends { type: string } = { type: string }>(options: CreateExampleOptionOptions<TSide, TContext, TEvent>): TSide extends 'ssr' ? ExampleOptionServerMachine<TContext, TEvent> : ExampleOptionMachine<TContext, TEvent>;
 
 export type ProblemState = 'choosing' | 'ok' | 'located' | 'unlocated';
 export type ProblemEventName = 'go';
@@ -41,7 +41,7 @@ export interface ProblemInput {
   text: unknown;
 }
 
-export interface CreateProblemOptions<TContext extends Record<string, any> & ProblemInput = Record<string, any> & ProblemInput, TEvent extends { type: ProblemEventName } = { type: ProblemEventName }> {
+export interface CreateProblemOptions<TSide extends 'dom' | 'ssr' = 'dom', TContext extends Record<string, any> & ProblemInput = Record<string, any> & ProblemInput, TEvent extends { type: ProblemEventName } = { type: ProblemEventName }> {
   context: Partial<TContext> & ProblemInput;
   parent?: { send(event: { type: 'goTo'; data?: unknown }): void };
 }
@@ -67,7 +67,7 @@ export interface ProblemServerMachine<TContext extends Record<string, any> & Pro
   stop(): void;
 }
 
-export function createProblem<TContext extends Record<string, any> & ProblemInput = Record<string, any> & ProblemInput, TEvent extends { type: ProblemEventName } = { type: ProblemEventName }>(options: CreateProblemOptions<TContext, TEvent>): ProblemMachine<TContext, TEvent>;
+export function createProblem<TSide extends 'dom' | 'ssr' = 'dom', TContext extends Record<string, any> & ProblemInput = Record<string, any> & ProblemInput, TEvent extends { type: ProblemEventName } = { type: ProblemEventName }>(options: CreateProblemOptions<TSide, TContext, TEvent>): TSide extends 'ssr' ? ProblemServerMachine<TContext, TEvent> : ProblemMachine<TContext, TEvent>;
 
 export type MarkState = 'shown';
 export interface MarkInput {
@@ -75,7 +75,7 @@ export interface MarkInput {
   line: unknown;
 }
 
-export interface CreateMarkOptions<TContext extends Record<string, any> & MarkInput = Record<string, any> & MarkInput, TEvent extends { type: string } = { type: string }> {
+export interface CreateMarkOptions<TSide extends 'dom' | 'ssr' = 'dom', TContext extends Record<string, any> & MarkInput = Record<string, any> & MarkInput, TEvent extends { type: string } = { type: string }> {
   context: Partial<TContext> & MarkInput;
 }
 
@@ -100,7 +100,7 @@ export interface MarkServerMachine<TContext extends Record<string, any> & MarkIn
   stop(): void;
 }
 
-export function createMark<TContext extends Record<string, any> & MarkInput = Record<string, any> & MarkInput, TEvent extends { type: string } = { type: string }>(options: CreateMarkOptions<TContext, TEvent>): MarkMachine<TContext, TEvent>;
+export function createMark<TSide extends 'dom' | 'ssr' = 'dom', TContext extends Record<string, any> & MarkInput = Record<string, any> & MarkInput, TEvent extends { type: string } = { type: string }>(options: CreateMarkOptions<TSide, TContext, TEvent>): TSide extends 'ssr' ? MarkServerMachine<TContext, TEvent> : MarkMachine<TContext, TEvent>;
 
 export type EntryState = 'shown';
 export interface EntryInput {
@@ -108,7 +108,7 @@ export interface EntryInput {
   text: unknown;
 }
 
-export interface CreateEntryOptions<TContext extends Record<string, any> & EntryInput = Record<string, any> & EntryInput, TEvent extends { type: string } = { type: string }> {
+export interface CreateEntryOptions<TSide extends 'dom' | 'ssr' = 'dom', TContext extends Record<string, any> & EntryInput = Record<string, any> & EntryInput, TEvent extends { type: string } = { type: string }> {
   context: Partial<TContext> & EntryInput;
 }
 
@@ -133,7 +133,7 @@ export interface EntryServerMachine<TContext extends Record<string, any> & Entry
   stop(): void;
 }
 
-export function createEntry<TContext extends Record<string, any> & EntryInput = Record<string, any> & EntryInput, TEvent extends { type: string } = { type: string }>(options: CreateEntryOptions<TContext, TEvent>): EntryMachine<TContext, TEvent>;
+export function createEntry<TSide extends 'dom' | 'ssr' = 'dom', TContext extends Record<string, any> & EntryInput = Record<string, any> & EntryInput, TEvent extends { type: string } = { type: string }>(options: CreateEntryOptions<TSide, TContext, TEvent>): TSide extends 'ssr' ? EntryServerMachine<TContext, TEvent> : EntryMachine<TContext, TEvent>;
 
 export type EventButtonState = 'ready';
 export type EventButtonEventName = 'click';
@@ -141,7 +141,7 @@ export interface EventButtonInput {
   name: unknown;
 }
 
-export interface CreateEventButtonOptions<TContext extends Record<string, any> & EventButtonInput = Record<string, any> & EventButtonInput, TEvent extends { type: EventButtonEventName } = { type: EventButtonEventName }> {
+export interface CreateEventButtonOptions<TSide extends 'dom' | 'ssr' = 'dom', TContext extends Record<string, any> & EventButtonInput = Record<string, any> & EventButtonInput, TEvent extends { type: EventButtonEventName } = { type: EventButtonEventName }> {
   context: Partial<TContext> & EventButtonInput;
   parent?: { send(event: { type: 'fire'; data?: unknown }): void };
 }
@@ -167,7 +167,7 @@ export interface EventButtonServerMachine<TContext extends Record<string, any> &
   stop(): void;
 }
 
-export function createEventButton<TContext extends Record<string, any> & EventButtonInput = Record<string, any> & EventButtonInput, TEvent extends { type: EventButtonEventName } = { type: EventButtonEventName }>(options: CreateEventButtonOptions<TContext, TEvent>): EventButtonMachine<TContext, TEvent>;
+export function createEventButton<TSide extends 'dom' | 'ssr' = 'dom', TContext extends Record<string, any> & EventButtonInput = Record<string, any> & EventButtonInput, TEvent extends { type: EventButtonEventName } = { type: EventButtonEventName }>(options: CreateEventButtonOptions<TSide, TContext, TEvent>): TSide extends 'ssr' ? EventButtonServerMachine<TContext, TEvent> : EventButtonMachine<TContext, TEvent>;
 
 export type FactoryOptionState = 'shown';
 export interface FactoryOptionInput {
@@ -175,7 +175,7 @@ export interface FactoryOptionInput {
   label: unknown;
 }
 
-export interface CreateFactoryOptionOptions<TContext extends Record<string, any> & FactoryOptionInput = Record<string, any> & FactoryOptionInput, TEvent extends { type: string } = { type: string }> {
+export interface CreateFactoryOptionOptions<TSide extends 'dom' | 'ssr' = 'dom', TContext extends Record<string, any> & FactoryOptionInput = Record<string, any> & FactoryOptionInput, TEvent extends { type: string } = { type: string }> {
   context: Partial<TContext> & FactoryOptionInput;
 }
 
@@ -200,7 +200,7 @@ export interface FactoryOptionServerMachine<TContext extends Record<string, any>
   stop(): void;
 }
 
-export function createFactoryOption<TContext extends Record<string, any> & FactoryOptionInput = Record<string, any> & FactoryOptionInput, TEvent extends { type: string } = { type: string }>(options: CreateFactoryOptionOptions<TContext, TEvent>): FactoryOptionMachine<TContext, TEvent>;
+export function createFactoryOption<TSide extends 'dom' | 'ssr' = 'dom', TContext extends Record<string, any> & FactoryOptionInput = Record<string, any> & FactoryOptionInput, TEvent extends { type: string } = { type: string }>(options: CreateFactoryOptionOptions<TSide, TContext, TEvent>): TSide extends 'ssr' ? FactoryOptionServerMachine<TContext, TEvent> : FactoryOptionMachine<TContext, TEvent>;
 
 export type SessionState = 'introducing' | 'linking' | 'running';
 export type SessionEventName = 'frameReady' | 'started' | 'graph' | 'reacted' | 'update' | 'log' | 'crashed' | 'resized' | 'typed' | 'dataKey' | 'fire' | 'restart' | 'pick';
@@ -217,7 +217,7 @@ export interface SessionRefs {
   frame: HTMLIFrameElement | null;
 }
 
-export interface CreateSessionOptions<TContext extends Record<SessionContextKey, any> & SessionInput = Record<SessionContextKey, any> & SessionInput, TEvent extends { type: SessionEventName } = { type: SessionEventName }> {
+export interface CreateSessionOptions<TSide extends 'dom' | 'ssr' = 'dom', TContext extends Record<SessionContextKey, any> & SessionInput = Record<SessionContextKey, any> & SessionInput, TEvent extends { type: SessionEventName } = { type: SessionEventName }> {
   context: Partial<TContext> & SessionInput;
   parent?: { send(event: { type: 'restart' | 'pick'; data?: unknown }): void };
 }
@@ -243,13 +243,13 @@ export interface SessionServerMachine<TContext extends Record<SessionContextKey,
   stop(): void;
 }
 
-export function createSession<TContext extends Record<SessionContextKey, any> & SessionInput = Record<SessionContextKey, any> & SessionInput, TEvent extends { type: SessionEventName } = { type: SessionEventName }>(options: CreateSessionOptions<TContext, TEvent>): SessionMachine<TContext, TEvent>;
+export function createSession<TSide extends 'dom' | 'ssr' = 'dom', TContext extends Record<SessionContextKey, any> & SessionInput = Record<SessionContextKey, any> & SessionInput, TEvent extends { type: SessionEventName } = { type: SessionEventName }>(options: CreateSessionOptions<TSide, TContext, TEvent>): TSide extends 'ssr' ? SessionServerMachine<TContext, TEvent> : SessionMachine<TContext, TEvent>;
 
 export type ShareState = 'idle' | 'copying' | 'copied';
 export type ShareEventName = 'click' | 'copy';
 export type ShareContextKey = 'label' | 'url';
 
-export interface CreateShareOptions<TContext extends Record<ShareContextKey, any> = Record<ShareContextKey, any>, TEvent extends { type: ShareEventName } = { type: ShareEventName }> {
+export interface CreateShareOptions<TSide extends 'dom' | 'ssr' = 'dom', TContext extends Record<ShareContextKey, any> = Record<ShareContextKey, any>, TEvent extends { type: ShareEventName } = { type: ShareEventName }> {
   context?: Partial<TContext>;
   parent?: { send(event: { type: 'share'; data?: unknown }): void };
 }
@@ -275,13 +275,13 @@ export interface ShareServerMachine<TContext extends Record<ShareContextKey, any
   stop(): void;
 }
 
-export function createShare<TContext extends Record<ShareContextKey, any> = Record<ShareContextKey, any>, TEvent extends { type: ShareEventName } = { type: ShareEventName }>(options?: CreateShareOptions<TContext, TEvent>): ShareMachine<TContext, TEvent>;
+export function createShare<TSide extends 'dom' | 'ssr' = 'dom', TContext extends Record<ShareContextKey, any> = Record<ShareContextKey, any>, TEvent extends { type: ShareEventName } = { type: ShareEventName }>(options?: CreateShareOptions<TSide, TContext, TEvent>): TSide extends 'ssr' ? ShareServerMachine<TContext, TEvent> : ShareMachine<TContext, TEvent>;
 
 export type SourceTabsState = 'lucy' | 'host';
 export type SourceTabsEventName = 'host' | 'lucy';
 export type SourceTabsContextKey = 'lucyTab' | 'hostTab' | 'lucySelected' | 'hostSelected';
 
-export interface CreateSourceTabsOptions<TContext extends Record<SourceTabsContextKey, any> = Record<SourceTabsContextKey, any>, TEvent extends { type: SourceTabsEventName } = { type: SourceTabsEventName }> {
+export interface CreateSourceTabsOptions<TSide extends 'dom' | 'ssr' = 'dom', TContext extends Record<SourceTabsContextKey, any> = Record<SourceTabsContextKey, any>, TEvent extends { type: SourceTabsEventName } = { type: SourceTabsEventName }> {
   context?: Partial<TContext>;
   parent?: { send(event: { type: 'showLucy' | 'showHost'; data?: unknown }): void };
 }
@@ -307,7 +307,7 @@ export interface SourceTabsServerMachine<TContext extends Record<SourceTabsConte
   stop(): void;
 }
 
-export function createSourceTabs<TContext extends Record<SourceTabsContextKey, any> = Record<SourceTabsContextKey, any>, TEvent extends { type: SourceTabsEventName } = { type: SourceTabsEventName }>(options?: CreateSourceTabsOptions<TContext, TEvent>): SourceTabsMachine<TContext, TEvent>;
+export function createSourceTabs<TSide extends 'dom' | 'ssr' = 'dom', TContext extends Record<SourceTabsContextKey, any> = Record<SourceTabsContextKey, any>, TEvent extends { type: SourceTabsEventName } = { type: SourceTabsEventName }>(options?: CreateSourceTabsOptions<TSide, TContext, TEvent>): TSide extends 'ssr' ? SourceTabsServerMachine<TContext, TEvent> : SourceTabsMachine<TContext, TEvent>;
 
 export type OutputTabsState = 'js' | 'run' | 'dts' | 'ts';
 export type OutputTabsEventName = 'live' | 'run' | 'dts' | 'ts' | 'js';
@@ -316,7 +316,7 @@ export interface OutputTabsInput {
   runHidden?: boolean;
 }
 
-export interface CreateOutputTabsOptions<TContext extends Record<OutputTabsContextKey, any> & OutputTabsInput = Record<OutputTabsContextKey, any> & OutputTabsInput, TEvent extends { type: OutputTabsEventName } = { type: OutputTabsEventName }> {
+export interface CreateOutputTabsOptions<TSide extends 'dom' | 'ssr' = 'dom', TContext extends Record<OutputTabsContextKey, any> & OutputTabsInput = Record<OutputTabsContextKey, any> & OutputTabsInput, TEvent extends { type: OutputTabsEventName } = { type: OutputTabsEventName }> {
   context?: Partial<TContext> & OutputTabsInput;
   parent?: { send(event: { type: 'showJs' | 'showRun' | 'showDts' | 'showTs'; data?: unknown }): void };
 }
@@ -342,7 +342,7 @@ export interface OutputTabsServerMachine<TContext extends Record<OutputTabsConte
   stop(): void;
 }
 
-export function createOutputTabs<TContext extends Record<OutputTabsContextKey, any> & OutputTabsInput = Record<OutputTabsContextKey, any> & OutputTabsInput, TEvent extends { type: OutputTabsEventName } = { type: OutputTabsEventName }>(options?: CreateOutputTabsOptions<TContext, TEvent>): OutputTabsMachine<TContext, TEvent>;
+export function createOutputTabs<TSide extends 'dom' | 'ssr' = 'dom', TContext extends Record<OutputTabsContextKey, any> & OutputTabsInput = Record<OutputTabsContextKey, any> & OutputTabsInput, TEvent extends { type: OutputTabsEventName } = { type: OutputTabsEventName }>(options?: CreateOutputTabsOptions<TSide, TContext, TEvent>): TSide extends 'ssr' ? OutputTabsServerMachine<TContext, TEvent> : OutputTabsMachine<TContext, TEvent>;
 
 export type WorkbenchState = 'rendered' | 'live.compiling' | 'live.waiting' | 'live.compiled' | 'live.failed' | 'live.ready';
 export type WorkbenchEventName = 'chooseExample' | 'hashChanged' | 'editLucy' | 'editHost' | 'key' | 'scrollLucy' | 'scrollHost' | 'option' | 'showLucy' | 'showHost' | 'showRun' | 'showJs' | 'showDts' | 'showTs' | 'goTo' | 'restart' | 'pick' | 'share';
@@ -367,10 +367,9 @@ export interface WorkbenchRefs {
   hydrate: HTMLInputElement | null;
 }
 
-export interface CreateWorkbenchOptions<TContext extends Record<WorkbenchContextKey, any> & WorkbenchInput = Record<WorkbenchContextKey, any> & WorkbenchInput, TEvent extends { type: WorkbenchEventName } = { type: WorkbenchEventName }> {
+export type CreateWorkbenchOptions<TSide extends 'dom' | 'ssr' = 'dom', TContext extends Record<WorkbenchContextKey, any> & WorkbenchInput = Record<WorkbenchContextKey, any> & WorkbenchInput, TEvent extends { type: WorkbenchEventName } = { type: WorkbenchEventName }> = {
   context: Partial<TContext> & WorkbenchInput;
-  hydrate: ParentNode;
-}
+} & (TSide extends 'ssr' ? unknown : { hydrate: ParentNode });
 
 export interface WorkbenchMachine<TContext extends Record<WorkbenchContextKey, any> & WorkbenchInput = Record<WorkbenchContextKey, any> & WorkbenchInput, TEvent extends { type: WorkbenchEventName } = { type: WorkbenchEventName }> {
   state: WorkbenchState;
@@ -392,7 +391,7 @@ export interface WorkbenchServerMachine<TContext extends Record<WorkbenchContext
   stop(): void;
 }
 
-export function createWorkbench<TContext extends Record<WorkbenchContextKey, any> & WorkbenchInput = Record<WorkbenchContextKey, any> & WorkbenchInput, TEvent extends { type: WorkbenchEventName } = { type: WorkbenchEventName }>(options: CreateWorkbenchOptions<TContext, TEvent>): WorkbenchMachine<TContext, TEvent>;
+export function createWorkbench<TSide extends 'dom' | 'ssr' = 'dom', TContext extends Record<WorkbenchContextKey, any> & WorkbenchInput = Record<WorkbenchContextKey, any> & WorkbenchInput, TEvent extends { type: WorkbenchEventName } = { type: WorkbenchEventName }>(options: CreateWorkbenchOptions<TSide, TContext, TEvent>): TSide extends 'ssr' ? WorkbenchServerMachine<TContext, TEvent> : WorkbenchMachine<TContext, TEvent>;
 
 // Each machine with a view as a component: its props are its context.
 export type ExampleOptionProps = Record<string, unknown> & ExampleOptionInput;

@@ -5,7 +5,7 @@
 // starting the same machine with the same context, from `data-context`.
 import '../prism.ts';
 import * as liblucy from '@lucy/liblucy';
-import { createWorkbench, type WorkbenchServerMachine } from './workbench.lucy';
+import { createWorkbench } from './workbench.lucy';
 import { workbenchContext, workbenchHtml } from './workbench-host.ts';
 import { exampleById, examples } from './examples.ts';
 
@@ -17,9 +17,8 @@ export async function renderWorkbench({ example: id = 'toggle', full = false }: 
   const { js, dts } = liblucy.compile(example.lucy, 'machine.lucy', { print: false });
   const { ts } = liblucy.compile(example.lucy, 'machine.lucy', { print: false, format: 'ts' });
   const context = workbenchContext({ example: example.id, full }, { js, dts, ts: ts ?? '' });
-  // On the server the machine has render(), but the module's declarations
-  // are the browser's, whose options want `hydrate` (lucydsl/home#27).
-  const machine = createWorkbench({ context: { ...context, ...workbenchHtml(context) } } as never).start() as unknown as WorkbenchServerMachine; // lucydsl/home#27
+  // 'ssr': the server's side, so no `hydrate` and a machine with render().
+  const machine = createWorkbench<'ssr'>({ context: { ...context, ...workbenchHtml(context) } }).start();
   let html: string;
   try {
     html = machine.render();

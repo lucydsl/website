@@ -3,7 +3,7 @@ export interface LineInput {
   line: unknown;
 }
 
-export interface CreateLineOptions<TContext extends Record<string, any> & LineInput = Record<string, any> & LineInput, TEvent extends { type: string } = { type: string }> {
+export interface CreateLineOptions<TSide extends 'dom' | 'ssr' = 'dom', TContext extends Record<string, any> & LineInput = Record<string, any> & LineInput, TEvent extends { type: string } = { type: string }> {
   context: Partial<TContext> & LineInput;
 }
 
@@ -28,7 +28,7 @@ export interface LineServerMachine<TContext extends Record<string, any> & LineIn
   stop(): void;
 }
 
-export function createLine<TContext extends Record<string, any> & LineInput = Record<string, any> & LineInput, TEvent extends { type: string } = { type: string }>(options: CreateLineOptions<TContext, TEvent>): LineMachine<TContext, TEvent>;
+export function createLine<TSide extends 'dom' | 'ssr' = 'dom', TContext extends Record<string, any> & LineInput = Record<string, any> & LineInput, TEvent extends { type: string } = { type: string }>(options: CreateLineOptions<TSide, TContext, TEvent>): TSide extends 'ssr' ? LineServerMachine<TContext, TEvent> : LineMachine<TContext, TEvent>;
 
 export type KeyButtonState = 'ready';
 export type KeyButtonEventName = 'click';
@@ -38,7 +38,7 @@ export interface KeyButtonInput {
   locked: unknown;
 }
 
-export interface CreateKeyButtonOptions<TContext extends Record<string, any> & KeyButtonInput = Record<string, any> & KeyButtonInput, TEvent extends { type: KeyButtonEventName } = { type: KeyButtonEventName }> {
+export interface CreateKeyButtonOptions<TSide extends 'dom' | 'ssr' = 'dom', TContext extends Record<string, any> & KeyButtonInput = Record<string, any> & KeyButtonInput, TEvent extends { type: KeyButtonEventName } = { type: KeyButtonEventName }> {
   context: Partial<TContext> & KeyButtonInput;
   parent?: { send(event: { type: 'pressed'; data?: unknown }): void };
 }
@@ -64,7 +64,7 @@ export interface KeyButtonServerMachine<TContext extends Record<string, any> & K
   stop(): void;
 }
 
-export function createKeyButton<TContext extends Record<string, any> & KeyButtonInput = Record<string, any> & KeyButtonInput, TEvent extends { type: KeyButtonEventName } = { type: KeyButtonEventName }>(options: CreateKeyButtonOptions<TContext, TEvent>): KeyButtonMachine<TContext, TEvent>;
+export function createKeyButton<TSide extends 'dom' | 'ssr' = 'dom', TContext extends Record<string, any> & KeyButtonInput = Record<string, any> & KeyButtonInput, TEvent extends { type: KeyButtonEventName } = { type: KeyButtonEventName }>(options: CreateKeyButtonOptions<TSide, TContext, TEvent>): TSide extends 'ssr' ? KeyButtonServerMachine<TContext, TEvent> : KeyButtonMachine<TContext, TEvent>;
 
 export type ConsoleState = 'rendered' | 'live.starting' | 'live.ready' | 'live.executing' | 'live.printing' | 'live.applying' | 'live.editing' | 'live.sending';
 export type ConsoleEventName = 'compilerReady' | 'clear' | 'started' | 'frameReady' | 'graph' | 'reacted' | 'update' | 'log' | 'crashed' | 'resized' | 'submit' | 'pressed' | 'help' | 'key' | 'drafting' | 'draftKey' | 'runDraft' | 'cancelDraft';
@@ -78,10 +78,9 @@ export interface ConsoleRefs {
   draft: HTMLTextAreaElement | null;
 }
 
-export interface CreateConsoleOptions<TContext extends Record<ConsoleContextKey, any> & ConsoleInput = Record<ConsoleContextKey, any> & ConsoleInput, TEvent extends { type: ConsoleEventName } = { type: ConsoleEventName }> {
+export type CreateConsoleOptions<TSide extends 'dom' | 'ssr' = 'dom', TContext extends Record<ConsoleContextKey, any> & ConsoleInput = Record<ConsoleContextKey, any> & ConsoleInput, TEvent extends { type: ConsoleEventName } = { type: ConsoleEventName }> = {
   context: Partial<TContext> & ConsoleInput;
-  hydrate: ParentNode;
-}
+} & (TSide extends 'ssr' ? unknown : { hydrate: ParentNode });
 
 export interface ConsoleMachine<TContext extends Record<ConsoleContextKey, any> & ConsoleInput = Record<ConsoleContextKey, any> & ConsoleInput, TEvent extends { type: ConsoleEventName } = { type: ConsoleEventName }> {
   state: ConsoleState;
@@ -103,7 +102,7 @@ export interface ConsoleServerMachine<TContext extends Record<ConsoleContextKey,
   stop(): void;
 }
 
-export function createConsole<TContext extends Record<ConsoleContextKey, any> & ConsoleInput = Record<ConsoleContextKey, any> & ConsoleInput, TEvent extends { type: ConsoleEventName } = { type: ConsoleEventName }>(options: CreateConsoleOptions<TContext, TEvent>): ConsoleMachine<TContext, TEvent>;
+export function createConsole<TSide extends 'dom' | 'ssr' = 'dom', TContext extends Record<ConsoleContextKey, any> & ConsoleInput = Record<ConsoleContextKey, any> & ConsoleInput, TEvent extends { type: ConsoleEventName } = { type: ConsoleEventName }>(options: CreateConsoleOptions<TSide, TContext, TEvent>): TSide extends 'ssr' ? ConsoleServerMachine<TContext, TEvent> : ConsoleMachine<TContext, TEvent>;
 
 // Each machine with a view as a component: its props are its context.
 export type LineProps = Record<string, unknown> & LineInput;

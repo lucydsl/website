@@ -3,15 +3,14 @@
 // and its render(). The browser takes it over (notebook.ts), starting the
 // same machine with the same context, read from `data-cell`.
 import '../prism.ts';
-import { createCell, type CellServerMachine } from './cell.lucy';
+import { createCell } from './cell.lucy';
 import { cellContext, cellHtml } from './cell-host.ts';
 import { encodeSource } from '../workbench/codec.ts';
 
 export function renderCell({ lucy, host = '' }: { lucy: string; host?: string }): string {
   const context = cellContext({ lucy, host });
-  // On the server the machine has render(), but the module's declarations
-  // are the browser's, whose options want `hydrate` (lucydsl/home#27).
-  const machine = createCell({ context: { ...context, ...cellHtml(context) } } as never).start() as unknown as CellServerMachine; // lucydsl/home#27
+  // 'ssr': the server's side, so no `hydrate` and a machine with render().
+  const machine = createCell<'ssr'>({ context: { ...context, ...cellHtml(context) } }).start();
   let html: string;
   try {
     html = machine.render();
