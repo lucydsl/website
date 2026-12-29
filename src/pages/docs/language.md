@@ -95,7 +95,7 @@ const machine = createMachine({
 });
 ```
 
-Each kind of symbol goes in its own option: `actions`, `guards`, `assigns` (the values for [assign](docs/language/#assign)), `delays`, and `services` (what [invoke](docs/language/#invoke) and [spawn](docs/language/#spawning) call). Each function is called with `(context, event)`. A machine only reads the options it uses.
+Each kind of symbol goes in its own option: `actions`, `guards`, `assigns` (the values for [assign](docs/language/#assign)), `delays`, and `services` (what [invoke](docs/language/#invoke) and [spawn](docs/language/#spawning) call). Each function is called with `(context, event)`, and, in a machine whose view names elements with [`ref:`](docs/views/#elements-for-your-code), with its refs third. A machine only reads the options it uses.
 
 ### Values
 
@@ -1338,6 +1338,8 @@ machine greeter {
 
 * `{key}` shows a key as text, and `attr={key}` binds an attribute to one. A binding can also be a path, `{user.name}`, a key or a path with `!`, `hidden={!running}`, or a literal, `{'text'}`. A quoted attribute can have them in its text, `class="cell cell--{status}"`, so a `{` in one is always a binding: write `{'{'}` for a brace.
 * `on:event={name}` sends the machine the event `name` on the DOM event `event`.
+* `set:html={key}` makes a key's value an element's content, as HTML. It isn't escaped, so it's only for HTML your own code made and trusts, never for text from users.
+* `ref:name` names an element, and every function the machine calls with `(context, event)` gets the machine's refs third: `refs.name` is the element, or `null` where it isn't shown.
 * `{key}` on a [list of machines](docs/language/#lists-of-machines) shows their views, and `append`, `remove`, `clear`, `trim` and `each` change exactly those.
 * `{part(name)}` is where a state's `view(name) { }` goes.
 
