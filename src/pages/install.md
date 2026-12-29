@@ -79,7 +79,7 @@ This works in the dev server and in builds. A file that doesn't compile fails th
 
 The imports are typed, too. The plugin writes TypeScript declarations beside each `.lucy` file as it compiles it (`toggle.lucy` gets `toggle.lucy.d.ts`), and TypeScript reads them with no extra configuration. Commit them, or add `*.lucy.d.ts` to your `.gitignore` and build before you type check. Pass `{ dts: false }` to turn them off.
 
-Machines with [views](docs/views/) are compiled for where each module runs: for the server in server-side rendering, where a view is the HTML `machine.render()` returns, and for the DOM in the browser. Pass `{ hydrate: true }` to compile both sides for [hydration](docs/views/#hydration).
+Machines with [views](docs/views/) are compiled for where each module runs: for the server in server-side rendering, where a view is the HTML `machine.render()` returns, and for the DOM in the browser. Pass `{ hydrate: true }` to compile both sides for [hydration](docs/views/#hydration). Both sides share the one `.d.ts`; server code names its side to get the server's machine, `createGreeter<'ssr'>(options)` (see [In TypeScript](docs/views/#in-typescript)).
 
 ## Astro
 

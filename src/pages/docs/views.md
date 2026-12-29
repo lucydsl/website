@@ -421,14 +421,29 @@ lucyc --target ssr --out-file greeter.js greeter.lucy
 
 The [Vite plugin](install/#vite) picks the target itself: modules for the server get `ssr`, and modules for the browser get `dom`. With [Astro](install/#astro), a machine with a view is a component, rendered on the server. Its slots are context keys, `children` and each named slot's name, which the view places with `set:html`.
 
-The TypeScript declarations of a machine with a view name it both ways, whatever the target: `GreeterMachine`, with `dom` and `nodes` for the browser, and `GreeterServerMachine`, with `render()`. A module the Vite plugin builds for both has one `.d.ts`, the browser's, so server code that renders it says which it has with a cast: `createGreeter(options).start() as unknown as GreeterServerMachine`.
+### In TypeScript
+
+A module's TypeScript declarations are the same for every target, so the browser's code and the server's check against the one `.d.ts`. They name a machine with a view both ways: `GreeterMachine`, with `dom` and `nodes` for the browser, and `GreeterServerMachine`, with `render()`. A factory's first type argument says which side the calling code is on, `'dom'` (the default) or `'ssr'`, and the options and the machine follow it. Server code says so:
+
+```ts
+import { createGreeter } from './greeter.lucy';
+
+const greeter = createGreeter<'ssr'>({ context: { name: 'Ada' } }).start();
+const html = greeter.render();
+```
+
+- On the `'ssr'` side, the machine is a `GreeterServerMachine` and there's no `hydrate` option, so nothing needs a cast. Browser code needs nothing: `createGreeter(options)` is the `'dom'` side.
+- The side is in the types only. Nothing at run time or in the build checks it's right.
+- A context type, when you give one, comes after the side: `createGreeter<'dom', GreeterContext>()`. This changed in liblucy 0.17, where the side was added: before, it came first, so `createGreeter<GreeterContext>()` needs the side put in front.
+- A machine without a view is the same on both sides.
+- The server's types mention DOM types (the browser's machine is declared beside it), so a TypeScript project that has only server code needs `"lib": ["dom"]`, or `"skipLibCheck": true`, in its `tsconfig.json`.
 
 ### Hydration
 
 By default, the browser's machine makes its own view, which you put in place of the server's HTML. With hydration it takes over the server's HTML instead, keeping its nodes, so nothing is made twice and nothing flickers. Turn it on for both sides at once: `lucyc --hydrate`, or `{ hydrate: true }` in the Vite plugin or the Astro integration.
 
 - The server's HTML marks where each key's text, list, kept machine and part is.
-- In the browser, the machine takes the nodes under its `hydrate` option, an element whose children are what `render()` returned. It sets nothing the server already rendered, apart from the value of a `<textarea>` or `<select>`, which it sets from the context, and has no markup to parse. The content of a `set:html` element stays as the server rendered it until its key is assigned, and its refs are the server's elements.
+- In the browser, the machine takes the nodes under its `hydrate` option, an element whose children are what `render()` returned. The declarations require it on the browser's side, and `createGreeter<'ssr'>()` takes none. It sets nothing the server already rendered, apart from the value of a `<textarea>` or `<select>`, which it sets from the context, and has no markup to parse. The content of a `set:html` element stays as the server rendered it until its key is assigned, and its refs are the server's elements.
 - The machine has to start with the context the server rendered it with. Lists, kept machines and parts are made again as it starts, in the places the server's were.
 - A machine the module spawns, like an item of a list or a machine kept in a key, still makes its own view, since it can be made after the page has loaded.
 
