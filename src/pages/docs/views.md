@@ -419,7 +419,7 @@ Where a view runs is a compile option, and neither output has the other's code:
 lucyc --target ssr --out-file greeter.js greeter.lucy
 ```
 
-The [Vite plugin](install/#vite) picks the target itself: modules for the server get `ssr`, and modules for the browser get `dom`. With [Astro](install/#astro), a machine with a view is a component, rendered on the server.
+The [Vite plugin](install/#vite) picks the target itself: modules for the server get `ssr`, and modules for the browser get `dom`. With [Astro](install/#astro), a machine with a view is a component, rendered on the server. Its slots are context keys, `children` and each named slot's name, which the view places with `set:html`.
 
 The TypeScript declarations of a machine with a view name it both ways, whatever the target: `GreeterMachine`, with `dom` and `nodes` for the browser, and `GreeterServerMachine`, with `render()`. A module the Vite plugin builds for both has one `.d.ts`, the browser's, so server code that renders it says which it has with a cast: `createGreeter(options).start() as unknown as GreeterServerMachine`.
 
