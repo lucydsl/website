@@ -90,7 +90,7 @@ machine console {
   // A machine starts the same way everywhere, so the browser's own start
   // is behind the host's guard, and goes on at once.
   initial state rendered {
-    @entry => assign(status, 'needs JavaScript') => assign(placeholder, 'needs JavaScript') => assign(locked, true) => assign(runningName, 'toggle') => assign(runningState, "'disabled'") => assign(notRunning, false) => assign(machineHidden, true) => assign(noGraph, true) => assign(hasView, false) => append(lines, each(openingLines, spawn(line) { line = item })) => append(keys, each(runningKeys, spawn(keyButton) {
+    @entry => assign(status, 'needs JavaScript') => assign(placeholder, 'needs JavaScript') => assign(runningName, 'toggle') => assign(runningState, "'disabled'") => assign(notRunning, false) => assign(machineHidden, true) => assign(noGraph, true) => assign(hasView, false) => append(lines, each(openingLines, spawn(line) { line = item })) => append(keys, each(runningKeys, spawn(keyButton) {
       label = item.label
       modifier = item.modifier
       locked = onServer
@@ -99,7 +99,7 @@ machine console {
   }
 
   state live {
-    @entry => action(advanceCount) => assign(locked, false) => assign(placeholder, 'type a command, or tap one below') => assign(status, 'loading the compiler') => assign(loader, spawn(compilerLoader))
+    @entry => action(advanceCount) => assign(placeholder, 'type a command, or tap one below') => assign(status, 'loading the compiler') => assign(loader, spawn(compilerLoader))
     compilerReady => assign(status, 'ready')
     clear => clear(lines) => action(focusPrompt)
 
@@ -200,8 +200,8 @@ machine console {
       <div class="console__bar">
         <span class="console__lang">console</span>
         <span class="console__status" aria-live="polite">{status}</span>
-        <button type="button" class="console__tool" disabled={locked} on:click={help}>help</button>
-        <button type="button" class="console__tool" disabled={locked} on:click={clear}>clear</button>
+        <button type="button" class="console__tool" disabled={is(rendered)} on:click={help}>help</button>
+        <button type="button" class="console__tool" disabled={is(rendered)} on:click={clear}>clear</button>
       </div>
       <div class="console__screen" role="log" aria-label="Console output" tabindex="0">
         <div class="console__lines">
@@ -218,7 +218,7 @@ machine console {
       <form class="console__form" hidden={editing} on:submit={submit}>
         <span class="console__count" aria-hidden="true">[ ]</span>
         <span class="console__prompt"><span class="console__machine-name" hidden={notRunning}>{runningName}</span><span class="console__state" hidden={notRunning}>{runningState}</span>›</span>
-        <input class="console__input" ref:prompt type="text" aria-label="Command" placeholder={placeholder} autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="send" disabled={locked} value={inputValue} on:keydown={key}>
+        <input class="console__input" ref:prompt type="text" aria-label="Command" placeholder={placeholder} autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="send" disabled={is(rendered)} value={inputValue} on:keydown={key}>
       </form>
       <div class="console__keys" role="group" aria-label="Commands to try">{keys}</div>
     </div>

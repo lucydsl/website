@@ -6,7 +6,8 @@
 // in a sandboxed iframe.
 //
 // The compile is the workbench's states. Each set of tabs is a machine of
-// its own, kept in a key, which tells the workbench the panel to show. A
+// its own, kept in a key, and the workbench shows the panel of the state
+// it's in. A
 // run is a machine, replaced on each run; the problems and their marks in
 // the editor are lists, emptied and filled again on each compile. The
 // share button is a machine of its own, which says "link copied" for a
@@ -252,21 +253,19 @@ machine share {
 }
 
 // The source's tabs, machine.lucy and host.js: a machine kept in a key.
-// Each tells the workbench to show its panel.
+// Its state is the tab selected, and the workbench shows that one's panel.
 machine sourceTabs {
   initial state lucy {
-    @entry => assign(lucyTab, 'workbench__tab--active') => assign(hostTab, null) => assign(lucySelected, 'true') => assign(hostSelected, 'false') => send(parent, showLucy)
     host => host
   }
 
   state host {
-    @entry => assign(lucyTab, null) => assign(hostTab, 'workbench__tab--active') => assign(lucySelected, 'false') => assign(hostSelected, 'true') => send(parent, showHost)
     lucy => lucy
   }
 
   view {
-    <button type="button" role="tab" class="workbench__tab {lucyTab}" data-tab="lucy" aria-selected={lucySelected} on:click={lucy}>machine.lucy</button>
-    <button type="button" role="tab" class="workbench__tab {hostTab}" data-tab="host" aria-selected={hostSelected} on:click={host}>host.js</button>
+    <button type="button" role="tab" class="workbench__tab" data-tab="lucy" aria-selected={is(lucy)} on:click={lucy}>machine.lucy</button>
+    <button type="button" role="tab" class="workbench__tab" data-tab="host" aria-selected={is(host)} on:click={host}>host.js</button>
   }
 }
 
@@ -276,7 +275,6 @@ machine outputTabs {
   input runHidden = true
 
   initial state js {
-    @entry => assign(runTab, null) => assign(jsTab, 'workbench__tab--active') => assign(dtsTab, null) => assign(tsTab, null) => assign(runSelected, 'false') => assign(jsSelected, 'true') => assign(dtsSelected, 'false') => assign(tsSelected, 'false') => send(parent, showJs)
     live => assign(runHidden, false) => run
     run => run
     dts => dts
@@ -284,31 +282,28 @@ machine outputTabs {
   }
 
   state run {
-    @entry => assign(runTab, 'workbench__tab--active') => assign(jsTab, null) => assign(dtsTab, null) => assign(tsTab, null) => assign(runSelected, 'true') => assign(jsSelected, 'false') => assign(dtsSelected, 'false') => assign(tsSelected, 'false') => send(parent, showRun)
     js => js
     dts => dts
     ts => ts
   }
 
   state dts {
-    @entry => assign(runTab, null) => assign(jsTab, null) => assign(dtsTab, 'workbench__tab--active') => assign(tsTab, null) => assign(runSelected, 'false') => assign(jsSelected, 'false') => assign(dtsSelected, 'true') => assign(tsSelected, 'false') => send(parent, showDts)
     run => run
     js => js
     ts => ts
   }
 
   state ts {
-    @entry => assign(runTab, null) => assign(jsTab, null) => assign(dtsTab, null) => assign(tsTab, 'workbench__tab--active') => assign(runSelected, 'false') => assign(jsSelected, 'false') => assign(dtsSelected, 'false') => assign(tsSelected, 'true') => send(parent, showTs)
     run => run
     js => js
     dts => dts
   }
 
   view {
-    <button type="button" role="tab" class="workbench__tab {runTab}" data-tab="run" aria-selected={runSelected} hidden={runHidden} on:click={run}>run</button>
-    <button type="button" role="tab" class="workbench__tab {jsTab}" data-tab="js" aria-selected={jsSelected} on:click={js}>JavaScript</button>
-    <button type="button" role="tab" class="workbench__tab {dtsTab}" data-tab="dts" aria-selected={dtsSelected} on:click={dts}>.d.ts</button>
-    <button type="button" role="tab" class="workbench__tab {tsTab}" data-tab="ts" aria-selected={tsSelected} on:click={ts}>TypeScript</button>
+    <button type="button" role="tab" class="workbench__tab" data-tab="run" aria-selected={is(run)} hidden={runHidden} on:click={run}>run</button>
+    <button type="button" role="tab" class="workbench__tab" data-tab="js" aria-selected={is(js)} on:click={js}>JavaScript</button>
+    <button type="button" role="tab" class="workbench__tab" data-tab="dts" aria-selected={is(dts)} on:click={dts}>.d.ts</button>
+    <button type="button" role="tab" class="workbench__tab" data-tab="ts" aria-selected={is(ts)} on:click={ts}>TypeScript</button>
   }
 }
 
@@ -319,15 +314,6 @@ machine workbench {
   // workbenchContext's.
   input notCustom = true
   input status = 'compiled when the site was built'
-  input locked = true
-  input optionsHidden = true
-  // The panels shown, as the tabs start: machine.lucy and JavaScript.
-  input hideLucy = false
-  input hideHost = true
-  input hideRun = true
-  input hideJs = false
-  input hideDts = true
-  input hideTs = true
 
   action dropSession = clear(sessions)
   action startSession = append(sessions, spawn(session) {
@@ -367,7 +353,7 @@ machine workbench {
   state live {
     // What only works with JavaScript; then the example the address asks
     // for, or the page's.
-    @entry => assign(locked, false) => assign(optionsHidden, false) => send(outputTabs, live) => assign(notCustom, isNotCustom) => assign(lucy, loadedLucy) => assign(host, loadedHost) => assign(example, loadedExample) => assign(hint, loadedHint) => assign(lucyLines, lucyLinesOf) => assign(hostLines, hostLinesOf) => assign(lucyHtml, lucyHtmlOf) => assign(hostHtml, hostHtmlOf) => assign(watcher, spawn(hashWatcher)) => assign(sharer, spawn(share))
+    @entry => send(outputTabs, live) => assign(notCustom, isNotCustom) => assign(lucy, loadedLucy) => assign(host, loadedHost) => assign(example, loadedExample) => assign(hint, loadedHint) => assign(lucyLines, lucyLinesOf) => assign(hostLines, hostLinesOf) => assign(lucyHtml, lucyHtmlOf) => assign(hostHtml, hostHtmlOf) => assign(watcher, spawn(hashWatcher)) => assign(sharer, spawn(share))
 
     chooseExample => assign(notCustom, true) => assign(example, pickedExample) => assign(lucy, pickedLucy) => assign(host, pickedHost) => assign(hint, pickedHint) => assign(lucyLines, lucyLinesOf) => assign(hostLines, hostLinesOf) => assign(lucyHtml, lucyHtmlOf) => assign(hostHtml, hostHtmlOf) => assign(factory, null) => action(keepExampleInAddress) => live.compiling
     hashChanged => guard(hashLoads) => assign(notCustom, hashIsNotCustom) => assign(example, hashExample) => assign(lucy, hashLucy) => assign(host, hashHost) => assign(hint, hashHint) => assign(lucyLines, lucyLinesOf) => assign(hostLines, hostLinesOf) => assign(lucyHtml, lucyHtmlOf) => assign(hostHtml, hostHtmlOf) => assign(factory, null) => action(showWorkbench) => live.compiling
@@ -379,16 +365,9 @@ machine workbench {
     scrollHost => assign(hostShift, shiftOf) => assign(hostGutterShift, gutterShiftOf)
     option => assign(target, targetOf) => assign(hydrate, hydrateOf) => live.compiling
 
-    // The panel each tab says to show.
-    showLucy => assign(hideLucy, false) => assign(hideHost, true)
-    showHost => assign(hideLucy, true) => assign(hideHost, false)
-    showRun => assign(hideRun, false) => assign(hideJs, true) => assign(hideDts, true) => assign(hideTs, true)
-    showJs => assign(hideRun, true) => assign(hideJs, false) => assign(hideDts, true) => assign(hideTs, true)
-    showDts => assign(hideRun, true) => assign(hideJs, true) => assign(hideDts, false) => assign(hideTs, true)
-    showTs => assign(hideRun, true) => assign(hideJs, true) => assign(hideDts, true) => assign(hideTs, false)
-    // A problem's place, in machine.lucy. The tabs' showLucy comes after
-    // this event, too late for the caret, so the panel is shown here too.
-    goTo => send(sourceTabs, lucy) => assign(hideLucy, false) => assign(hideHost, true) => action(goToSource)
+    // A problem's place, in machine.lucy. Its panel shows as the tabs
+    // change state, before the caret is placed.
+    goTo => send(sourceTabs, lucy) => action(goToSource)
 
     restart => dropSession => startSession
     pick => assign(factory, pickedFactory) => dropSession => startSession
@@ -427,7 +406,7 @@ machine workbench {
       <div class="workbench__bar">
         <label class="workbench__picker">
           <span class="workbench__picker-label">example</span>
-          <select class="workbench__select" disabled={locked} value={example} on:change={chooseExample}>
+          <select class="workbench__select" disabled={is(rendered)} value={example} on:change={chooseExample}>
             <option value="" hidden={notCustom}>Your machine</option>
             {examples}
           </select>
@@ -440,7 +419,7 @@ machine workbench {
       <div class="workbench__panes {fullPanes}">
         <section class="workbench__source" aria-label="Source">
           <div class="workbench__tabs" role="tablist" aria-label="Files">{sourceTabs}</div>
-          <div class="editor" data-panel="lucy" role="tabpanel" hidden={hideLucy}>
+          <div class="editor" data-panel="lucy" role="tabpanel" hidden={!is(sourceTabs, lucy)}>
             <pre class="editor__gutter" aria-hidden="true" style={lucyGutterShift}>{lucyLines}</pre>
             <div class="editor__layers">
               <div class="editor__marks" aria-hidden="true" style={marksShift}>{marks}</div>
@@ -448,7 +427,7 @@ machine workbench {
               <textarea class="editor__input" data-file="lucy" data-lang="lucy" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="machine.lucy" value={lucy} ref:lucyInput on:input={editLucy} on:scroll={scrollLucy} on:keydown={key}></textarea>
             </div>
           </div>
-          <div class="editor" data-panel="host" role="tabpanel" hidden={hideHost}>
+          <div class="editor" data-panel="host" role="tabpanel" hidden={!is(sourceTabs, host)}>
             <pre class="editor__gutter" aria-hidden="true" style={hostGutterShift}>{hostLines}</pre>
             <div class="editor__layers">
               <div class="editor__marks" aria-hidden="true"></div>
@@ -462,7 +441,7 @@ machine workbench {
         <section class="workbench__output {stale}" aria-label="Output">
           <div class="workbench__tabs" role="tablist" aria-label="Output">
             {outputTabs}
-            <span class="workbench__options" hidden={optionsHidden}>
+            <span class="workbench__options" hidden={is(rendered)}>
               <label class="workbench__option">
                 <span class="workbench__option-label">target</span> <select class="workbench__select" data-option="target" ref:target on:change={option}>
                   <option value="dom">dom</option>
@@ -475,15 +454,15 @@ machine workbench {
             </span>
           </div>
 
-          <div class="run" data-panel="run" role="tabpanel" hidden={hideRun}>{sessions}</div>
+          <div class="run" data-panel="run" role="tabpanel" hidden={!is(outputTabs, run)}>{sessions}</div>
 
-          <div class="workbench__code" data-panel="js" role="tabpanel" hidden={hideJs}>
+          <div class="workbench__code" data-panel="js" role="tabpanel" hidden={!is(outputTabs, js)}>
             <pre class="language-js workbench__pre"><code class="language-js" set:html={jsHtml}></code></pre>
           </div>
-          <div class="workbench__code" data-panel="dts" role="tabpanel" hidden={hideDts}>
+          <div class="workbench__code" data-panel="dts" role="tabpanel" hidden={!is(outputTabs, dts)}>
             <pre class="language-ts workbench__pre"><code class="language-ts" set:html={dtsHtml}></code></pre>
           </div>
-          <div class="workbench__code" data-panel="ts" role="tabpanel" hidden={hideTs}>
+          <div class="workbench__code" data-panel="ts" role="tabpanel" hidden={!is(outputTabs, ts)}>
             <pre class="language-ts workbench__pre"><code class="language-ts" set:html={tsHtml}></code></pre>
           </div>
         </section>

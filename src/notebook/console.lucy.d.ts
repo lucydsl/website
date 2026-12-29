@@ -68,7 +68,7 @@ export function createKeyButton<TSide extends 'dom' | 'ssr' = 'dom', TContext ex
 
 export type ConsoleState = 'rendered' | 'live.starting' | 'live.ready' | 'live.executing' | 'live.printing' | 'live.applying' | 'live.editing' | 'live.sending';
 export type ConsoleEventName = 'compilerReady' | 'clear' | 'started' | 'frameReady' | 'graph' | 'reacted' | 'update' | 'log' | 'crashed' | 'resized' | 'submit' | 'pressed' | 'help' | 'key' | 'drafting' | 'draftKey' | 'runDraft' | 'cancelDraft';
-export type ConsoleContextKey = 'status' | 'placeholder' | 'locked' | 'runningName' | 'runningState' | 'notRunning' | 'machineHidden' | 'noGraph' | 'hasView' | 'lines' | 'keys' | 'loader' | 'quiet' | 'machineState' | 'machineContext' | 'machineDone' | 'diagram' | 'frameStyle' | 'result' | 'command' | 'inputValue' | 'history' | 'back' | 'events' | 'frame' | 'frameTitle' | 'running' | 'doc' | 'link' | 'draft' | 'draftRows' | 'draftLabel' | 'draftHost' | 'editing' | 'scratch' | 'scratchHost';
+export type ConsoleContextKey = 'status' | 'placeholder' | 'runningName' | 'runningState' | 'notRunning' | 'machineHidden' | 'noGraph' | 'hasView' | 'lines' | 'keys' | 'loader' | 'quiet' | 'machineState' | 'machineContext' | 'machineDone' | 'diagram' | 'frameStyle' | 'result' | 'command' | 'inputValue' | 'history' | 'back' | 'events' | 'frame' | 'frameTitle' | 'running' | 'doc' | 'link' | 'draft' | 'draftRows' | 'draftLabel' | 'draftHost' | 'editing' | 'scratch' | 'scratchHost';
 export interface ConsoleInput {
   toggle: unknown;
 }

@@ -132,7 +132,7 @@
   color: var(--text);
 }
 
-.workbench__tab--active {
+.workbench__tab[aria-selected="true"] {
   border-bottom-color: var(--surface-active);
   color: var(--text);
   font-weight: var(--font-semibold);

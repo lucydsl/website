@@ -178,12 +178,11 @@ export function createSession<TSide extends 'dom' | 'ssr' = 'dom', TContext exte
 
 export type CellState = 'rendered' | 'live.idle' | 'live.waiting' | 'live.compiling' | 'live.compiled' | 'live.checked' | 'live.running' | 'live.failed';
 export type CellEventName = 'takeOver' | 'edit' | 'key' | 'pointer' | 'focus' | 'blur' | 'reset' | 'run' | 'toggled' | 'nothing' | 'restart' | 'pick' | 'near';
-export type CellContextKey = 'source' | 'sourceHtml' | 'resetHidden' | 'playground' | 'force' | 'writing' | 'focused' | 'jsHtml' | 'dtsHtml' | 'outHidden' | 'status' | 'sessions' | 'factory' | 'locked' | 'count' | 'result' | 'error' | 'problems' | 'dts' | 'js' | 'summary';
+export type CellContextKey = 'source' | 'sourceHtml' | 'resetHidden' | 'playground' | 'force' | 'writing' | 'focused' | 'jsHtml' | 'dtsHtml' | 'outHidden' | 'status' | 'sessions' | 'factory' | 'count' | 'result' | 'error' | 'problems' | 'dts' | 'js' | 'summary';
 export interface CellInput {
   count?: string;
   status?: string;
   resetHidden?: boolean;
-  locked?: boolean;
   outHidden?: boolean;
   summary?: string;
   js?: string;

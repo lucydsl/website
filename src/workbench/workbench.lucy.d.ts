@@ -279,14 +279,12 @@ export function createShare<TSide extends 'dom' | 'ssr' = 'dom', TContext extend
 
 export type SourceTabsState = 'lucy' | 'host';
 export type SourceTabsEventName = 'host' | 'lucy';
-export type SourceTabsContextKey = 'lucyTab' | 'hostTab' | 'lucySelected' | 'hostSelected';
 
-export interface CreateSourceTabsOptions<TSide extends 'dom' | 'ssr' = 'dom', TContext extends Record<SourceTabsContextKey, any> = Record<SourceTabsContextKey, any>, TEvent extends { type: SourceTabsEventName } = { type: SourceTabsEventName }> {
+export interface CreateSourceTabsOptions<TSide extends 'dom' | 'ssr' = 'dom', TContext extends Record<string, any> = Record<string, any>, TEvent extends { type: SourceTabsEventName } = { type: SourceTabsEventName }> {
   context?: Partial<TContext>;
-  parent?: { send(event: { type: 'showLucy' | 'showHost'; data?: unknown }): void };
 }
 
-export interface SourceTabsMachine<TContext extends Record<SourceTabsContextKey, any> = Record<SourceTabsContextKey, any>, TEvent extends { type: SourceTabsEventName } = { type: SourceTabsEventName }> {
+export interface SourceTabsMachine<TContext extends Record<string, any> = Record<string, any>, TEvent extends { type: SourceTabsEventName } = { type: SourceTabsEventName }> {
   state: SourceTabsState;
   context: TContext;
   dom: DocumentFragment;
@@ -297,7 +295,7 @@ export interface SourceTabsMachine<TContext extends Record<SourceTabsContextKey,
   stop(): void;
 }
 
-export interface SourceTabsServerMachine<TContext extends Record<SourceTabsContextKey, any> = Record<SourceTabsContextKey, any>, TEvent extends { type: SourceTabsEventName } = { type: SourceTabsEventName }> {
+export interface SourceTabsServerMachine<TContext extends Record<string, any> = Record<string, any>, TEvent extends { type: SourceTabsEventName } = { type: SourceTabsEventName }> {
   state: SourceTabsState;
   context: TContext;
   render(): string;
@@ -307,18 +305,17 @@ export interface SourceTabsServerMachine<TContext extends Record<SourceTabsConte
   stop(): void;
 }
 
-export function createSourceTabs<TSide extends 'dom' | 'ssr' = 'dom', TContext extends Record<SourceTabsContextKey, any> = Record<SourceTabsContextKey, any>, TEvent extends { type: SourceTabsEventName } = { type: SourceTabsEventName }>(options?: CreateSourceTabsOptions<TSide, TContext, TEvent>): TSide extends 'ssr' ? SourceTabsServerMachine<TContext, TEvent> : SourceTabsMachine<TContext, TEvent>;
+export function createSourceTabs<TSide extends 'dom' | 'ssr' = 'dom', TContext extends Record<string, any> = Record<string, any>, TEvent extends { type: SourceTabsEventName } = { type: SourceTabsEventName }>(options?: CreateSourceTabsOptions<TSide, TContext, TEvent>): TSide extends 'ssr' ? SourceTabsServerMachine<TContext, TEvent> : SourceTabsMachine<TContext, TEvent>;
 
 export type OutputTabsState = 'js' | 'run' | 'dts' | 'ts';
 export type OutputTabsEventName = 'live' | 'run' | 'dts' | 'ts' | 'js';
-export type OutputTabsContextKey = 'runTab' | 'jsTab' | 'dtsTab' | 'tsTab' | 'runSelected' | 'jsSelected' | 'dtsSelected' | 'tsSelected' | 'runHidden';
+export type OutputTabsContextKey = 'runHidden';
 export interface OutputTabsInput {
   runHidden?: boolean;
 }
 
 export interface CreateOutputTabsOptions<TSide extends 'dom' | 'ssr' = 'dom', TContext extends Record<OutputTabsContextKey, any> & OutputTabsInput = Record<OutputTabsContextKey, any> & OutputTabsInput, TEvent extends { type: OutputTabsEventName } = { type: OutputTabsEventName }> {
   context?: Partial<TContext> & OutputTabsInput;
-  parent?: { send(event: { type: 'showJs' | 'showRun' | 'showDts' | 'showTs'; data?: unknown }): void };
 }
 
 export interface OutputTabsMachine<TContext extends Record<OutputTabsContextKey, any> & OutputTabsInput = Record<OutputTabsContextKey, any> & OutputTabsInput, TEvent extends { type: OutputTabsEventName } = { type: OutputTabsEventName }> {
@@ -345,20 +342,12 @@ export interface OutputTabsServerMachine<TContext extends Record<OutputTabsConte
 export function createOutputTabs<TSide extends 'dom' | 'ssr' = 'dom', TContext extends Record<OutputTabsContextKey, any> & OutputTabsInput = Record<OutputTabsContextKey, any> & OutputTabsInput, TEvent extends { type: OutputTabsEventName } = { type: OutputTabsEventName }>(options?: CreateOutputTabsOptions<TSide, TContext, TEvent>): TSide extends 'ssr' ? OutputTabsServerMachine<TContext, TEvent> : OutputTabsMachine<TContext, TEvent>;
 
 export type WorkbenchState = 'rendered' | 'live.compiling' | 'live.waiting' | 'live.compiled' | 'live.failed' | 'live.ready';
-export type WorkbenchEventName = 'chooseExample' | 'hashChanged' | 'editLucy' | 'editHost' | 'key' | 'scrollLucy' | 'scrollHost' | 'option' | 'showLucy' | 'showHost' | 'showRun' | 'showJs' | 'showDts' | 'showTs' | 'goTo' | 'restart' | 'pick' | 'share';
-export type WorkbenchContextKey = 'examples' | 'built' | 'problems' | 'sourceTabs' | 'outputTabs' | 'locked' | 'optionsHidden' | 'notCustom' | 'lucy' | 'host' | 'example' | 'hint' | 'lucyLines' | 'hostLines' | 'lucyHtml' | 'hostHtml' | 'watcher' | 'sharer' | 'factory' | 'lucyShift' | 'lucyGutterShift' | 'marksShift' | 'hostShift' | 'hostGutterShift' | 'target' | 'hydrate' | 'hideLucy' | 'hideHost' | 'hideRun' | 'hideJs' | 'hideDts' | 'hideTs' | 'sessions' | 'result' | 'diagnostics' | 'status' | 'js' | 'dts' | 'ts' | 'jsHtml' | 'dtsHtml' | 'tsHtml' | 'stale' | 'marks' | 'ran' | 'ranHost';
+export type WorkbenchEventName = 'chooseExample' | 'hashChanged' | 'editLucy' | 'editHost' | 'key' | 'scrollLucy' | 'scrollHost' | 'option' | 'goTo' | 'restart' | 'pick' | 'share';
+export type WorkbenchContextKey = 'examples' | 'built' | 'problems' | 'sourceTabs' | 'outputTabs' | 'notCustom' | 'lucy' | 'host' | 'example' | 'hint' | 'lucyLines' | 'hostLines' | 'lucyHtml' | 'hostHtml' | 'watcher' | 'sharer' | 'factory' | 'lucyShift' | 'lucyGutterShift' | 'marksShift' | 'hostShift' | 'hostGutterShift' | 'target' | 'hydrate' | 'sessions' | 'result' | 'diagnostics' | 'status' | 'js' | 'dts' | 'ts' | 'jsHtml' | 'dtsHtml' | 'tsHtml' | 'stale' | 'marks' | 'ran' | 'ranHost';
 export interface WorkbenchInput {
   full: unknown;
   notCustom?: boolean;
   status?: string;
-  locked?: boolean;
-  optionsHidden?: boolean;
-  hideLucy?: boolean;
-  hideHost?: boolean;
-  hideRun?: boolean;
-  hideJs?: boolean;
-  hideDts?: boolean;
-  hideTs?: boolean;
 }
 export interface WorkbenchRefs {
   workbench: HTMLDivElement | null;
@@ -410,7 +399,7 @@ export type SessionProps = Partial<Record<SessionContextKey, unknown>> & Session
 export declare const Session: (props: SessionProps) => unknown;
 export type ShareProps = Partial<Record<ShareContextKey, unknown>>;
 export declare const Share: (props: ShareProps) => unknown;
-export type SourceTabsProps = Partial<Record<SourceTabsContextKey, unknown>>;
+export type SourceTabsProps = Record<string, unknown>;
 export declare const SourceTabs: (props: SourceTabsProps) => unknown;
 export type OutputTabsProps = Partial<Record<OutputTabsContextKey, unknown>> & OutputTabsInput;
 export declare const OutputTabs: (props: OutputTabsProps) => unknown;

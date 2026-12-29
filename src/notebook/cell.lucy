@@ -148,7 +148,6 @@ machine cell {
   input count = '[ ]'
   input status = ''
   input resetHidden = true
-  input locked = true
   input outHidden = true
   input summary = 'compiled output'
   input js = ''
@@ -196,7 +195,7 @@ machine cell {
     machine run {
       // Taken over: the editor works.
       initial state idle {
-        @entry => assign(resetHidden, unedited) => assign(playground, playgroundOf) => assign(locked, false) => assign(status, 'not run yet')
+        @entry => assign(resetHidden, unedited) => assign(playground, playgroundOf) => assign(status, 'not run yet')
         near => assign(force, true) => compiling
       }
 
@@ -245,7 +244,7 @@ machine cell {
       <div class="cell__code">
         <div class="cell__layers">
           <pre class="language-lucy cell__pre"><code class="language-lucy" set:html={sourceHtml}></code></pre>
-          <textarea class="cell__input" value={source} spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Lucy source, editable. Shift+Enter runs it. Once you type, Tab indents; Escape, then Tab, moves on." hidden={locked} ref:editor on:input={edit} on:keydown={key} on:pointerdown={pointer} on:focus={focus} on:blur={blur}></textarea>
+          <textarea class="cell__input" value={source} spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Lucy source, editable. Shift+Enter runs it. Once you type, Tab indents; Escape, then Tab, moves on." hidden={is(rendered)} ref:editor on:input={edit} on:keydown={key} on:pointerdown={pointer} on:focus={focus} on:blur={blur}></textarea>
         </div>
       </div>
       <div class="cell__bar">
