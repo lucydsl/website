@@ -2,8 +2,9 @@
 // The top bar, as a notebook app has: the name, where you are, and the
 // notebook's commands (Run all, on a page with cells), the playground and
 // GitHub. Below lg the notebooks list folds
-// into a menu here.
+// into a menu here (src/menu.lucy).
 import Sidebar from './Sidebar.astro';
+import { Menu } from '../menu.lucy';
 import { statePath } from '../site.ts';
 import { RunAll } from '../notebook/run-all.lucy';
 
@@ -16,14 +17,7 @@ const { pathname } = Astro.url;
 const path = statePath(pathname).split('.');
 ---
 <header class="bar">
-  <details class="bar__menu">
-    <summary class="bar__menu-button" aria-label="Notebooks">
-      <svg class="bar__menu-icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M2 4h12M2 8h12M2 12h12" /></svg>
-    </summary>
-    <div class="bar__menu-panel">
-      <Sidebar />
-    </div>
-  </details>
+  <Menu client:load><Sidebar /></Menu>
   <a href="./" class="bar__brand" aria-current={pathname === '/' ? 'page' : undefined}>
     <svg class="bar__mark" viewBox="0 0 20 20" width="20" height="20" aria-hidden="true">
       <circle cx="6" cy="10" r="4" /><path class="bar__mark-arrow" d="M10 10h6M13.5 7 16.5 10 13.5 13" />
