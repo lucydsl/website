@@ -54,6 +54,12 @@ svg {
   max-width: 100%;
 }
 
+/* A notebook cell (src/notebook/), which a Lucy machine takes over. Custom
+   elements are inline unless told otherwise. */
+lucy-cell {
+  display: block;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

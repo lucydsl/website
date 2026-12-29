@@ -1,0 +1,20 @@
+// The notebooks menu in the top bar, below lg: an island (@lucy/astro)
+// around the sidebar Astro renders, its default slot (`children`), put in
+// with set:html. It's a <details>, so it opens and closes without
+// JavaScript; with it, Escape closes it.
+use './menu-host.ts' { isEscape, close }
+
+machine menu {
+  initial state ready {
+    key => guard(isEscape) => action(close)
+  }
+
+  view {
+    <details class="bar__menu" ref:menu on:keydown={key}>
+      <summary class="bar__menu-button" aria-label="Notebooks" ref:button>
+        <svg class="bar__menu-icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M2 4h12M2 8h12M2 12h12" /></svg>
+      </summary>
+      <div class="bar__menu-panel" set:html={children}></div>
+    </details>
+  }
+}

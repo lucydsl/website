@@ -2,7 +2,7 @@ export type QueryState = 'starting' | 'live';
 export type QueryEventName = 'frame';
 export type QueryContextKey = 'ticker' | 'sample' | 'elapsed' | 'className' | 'text';
 
-export interface CreateQueryOptions<TContext extends Record<QueryContextKey, any> = Record<QueryContextKey, any>, TEvent extends { type: QueryEventName } = { type: QueryEventName }> {
+export interface CreateQueryOptions<TSide extends 'dom' | 'ssr' = 'dom', TContext extends Record<QueryContextKey, any> = Record<QueryContextKey, any>, TEvent extends { type: QueryEventName } = { type: QueryEventName }> {
   context?: Partial<TContext>;
 }
 
@@ -27,7 +27,7 @@ export interface QueryServerMachine<TContext extends Record<QueryContextKey, any
   stop(): void;
 }
 
-export function createQuery<TContext extends Record<QueryContextKey, any> = Record<QueryContextKey, any>, TEvent extends { type: QueryEventName } = { type: QueryEventName }>(options?: CreateQueryOptions<TContext, TEvent>): QueryMachine<TContext, TEvent>;
+export function createQuery<TSide extends 'dom' | 'ssr' = 'dom', TContext extends Record<QueryContextKey, any> = Record<QueryContextKey, any>, TEvent extends { type: QueryEventName } = { type: QueryEventName }>(options?: CreateQueryOptions<TSide, TContext, TEvent>): TSide extends 'ssr' ? QueryServerMachine<TContext, TEvent> : QueryMachine<TContext, TEvent>;
 
 export type DatabaseState = 'starting' | 'filling' | 'live';
 export type DatabaseEventName = 'frame';
@@ -36,7 +36,7 @@ export interface DatabaseInput {
   name: unknown;
 }
 
-export interface CreateDatabaseOptions<TContext extends Record<DatabaseContextKey, any> & DatabaseInput = Record<DatabaseContextKey, any> & DatabaseInput, TEvent extends { type: DatabaseEventName } = { type: DatabaseEventName }> {
+export interface CreateDatabaseOptions<TSide extends 'dom' | 'ssr' = 'dom', TContext extends Record<DatabaseContextKey, any> & DatabaseInput = Record<DatabaseContextKey, any> & DatabaseInput, TEvent extends { type: DatabaseEventName } = { type: DatabaseEventName }> {
   context: Partial<TContext> & DatabaseInput;
 }
 
@@ -61,16 +61,15 @@ export interface DatabaseServerMachine<TContext extends Record<DatabaseContextKe
   stop(): void;
 }
 
-export function createDatabase<TContext extends Record<DatabaseContextKey, any> & DatabaseInput = Record<DatabaseContextKey, any> & DatabaseInput, TEvent extends { type: DatabaseEventName } = { type: DatabaseEventName }>(options: CreateDatabaseOptions<TContext, TEvent>): DatabaseMachine<TContext, TEvent>;
+export function createDatabase<TSide extends 'dom' | 'ssr' = 'dom', TContext extends Record<DatabaseContextKey, any> & DatabaseInput = Record<DatabaseContextKey, any> & DatabaseInput, TEvent extends { type: DatabaseEventName } = { type: DatabaseEventName }>(options: CreateDatabaseOptions<TSide, TContext, TEvent>): TSide extends 'ssr' ? DatabaseServerMachine<TContext, TEvent> : DatabaseMachine<TContext, TEvent>;
 
 export type DbmonState = 'starting' | 'filling' | 'running';
 export type DbmonEventName = 'frame' | 'mutate';
 export type DbmonContextKey = 'ticker' | 'mutations' | 'databases' | 'fps';
 
-export interface CreateDbmonOptions<TContext extends Record<DbmonContextKey, any> = Record<DbmonContextKey, any>, TEvent extends { type: DbmonEventName } = { type: DbmonEventName }> {
+export type CreateDbmonOptions<TSide extends 'dom' | 'ssr' = 'dom', TContext extends Record<DbmonContextKey, any> = Record<DbmonContextKey, any>, TEvent extends { type: DbmonEventName } = { type: DbmonEventName }> = {
   context?: Partial<TContext>;
-  hydrate: ParentNode;
-}
+} & (TSide extends 'ssr' ? unknown : { hydrate: ParentNode });
 
 export interface DbmonMachine<TContext extends Record<DbmonContextKey, any> = Record<DbmonContextKey, any>, TEvent extends { type: DbmonEventName } = { type: DbmonEventName }> {
   state: DbmonState;
@@ -92,7 +91,7 @@ export interface DbmonServerMachine<TContext extends Record<DbmonContextKey, any
   stop(): void;
 }
 
-export function createDbmon<TContext extends Record<DbmonContextKey, any> = Record<DbmonContextKey, any>, TEvent extends { type: DbmonEventName } = { type: DbmonEventName }>(options: CreateDbmonOptions<TContext, TEvent>): DbmonMachine<TContext, TEvent>;
+export function createDbmon<TSide extends 'dom' | 'ssr' = 'dom', TContext extends Record<DbmonContextKey, any> = Record<DbmonContextKey, any>, TEvent extends { type: DbmonEventName } = { type: DbmonEventName }>(...options: TSide extends 'ssr' ? [options?: CreateDbmonOptions<TSide, TContext, TEvent>] : [options: CreateDbmonOptions<TSide, TContext, TEvent>]): TSide extends 'ssr' ? DbmonServerMachine<TContext, TEvent> : DbmonMachine<TContext, TEvent>;
 
 // Each machine with a view as a component: its props are its context.
 export type QueryProps = Partial<Record<QueryContextKey, unknown>>;

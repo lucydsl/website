@@ -11,7 +11,10 @@
 
 // While explore tries the machine out, what it does isn't reported.
 let quiet = false;
-const post = (message) => parent.postMessage({ lucyRunner: true, ...message }, '*');
+// `frame` is the id the page gave this runner (data-frame on <html>), so
+// a page with many runners can tell them apart (src/notebook/runner-link.ts).
+const frame = document.documentElement.dataset.frame ?? '';
+const post = (message) => parent.postMessage({ lucyRunner: true, frame, ...message }, '*');
 const log = (kind, text) => quiet || post({ type: 'log', kind, text });
 
 // A value as text for the context pane: machines and DOM events by name,

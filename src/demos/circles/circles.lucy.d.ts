@@ -2,7 +2,7 @@ export type BoxState = 'starting' | 'live';
 export type BoxEventName = 'tick';
 export type BoxContextKey = 'ticker' | 'style' | 'count' | 'content';
 
-export interface CreateBoxOptions<TContext extends Record<BoxContextKey, any> = Record<BoxContextKey, any>, TEvent extends { type: BoxEventName } = { type: BoxEventName }> {
+export interface CreateBoxOptions<TSide extends 'dom' | 'ssr' = 'dom', TContext extends Record<BoxContextKey, any> = Record<BoxContextKey, any>, TEvent extends { type: BoxEventName } = { type: BoxEventName }> {
   context?: Partial<TContext>;
 }
 
@@ -27,16 +27,15 @@ export interface BoxServerMachine<TContext extends Record<BoxContextKey, any> = 
   stop(): void;
 }
 
-export function createBox<TContext extends Record<BoxContextKey, any> = Record<BoxContextKey, any>, TEvent extends { type: BoxEventName } = { type: BoxEventName }>(options?: CreateBoxOptions<TContext, TEvent>): BoxMachine<TContext, TEvent>;
+export function createBox<TSide extends 'dom' | 'ssr' = 'dom', TContext extends Record<BoxContextKey, any> = Record<BoxContextKey, any>, TEvent extends { type: BoxEventName } = { type: BoxEventName }>(options?: CreateBoxOptions<TSide, TContext, TEvent>): TSide extends 'ssr' ? BoxServerMachine<TContext, TEvent> : BoxMachine<TContext, TEvent>;
 
 export type CirclesState = 'starting' | 'filling' | 'stopped' | 'running';
 export type CirclesEventName = 'start' | 'tick' | 'stop';
 export type CirclesContextKey = 'ticker' | 'boxes' | 'timing';
 
-export interface CreateCirclesOptions<TContext extends Record<CirclesContextKey, any> = Record<CirclesContextKey, any>, TEvent extends { type: CirclesEventName } = { type: CirclesEventName }> {
+export type CreateCirclesOptions<TSide extends 'dom' | 'ssr' = 'dom', TContext extends Record<CirclesContextKey, any> = Record<CirclesContextKey, any>, TEvent extends { type: CirclesEventName } = { type: CirclesEventName }> = {
   context?: Partial<TContext>;
-  hydrate: ParentNode;
-}
+} & (TSide extends 'ssr' ? unknown : { hydrate: ParentNode });
 
 export interface CirclesMachine<TContext extends Record<CirclesContextKey, any> = Record<CirclesContextKey, any>, TEvent extends { type: CirclesEventName } = { type: CirclesEventName }> {
   state: CirclesState;
@@ -58,7 +57,7 @@ export interface CirclesServerMachine<TContext extends Record<CirclesContextKey,
   stop(): void;
 }
 
-export function createCircles<TContext extends Record<CirclesContextKey, any> = Record<CirclesContextKey, any>, TEvent extends { type: CirclesEventName } = { type: CirclesEventName }>(options: CreateCirclesOptions<TContext, TEvent>): CirclesMachine<TContext, TEvent>;
+export function createCircles<TSide extends 'dom' | 'ssr' = 'dom', TContext extends Record<CirclesContextKey, any> = Record<CirclesContextKey, any>, TEvent extends { type: CirclesEventName } = { type: CirclesEventName }>(...options: TSide extends 'ssr' ? [options?: CreateCirclesOptions<TSide, TContext, TEvent>] : [options: CreateCirclesOptions<TSide, TContext, TEvent>]): TSide extends 'ssr' ? CirclesServerMachine<TContext, TEvent> : CirclesMachine<TContext, TEvent>;
 
 // Each machine with a view as a component: its props are its context.
 export type BoxProps = Partial<Record<BoxContextKey, unknown>>;
