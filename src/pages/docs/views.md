@@ -156,6 +156,40 @@ machine field {
 - `!` can't go in one, as `{!open}` would show the word `true` or `false`: bind the whole attribute instead, `hidden={!open}`. Nor can `checked`, `selected`, `indeterminate`, an `on:` event, or the `value` of a `<textarea>` or `<select>`; on other elements, a mixed `value` is set as the property.
 - On the server it's part of `render()`'s HTML, escaped. With hydration, the browser keeps what the server rendered until one of its keys is next assigned.
 
+### HTML from your code
+
+`set:html={key}` makes a key's value an element's content, as HTML: code your own function highlighted, say, or a diagram it drew. When the key is assigned, the content is set again, as a whole:
+
+```lucy
+use './code.js' { highlight }
+
+machine snippet {
+  initial state shown {
+    edit => assign(code, highlight) => shown
+  }
+
+  view {
+    <pre class="snippet" set:html={code}></pre>
+  }
+}
+```
+
+```host
+// Escapes what it's given first, then marks it up, so text from the
+// cell's send button can't add HTML of its own.
+const escape = (text) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+export const highlight = (context, event) =>
+  escape(String(event.data ?? '')).replace(/\b(machine|state|view)\b/g, '<b>$1</b>');
+export const context = { code: '<b>state</b> idle {}' };
+```
+
+**`set:html` isn't escaped.** The string goes into the page as HTML, exactly as it is, so it's only for HTML your own code made and trusts. Never put text from users in it without escaping it first: an `<img onerror="...">` in that text would run its script on your page.
+
+- It takes a key or a path, `set:html={result.html}`. Not a literal (write markup in the view itself), not `!`, and not in a quoted attribute's text.
+- The element is empty in the view, and can't be a void element like `<img>`, a `<textarea>` or a `<select>`.
+- A string is the HTML. In the browser a DOM node is put in as it is, such as an SVG element a function built. `null` and `undefined` show nothing.
+- On the server, `render()` writes the string as it is. Anything that isn't a string makes `render()` throw a `TypeError` that names the binding. With hydration, the browser keeps what the server rendered until the key is next assigned.
+
 ## Events
 
 `on:event={name}` sends the machine the event `name` when the element fires the DOM event, any DOM event, with the DOM event as its data:
@@ -188,6 +222,38 @@ export const inputValue = (context, event) => event.data.target.value;
 ```
 
 Calling `preventDefault` is up to an action, like anything else the machine does.
+
+## Elements for your code
+
+`ref:name` names an element of the view, so your code can reach it: to focus a field, scroll a log to its end, or measure something. Every function the machine calls with `(context, event)`, which is its actions, guards, assigns, delays and services, then gets the machine's refs as a third argument:
+
+```lucy
+use './editor.js' { focusField }
+
+machine editor {
+  initial state editing {
+    clear => assign(text, '') => action(focusField) => editing
+  }
+
+  view {
+    <textarea ref:field value={text}></textarea>
+    <button type="button" on:click={clear}>Clear</button>
+  }
+}
+```
+
+```host
+export const focusField = (context, event, refs) => refs.field.focus();
+export const context = { text: 'Some notes' };
+```
+
+- A ref is a name, not a binding: `ref:field` has no value. Each name is used once in a machine's view and its parts.
+- Each machine has its own refs, so two machines on a page never reach each other's elements, and a function needn't look for one through the event or the document. A machine in a [list](views/#lists-of-machines) has its own too, which the functions it's given get.
+- A ref in a [part](views/#parts-for-states) is `null` while the part isn't shown. On the server every ref is `null`, as there are no elements. With hydration they are the server's elements.
+- The TypeScript declarations type them, `EditorRefs` here, with each element's own type (`HTMLTextAreaElement`, or `SVGSVGElement` in an `<svg>`) or `null`, so `refs.field` is checked.
+- A machine that names no refs calls its functions with `(context, event)`, as before.
+
+Attribute names that start with `on:`, `set:` or `ref:` are Lucy's, so any other name is plain HTML and can't clash with an attribute of a custom element. Other prefixes, such as SVG's `xlink:href`, are HTML's and are written as they are. `set:` with any name but `html` is an error, kept for later.
 
 ## Parts for states
 
@@ -308,7 +374,7 @@ The TypeScript declarations of a machine with a view name it both ways, whatever
 By default, the browser's machine makes its own view, which you put in place of the server's HTML. With hydration it takes over the server's HTML instead, keeping its nodes, so nothing is made twice and nothing flickers. Turn it on for both sides at once: `lucyc --hydrate`, or `{ hydrate: true }` in the Vite plugin or the Astro integration.
 
 - The server's HTML marks where each key's text, list and part is.
-- In the browser, the machine takes the nodes under its `hydrate` option, an element whose children are what `render()` returned. It sets nothing the server already rendered, apart from the value of a `<textarea>` or `<select>`, which it sets from the context, and has no markup to parse.
+- In the browser, the machine takes the nodes under its `hydrate` option, an element whose children are what `render()` returned. It sets nothing the server already rendered, apart from the value of a `<textarea>` or `<select>`, which it sets from the context, and has no markup to parse. The content of a `set:html` element stays as the server rendered it until its key is assigned, and its refs are the server's elements.
 - The machine has to start with the context the server rendered it with. Lists and parts are made again as it starts, in the places the server's were.
 - A machine the module spawns, like an item of a list, still makes its own view, since it can be made after the page has loaded.
 
